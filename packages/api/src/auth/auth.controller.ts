@@ -1,10 +1,12 @@
-import { Body, Controller, Get, HttpCode, HttpException, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpException, Post, Req, Res } from "@nestjs/common";
 import { EntityManager } from "@mikro-orm/mysql";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import config from "config";
 import zxcvbn from "zxcvbn";
 import { User } from "../entities/User.js";
+import { Auth, CurrentUser } from "./roles.guard.js";
+import { BULL_BOARD_COOKIE, BULL_BOARD_ROUTE, bullBoardToken } from "../queues/bull-board.js";
 
 @Controller("api/auth")
 export class AuthController {
@@ -55,5 +57,24 @@ export class AuthController {
   @HttpCode(200)
   checkPassword(@Body() body: { password: string; userInputs?: string[] }) {
     return zxcvbn(body.password, body.userInputs);
+  }
+
+  /**
+   * Sessie voor het queue-overzicht: de browser stuurt bij het laden van
+   * /api/queues (in een iframe) geen Authorization-header mee, daarom een
+   * kortlevende cookie die alleen voor dat pad geldt.
+   */
+  @Post("queues")
+  @HttpCode(200)
+  @Auth("admin")
+  queuesSessie(@CurrentUser() user: User, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    res.cookie(BULL_BOARD_COOKIE, bullBoardToken(user), {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: req.secure || req.get("x-forwarded-proto") === "https",
+      path: BULL_BOARD_ROUTE,
+      maxAge: 8 * 60 * 60 * 1000,
+    });
+    return { url: BULL_BOARD_ROUTE };
   }
 }

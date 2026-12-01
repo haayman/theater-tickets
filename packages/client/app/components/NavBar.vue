@@ -73,6 +73,10 @@ const links = computed(() => {
       title: "e-mail",
       link: "/beheer/mail",
     });
+    links.push({
+      title: "queues",
+      link: "/beheer/queues",
+    });
   }
 
   return links;
