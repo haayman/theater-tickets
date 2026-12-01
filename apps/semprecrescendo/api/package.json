@@ -19,7 +19,7 @@
     "reflect-metadata": "catalog:"
   },
   "devDependencies": {
-    "@types/config": "^0.0.40",
+    "@types/config": "catalog:",
     "@types/express": "catalog:",
     "@types/node": "catalog:",
     "nodemon": "catalog:",
