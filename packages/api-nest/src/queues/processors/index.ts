@@ -7,6 +7,7 @@ import { ReserveringDeletedProcessor } from "./reservering-deleted.processor.js"
 import { VerwerkWachtlijstProcessor } from "./verwerk-wachtlijst.processor.js";
 import { VerwerkTekoopProcessor } from "./verwerk-tekoop.processor.js";
 import { VerwerkRefundsProcessor } from "./verwerk-refunds.processor.js";
+import { MailProcessor } from "./mail.processor.js";
 
 /** per queue de processor (ook gebruikt door de nep-queues in de tests) */
 export const PROCESSORS: Record<QueueName, Type<{ process(job: { name?: string; data: any }): Promise<unknown> }>> = {
@@ -17,4 +18,5 @@ export const PROCESSORS: Record<QueueName, Type<{ process(job: { name?: string; 
   verwerkWachtlijst: VerwerkWachtlijstProcessor,
   verwerkTekoop: VerwerkTekoopProcessor,
   verwerkRefunds: VerwerkRefundsProcessor,
+  mail: MailProcessor,
 };

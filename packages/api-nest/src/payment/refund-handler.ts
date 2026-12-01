@@ -3,7 +3,6 @@ import winston from "winston";
 import type { Payment } from "../entities/Payment.js";
 import type { Reservering } from "../entities/Reservering.js";
 import { Ticket } from "../entities/Ticket.js";
-import { ReserveringMail } from "../mail/reservering-mail.js";
 
 /** betaal tickets met een positief saldo terug via de betalingen van de reservering */
 export class RefundHandler {
@@ -74,14 +73,5 @@ export class RefundHandler {
     }
 
     return refunded;
-  }
-
-  /** mail "€x teruggestort"; pas versturen na de commit */
-  static sendMail(reservering: Reservering, refunded: number | undefined, params: { log?: boolean } = {}) {
-    if (refunded === undefined) return;
-    return ReserveringMail.send(reservering, "teruggestort", `€${refunded.toFixed(2)} teruggestort`, {
-      ...params,
-      bedrag: refunded,
-    });
   }
 }

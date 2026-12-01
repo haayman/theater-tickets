@@ -1,19 +1,24 @@
-import { type Transporter, createTransport } from "nodemailer";
 import config from "config";
 import EmailTemplates from "email-templates";
 import path from "node:path";
-import winston from "winston";
 
-/** mail opmaken met een ejs-template en versturen via nodemailer */
+/** een kant-en-klare mail, zoals hij op de mailqueue gaat */
+export interface MailMessage {
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  bcc?: string;
+}
+
+/** mail opmaken met een ejs-template (versturen gebeurt via de mailqueue) */
 export class Mailer {
-  private transporter: Transporter;
   private from: string;
   private to: string;
   private template: string;
   private subject: string;
 
-  constructor(params = {}) {
-    this.transporter = createTransport({ ...config.get<object>("mail_transport"), ...params });
+  constructor() {
     this.setFrom(config.get("email.afzender_email"), config.get("email.afzender"));
   }
 
@@ -50,31 +55,19 @@ export class Mailer {
     });
   }
 
-  async send(params: object) {
-    const html = await this.initTemplate().render(this.template, params);
-    const options = {
+  render(params: object): Promise<string> {
+    return this.initTemplate().render(this.template, params);
+  }
+
+  /** render de template en geef de complete mail terug */
+  async compose(params: object): Promise<MailMessage> {
+    return {
       from: this.from,
       to: this.to,
       subject: this.subject,
-      html,
+      html: await this.render(params),
       bcc: config.has("email.bcc") ? config.get<string>("email.bcc") : undefined,
     };
-
-    const result = await this.transporter.sendMail(options);
-
-    if (process.env.NODE_ENV === "development") {
-      winston.info(`📧 Email sent: ${this.subject}`);
-      winston.info(`   To: ${this.to}`);
-      winston.info(`   Template: ${this.template}`);
-      if (result.messageId) {
-        winston.info(`   Message ID: ${result.messageId}`);
-      }
-    }
-    return result;
-  }
-
-  render(params: object) {
-    return this.initTemplate().render(this.template, params);
   }
 
   /** "Naam" <email>; email.alwaysTo (test/acceptatie) overschrijft de ontvanger */

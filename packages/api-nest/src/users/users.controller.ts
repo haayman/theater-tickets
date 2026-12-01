@@ -4,11 +4,14 @@ import { QueryOrder, wrap } from "@mikro-orm/core";
 import { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
-import { Mailer } from "../mail/mailer.js";
+import { MailService } from "../mail/mail.service.js";
 
 @Controller("api/user")
 export class UsersController {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly mail: MailService,
+  ) {}
 
   @Get()
   @Auth("admin")
@@ -93,11 +96,9 @@ export class UsersController {
     if (!user) {
       fail(404, "niet gevonden");
     }
-    await new Mailer()
-      .setTemplate("password_forgotten")
-      .setSubject("Wachtwoord vergeten")
-      .setTo(user.email, user.name)
-      .send({ user });
+    await this.mail.send("password_forgotten", { email: user.email, naam: user.name }, "Wachtwoord vergeten", {
+      user,
+    });
     return "mail verstuurd";
   }
 

@@ -1,12 +1,12 @@
 import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { MailService } from "../../mail/mail.service.js";
 import { LockMode } from "@mikro-orm/core";
 import { UnrecoverableError } from "bullmq";
 import winston from "winston";
 import { Log } from "../../entities/Log.js";
 import { Reservering } from "../../entities/Reservering.js";
 import { Ticket } from "../../entities/Ticket.js";
-import { ReserveringMail } from "../../mail/reservering-mail.js";
 import { getMollieClient } from "../../mollie/mollie-client.js";
 import { inTransaction } from "../../common/transaction.js";
 import type { JobQueue } from "../queue-names.js";
@@ -23,6 +23,7 @@ export class PaymentReceivedProcessor extends WorkerHost {
   constructor(
     private readonly em: EntityManager,
     @InjectQueue("verwerkTekoop") private readonly verwerkTekoop: JobQueue,
+    private readonly mail: MailService,
   ) {
     super();
   }
@@ -63,10 +64,10 @@ export class PaymentReceivedProcessor extends WorkerHost {
       if (payment.status == "paid") {
         afterCommit(() => this.verwerkTekoop.add("verwerkTekoop", +molliePayment.amount.value));
         afterCommit(() =>
-          ReserveringMail.send(reservering, "confirmationPayment", `Kaarten voor ${reservering}`),
+          this.mail.sendReservering(reservering, "confirmationPayment", `Kaarten voor ${reservering}`),
         );
       } else {
-        afterCommit(() => ReserveringMail.send(reservering, "paymentFailure", "Betaling mislukt"));
+        afterCommit(() => this.mail.sendReservering(reservering, "paymentFailure", "Betaling mislukt"));
       }
     });
   }

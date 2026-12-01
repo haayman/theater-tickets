@@ -1,16 +1,19 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { MailService } from "../../mail/mail.service.js";
 import { QueryOrder } from "@mikro-orm/core";
 import winston from "winston";
 import { Reservering } from "../../entities/Reservering.js";
 import { Uitvoering } from "../../entities/Uitvoering.js";
-import { ReserveringMail } from "../../mail/reservering-mail.js";
 import { inTransaction } from "../../common/transaction.js";
 
 /** haal wachtenden van de wachtlijst zolang er plaats is (op volgorde van aanmelding) */
 @Processor("verwerkWachtlijst")
 export class VerwerkWachtlijstProcessor extends WorkerHost {
-  constructor(private readonly em: EntityManager) {
+  constructor(
+    private readonly em: EntityManager,
+    private readonly mail: MailService,
+  ) {
     super();
   }
 
@@ -31,7 +34,7 @@ export class VerwerkWachtlijstProcessor extends WorkerHost {
         if (wachtende.aantal <= vrije_plaatsen) {
           vrije_plaatsen -= wachtende.aantal;
           wachtende.wachtlijst = false;
-          afterCommit(() => ReserveringMail.send(wachtende, "uit_wachtlijst", "uit wachtlijst"));
+          afterCommit(() => this.mail.sendReservering(wachtende, "uit_wachtlijst", "uit wachtlijst"));
         }
       }
     });

@@ -1,17 +1,20 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { MailService } from "../../mail/mail.service.js";
 import { LockMode } from "@mikro-orm/core";
 import { UnrecoverableError } from "bullmq";
 import winston from "winston";
 import { Reservering } from "../../entities/Reservering.js";
-import { ReserveringMail } from "../../mail/reservering-mail.js";
 import { RefundHandler } from "../../payment/refund-handler.js";
 import { inTransaction } from "../../common/transaction.js";
 
 /** verwijderde reservering: terugbetalen en opruimen, of te koop aangeboden */
 @Processor("reserveringDeleted")
 export class ReserveringDeletedProcessor extends WorkerHost {
-  constructor(private readonly em: EntityManager) {
+  constructor(
+    private readonly em: EntityManager,
+    private readonly mail: MailService,
+  ) {
     super();
   }
 
@@ -32,13 +35,13 @@ export class ReserveringDeletedProcessor extends WorkerHost {
       await reservering.finishLoading();
       const refunded = await new RefundHandler(em, reservering).refund();
       const verwijderen = !reservering.aantal;
-      afterCommit(() => RefundHandler.sendMail(reservering, refunded, { log: !verwijderen }));
+      afterCommit(() => this.mail.sendTeruggestort(reservering, refunded, { log: !verwijderen }));
 
       if (verwijderen) {
         em.remove(reservering);
       } else {
         afterCommit(() =>
-          ReserveringMail.send(reservering, "gewijzigd", `${reservering} te koop aangeboden`),
+          this.mail.sendReservering(reservering, "gewijzigd", `${reservering} te koop aangeboden`),
         );
       }
     });

@@ -1,11 +1,11 @@
 import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { MailService } from "../../mail/mail.service.js";
 import { LockMode } from "@mikro-orm/core";
 import winston from "winston";
 import { Log } from "../../entities/Log.js";
 import { Reservering } from "../../entities/Reservering.js";
 import { Ticket } from "../../entities/Ticket.js";
-import { ReserveringMail } from "../../mail/reservering-mail.js";
 import type { JobQueue } from "../queue-names.js";
 import { inTransaction } from "../../common/transaction.js";
 
@@ -19,6 +19,7 @@ export class VerwerkTekoopProcessor extends WorkerHost {
   constructor(
     private readonly em: EntityManager,
     @InjectQueue("verwerkRefunds") private readonly verwerkRefunds: JobQueue,
+    private readonly mail: MailService,
   ) {
     super();
   }
@@ -58,7 +59,7 @@ export class VerwerkTekoopProcessor extends WorkerHost {
         await em.populate(reservering, Reservering.populate());
         const description = Ticket.description(tickets);
         Log.addMessage(reservering, `${description} verkocht`);
-        afterCommit(() => ReserveringMail.send(reservering, "verkocht", `${description} verkocht`));
+        afterCommit(() => this.mail.sendReservering(reservering, "verkocht", `${description} verkocht`));
       }
       // de verkochte tickets hebben nu een positief saldo: terugbetalen
       afterCommit(() => this.verwerkRefunds.add("verwerkRefunds", null));

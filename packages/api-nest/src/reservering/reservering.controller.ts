@@ -11,6 +11,7 @@ import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import { parseReserveringQuery, type QueryParams } from "../common/parse-query.js";
 import { ReserveringMail } from "../mail/reservering-mail.js";
+import { MailService } from "../mail/mail.service.js";
 import { paymentNeeded } from "../payment/payment-needed.js";
 import type { TicketDTO } from "../helpers/TicketAggregator.js";
 import type { JobQueue } from "../queues/queue-names.js";
@@ -22,6 +23,7 @@ type ReserveringBody = Partial<Reservering> & { tickets?: TicketDTO[] };
 export class ReserveringController {
   constructor(
     private readonly em: EntityManager,
+    private readonly mailService: MailService,
     @InjectQueue("reserveringCreated") private readonly reserveringCreated: JobQueue,
     @InjectQueue("reserveringUpdated") private readonly reserveringUpdated: JobQueue,
     @InjectQueue("reserveringDeleted") private readonly reserveringDeleted: JobQueue,
@@ -160,9 +162,9 @@ export class ReserveringController {
     }
     await reservering.finishLoading();
     if (reservering.saldo >= 0) {
-      void ReserveringMail.send(reservering, "ticket", `Kaarten voor ${reservering}`);
+      await this.mailService.sendReservering(reservering, "ticket", `Kaarten voor ${reservering}`);
     } else {
-      void ReserveringMail.send(reservering, "paymentFailure", "Betalingsherinnering");
+      await this.mailService.sendReservering(reservering, "paymentFailure", "Betalingsherinnering");
     }
     return "OK";
   }

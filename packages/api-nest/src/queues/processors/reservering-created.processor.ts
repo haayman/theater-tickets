@@ -1,15 +1,18 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { MailService } from "../../mail/mail.service.js";
 import { UnrecoverableError } from "bullmq";
 import winston from "winston";
 import { Reservering } from "../../entities/Reservering.js";
-import { ReserveringMail } from "../../mail/reservering-mail.js";
 import { inTransaction } from "../../common/transaction.js";
 
 /** nieuwe reservering: kaarten of wachtlijst-mail */
 @Processor("reserveringCreated")
 export class ReserveringCreatedProcessor extends WorkerHost {
-  constructor(private readonly em: EntityManager) {
+  constructor(
+    private readonly em: EntityManager,
+    private readonly mail: MailService,
+  ) {
     super();
   }
 
@@ -28,9 +31,9 @@ export class ReserveringCreatedProcessor extends WorkerHost {
       }
       await reservering.finishLoading();
       if (reservering.saldo >= 0) {
-        afterCommit(() => ReserveringMail.send(reservering, "ticket", `kaarten voor ${reservering}`));
+        afterCommit(() => this.mail.sendReservering(reservering, "ticket", `kaarten voor ${reservering}`));
       } else if (reservering.wachtlijst) {
-        afterCommit(() => ReserveringMail.send(reservering, "wachtlijst", "Je staat op de wachtlijst"));
+        afterCommit(() => this.mail.sendReservering(reservering, "wachtlijst", "Je staat op de wachtlijst"));
       }
     });
   }

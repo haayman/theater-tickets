@@ -10,6 +10,7 @@ export const QUEUE_NAMES = [
   "reserveringDeleted",
   "verwerkWachtlijst",
   "verwerkRefunds",
+  "mail",
 ] as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[number];

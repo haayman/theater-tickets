@@ -6,6 +6,7 @@ import { EntityManager } from "@mikro-orm/mysql";
 import ejs from "ejs";
 import { Mailer } from "./mailer.js";
 import { findTemplate } from "./reservering-mail.js";
+import { MailService } from "./mail.service.js";
 import { Reservering } from "../entities/Reservering.js";
 import { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
@@ -27,7 +28,10 @@ function renderContent(reservering: Reservering, template: string) {
 
 @Controller("api/mail")
 export class MailController {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly mail: MailService,
+  ) {}
 
   /** met test=true alleen naar de ingelogde gebruiker, en de mail als antwoord */
   @Post()
@@ -50,15 +54,12 @@ export class MailController {
       reserveringen = await this.em.find(Reservering, { uitvoering: { $in: uitvoeringIds } });
     }
 
-    await Promise.all(
-      reserveringen.map((reservering) =>
-        new Mailer()
-          .setTemplate("custom")
-          .setTo(reservering.email, reservering.naam)
-          .setSubject(subject)
-          .send({ content: renderContent(reservering, content), findTemplate }),
-      ),
-    );
+    for (const reservering of reserveringen) {
+      await this.mail.send("custom", { email: reservering.email, naam: reservering.naam }, subject, {
+        content: renderContent(reservering, content),
+        findTemplate,
+      });
+    }
 
     if (test) {
       return new Mailer()
