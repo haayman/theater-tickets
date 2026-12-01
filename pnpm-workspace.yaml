@@ -44,7 +44,7 @@ catalog:
   morgan: ^1.12.1
   nodemailer-mock: ^2.3.2
   nodemailer: ^10.6.2
-  nodemon: ^2.0.22
+  nodemon: ^3.1.14
   nuxt: ^4.7.1
   qr-image: ^3.2.0
   reflect-metadata: ^0.2.2
