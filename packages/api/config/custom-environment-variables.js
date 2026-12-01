@@ -64,10 +64,4 @@ module.exports = {
   },
 
   teruggave_termijn: number("TERUGGAVE_TERMIJN"),
-
-  // overzicht van de queues op /api/queues (alleen als beide gezet zijn)
-  bullBoard: {
-    user: "BULLBOARD_USER",
-    password: "BULLBOARD_PASSWORD",
-  },
 };

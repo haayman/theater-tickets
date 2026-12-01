@@ -65,7 +65,7 @@ export class QueuesModule implements OnApplicationBootstrap {
       winston.info(`   ${queue.qualifiedName}${eenTegelijk ? " (één tegelijk)" : ""}`);
     }
     winston.info(
-      `queue-overzicht op ${BULL_BOARD_ROUTE} (beheer → queues${config.has("bullBoard.user") ? ", of met basic auth" : ""})`,
+      `queue-overzicht op ${BULL_BOARD_ROUTE} (beheer → queues)`,
     );
   }
 }

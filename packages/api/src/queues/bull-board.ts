@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import type { DynamicModule } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 import { BullBoardModule } from "@bull-board/nestjs";
@@ -36,33 +35,12 @@ function geldigeSessie(req: Request): boolean {
   }
 }
 
-const gelijk = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-function basicAuthGegevens() {
-  const user = config.has("bullBoard.user") ? config.get<string>("bullBoard.user") : "";
-  const password = config.has("bullBoard.password") ? config.get<string>("bullBoard.password") : "";
-  return user && password ? { user, password } : undefined;
-}
-
-function geldigeBasicAuth(req: Request, gegevens: { user: string; password: string }): boolean {
-  const [type, encoded] = (req.headers.authorization ?? "").split(" ");
-  const [u = "", p = ""] = Buffer.from(encoded ?? "", "base64").toString().split(":");
-  return type === "Basic" && gelijk(u, gegevens.user) && gelijk(p, gegevens.password);
-}
-
-/**
- * Toegang tot het overzicht:
- * - de sessie-cookie van een ingelogde admin (de beheerpagina in de frontend), of
- * - basic auth met BULLBOARD_USER/BULLBOARD_PASSWORD (als die gezet zijn; direct openen)
- */
+/** toegang met de sessie-cookie van een ingelogde admin (beheer → queues) */
 function toegang() {
-  const basic = basicAuthGegevens();
   return (req: Request, res: Response, next: NextFunction) => {
-    if (geldigeSessie(req) || (basic && geldigeBasicAuth(req, basic))) {
+    if (geldigeSessie(req)) {
       return next();
-    }
-    if (basic) {
-      res.set("WWW-Authenticate", 'Basic realm="queues"');
     }
     res.status(401).send("Authentication required");
   };

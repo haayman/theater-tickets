@@ -1,13 +1,8 @@
-/** overzicht van de queues op /api/queues: sessie-cookie van een admin of basic auth */
+/** overzicht van de queues op /api/queues, met de sessie-cookie van een admin */
 import request from "supertest";
 import { createTestApp, type TestApp } from "./testApp.js";
 import getAuthToken from "./getAuthToken.js";
 
-// vóór het laden van de config (en dus van de app)
-vi.hoisted(() => {
-  process.env.BULLBOARD_USER = "beheer";
-  process.env.BULLBOARD_PASSWORD = "geheim";
-});
 
 let t: TestApp;
 
@@ -20,30 +15,12 @@ afterAll(async () => {
   await t.close();
 });
 
+
 describe("bull-board", () => {
-  it("vraagt om naam en wachtwoord", async () => {
-    const res = await request(t.http).get("/api/queues");
-    expect(res.status).toBe(401);
-    expect(res.headers["www-authenticate"]).toMatch(/^Basic/);
+  it("is zonder sessie niet te openen", async () => {
+    expect((await request(t.http).get("/api/queues")).status).toBe(401);
   });
 
-  it("weigert een verkeerd wachtwoord", async () => {
-    const res = await request(t.http).get("/api/queues").auth("beheer", "fout");
-    expect(res.status).toBe(401);
-  });
-
-  it("toont alle queues", async () => {
-    const page = await request(t.http).get("/api/queues").auth("beheer", "geheim");
-    expect(page.status).toBe(200);
-
-    const api = await request(t.http).get("/api/queues/api/queues").auth("beheer", "geheim");
-    expect(api.status).toBe(200);
-    const namen = api.body.queues.map((q: { name: string }) => q.name);
-    expect(namen).toEqual(expect.arrayContaining(["mail", "paymentReceived", "verwerkRefunds"]));
-  });
-});
-
-describe("bull-board via de beheerpagina (sessie-cookie)", () => {
   async function sessieCookie() {
     const res = await request(t.http).post("/api/auth/queues").set("Authorization", getAuthToken("admin"));
     expect(res.status).toBe(200);
