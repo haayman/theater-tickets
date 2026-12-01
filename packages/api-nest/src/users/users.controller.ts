@@ -1,0 +1,101 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
+import { EntityManager } from "@mikro-orm/mysql";
+import { QueryOrder, wrap } from "@mikro-orm/core";
+import { User } from "../entities/User.js";
+import { Auth, CurrentUser } from "../auth/roles.guard.js";
+import { fail } from "../common/exceptions.filter.js";
+
+@Controller("api/user")
+export class UsersController {
+  constructor(private readonly em: EntityManager) {}
+
+  @Get()
+  @Auth("admin")
+  findAll() {
+    return this.em.findAll(User, { orderBy: { username: QueryOrder.ASC } });
+  }
+
+  @Post()
+  @HttpCode(200)
+  @Auth("admin")
+  async create(@Body() body: Partial<User>) {
+    const existing = await this.em.findOne(User, { username: body.username });
+    if (existing) {
+      fail(400, `Gebruiker ${existing.username} al geregistreerd`);
+    }
+    try {
+      const user = this.em.create(User, body as User);
+      await this.em.persist(user).flush();
+      return user;
+    } catch (e) {
+      // ontbrekende verplichte velden e.d.
+      fail(400, (e as Error).message);
+    }
+  }
+
+  @Put(":id")
+  async update(
+    @Param("id") id: string,
+    @Query("hash") hash: string | undefined,
+    @CurrentUser() me: User | undefined,
+    @Body() body: Partial<User>,
+  ) {
+    const user = await this.findOrFail(id);
+    if (!me) {
+      this.checkHash(user, hash);
+    }
+    wrap(user).assign(body);
+    await this.em.flush();
+    return user;
+  }
+
+  @Get(":id")
+  async findOne(
+    @Param("id") id: string,
+    @Query("hash") hash: string | undefined,
+    @CurrentUser() me: User | undefined,
+  ) {
+    const user = await this.em.findOne(User, { id });
+    if (!user) {
+      fail(404, "niet gevonden");
+    }
+    if (!me) {
+      // niet ingelogd: alleen met de hash uit de wachtwoord-vergeten-mail
+      this.checkHash(user, hash);
+      me = user;
+    }
+    if (!(me.isAdministrator() || me.id === id)) {
+      fail(403, "Access denied");
+    }
+    return user;
+  }
+
+  @Delete(":id")
+  @Auth("admin")
+  async remove(@Param("id") id: string) {
+    const user = await this.em.findOne(User, { id });
+    if (!user) {
+      fail(404, "niet gevonden");
+    }
+    await this.em.remove(user).flush();
+    return { status: "OK" };
+  }
+
+  // TODO: POST /forgotten (wachtwoord vergeten) zodra de MailModule er is
+
+  private async findOrFail(id: string) {
+    const user = await this.em.findOne(User, { id });
+    if (!user) {
+      fail(404, `not found: ${id}`);
+    }
+    return user;
+  }
+
+  private checkHash(user: User, hash: string | undefined) {
+    if (!hash) {
+      fail(403, "no hash");
+    } else if (hash != user.getHash()) {
+      fail(403, "invalid hash");
+    }
+  }
+}

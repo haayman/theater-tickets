@@ -1,0 +1,32 @@
+# Wegwerp-database voor de tests: alles op tmpfs (in RAM), dus elke run begint schoon.
+# Gebruikt door scripts/test.sh.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: test
+      MYSQL_DATABASE: tickets_test
+    command: ["--skip-log-bin"]
+    tmpfs:
+      - /var/lib/mysql
+    ports:
+      - "127.0.0.1:33307:3306"
+    healthcheck:
+      # via TCP: slaagt pas als de definitieve server draait (niet de init-server)
+      test: ["CMD", "mysql", "-h127.0.0.1", "-uroot", "-ptest", "-e", "SELECT 1", "tickets_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
+    ports:
+      - "127.0.0.1:36380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
