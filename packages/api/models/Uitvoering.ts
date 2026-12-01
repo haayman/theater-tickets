@@ -47,10 +47,10 @@ export class Uitvoering {
   aantal_plaatsen!: number;
 
   @Property()
-  aanvang = new Date();
+  aanvang: Date = new Date();
 
   @Property()
-  deur_open = new Date();
+  deur_open: Date = new Date();
 
   @Property()
   extra_text?: string;

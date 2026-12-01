@@ -33,7 +33,7 @@ import { Reservering } from "./Reservering";
 })
 @Entity({ tableName: "tickets" })
 export class Ticket {
-  constructor(prijs: Prijs, betaald: boolean, saldo: number) {
+  constructor(prijs: Prijs, betaald = false, saldo = 0) {
     this.prijs = prijs;
     this.betaald = betaald;
     this.saldo = saldo;

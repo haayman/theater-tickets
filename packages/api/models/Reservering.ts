@@ -71,10 +71,10 @@ export class Reservering {
   payments = new Collection<Payment>(this);
 
   @Property()
-  created_at = new Date();
+  created_at: Date = new Date();
 
   @Property({ onUpdate: () => new Date() })
-  updated_at = new Date();
+  updated_at: Date = new Date();
 
   toString() {
     return `${this.aantal}x ${this.uitvoering}`;

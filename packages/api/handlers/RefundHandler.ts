@@ -105,7 +105,11 @@ export async function verwerkRefunds() {
       { populate: Reservering.populate(), filters: false }
     );
 
-    if (!reserveringen.length) return;
+    if (!reserveringen.length) {
+      // transactie wel afsluiten, anders blijft de connectie bezet
+      await em.rollback();
+      return;
+    }
 
     winston.info(`verwerkRefunds ${reserveringen.length}`);
     for (const reservering of reserveringen) {

@@ -13,6 +13,8 @@ export async function verwerkTekoop(verkochtBedrag: number) {
   try {
     const reserveringen: Map<Reservering, Ticket[]> = new Map();
     const repository = em.getRepository<Ticket>("Ticket");
+    // bewust over alle uitvoeringen heen: voor de refund maakt het niet uit
+    // voor welke voorstelling het geld binnenkomt
     const tekoop = await repository.find(
       { tekoop: true },
       {

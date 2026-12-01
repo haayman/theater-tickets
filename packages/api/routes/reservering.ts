@@ -56,6 +56,16 @@ router.post("/", async (req, res) => {
     const ticketHandler = new TicketHandler(em, reservering);
     ticketHandler.update(tickets, res.locals?.user?.role);
 
+    // meer tickets dan de zaal groot is komen nooit van de wachtlijst af
+    if (reservering.aantal > reservering.uitvoering.aantal_plaatsen) {
+      await em.rollback();
+      return res
+        .status(400)
+        .send(
+          `Er zijn maximaal ${reservering.uitvoering.aantal_plaatsen} plaatsen beschikbaar voor deze uitvoering`,
+        );
+    }
+
     reservering.wachtlijst = await reservering.moetInWachtrij(em, false);
     await paymentNeeded(reservering);
     await reservering.finishLoading();
@@ -68,7 +78,7 @@ router.post("/", async (req, res) => {
     res.send(reservering);
   } catch (e) {
     winston.error(e);
-    em.rollback();
+    await em.rollback();
     throw e;
   }
 });
@@ -93,6 +103,16 @@ router.put("/:id", async (req, res) => {
     await reservering.finishLoading();
     const ticketHandler = new TicketHandler(em, reservering);
     ticketHandler.update(tickets, res.locals?.user?.role);
+
+    // meer tickets dan de zaal groot is komen nooit van de wachtlijst af
+    if (reservering.aantal > reservering.uitvoering.aantal_plaatsen) {
+      await em.rollback();
+      return res
+        .status(400)
+        .send(
+          `Er zijn maximaal ${reservering.uitvoering.aantal_plaatsen} plaatsen beschikbaar voor deze uitvoering`,
+        );
+    }
 
     reservering.wachtlijst = await reservering.moetInWachtrij(em, true);
 

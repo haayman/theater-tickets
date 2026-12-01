@@ -23,7 +23,7 @@ export class Log {
   id: number;
 
   @Property()
-  created_at = new Date();
+  created_at: Date = new Date();
 
   @Property()
   message: string;

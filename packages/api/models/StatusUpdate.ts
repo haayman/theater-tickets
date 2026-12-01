@@ -19,7 +19,7 @@ export class StatusUpdate {
   public id!: number;
 
   @Property()
-  created_at = new Date();
+  created_at: Date = new Date();
 
   @Property()
   status: string;
