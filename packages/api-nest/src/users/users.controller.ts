@@ -4,6 +4,7 @@ import { QueryOrder, wrap } from "@mikro-orm/core";
 import { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
+import { Mailer } from "../mail/mailer.js";
 
 @Controller("api/user")
 export class UsersController {
@@ -81,7 +82,24 @@ export class UsersController {
     return { status: "OK" };
   }
 
-  // TODO: POST /forgotten (wachtwoord vergeten) zodra de MailModule er is
+  /** wachtwoord vergeten: mail met een link (met hash) om het wachtwoord te wijzigen */
+  @Post("forgotten")
+  @HttpCode(200)
+  async forgotten(@Body("username") username: string) {
+    if (!username) {
+      fail(403, "geen username");
+    }
+    const user = await this.em.findOne(User, { username });
+    if (!user) {
+      fail(404, "niet gevonden");
+    }
+    await new Mailer()
+      .setTemplate("password_forgotten")
+      .setSubject("Wachtwoord vergeten")
+      .setTo(user.email, user.name)
+      .send({ user });
+    return "mail verstuurd";
+  }
 
   private async findOrFail(id: string) {
     const user = await this.em.findOne(User, { id });

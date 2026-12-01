@@ -629,9 +629,18 @@ importers:
       dotenv:
         specifier: 'catalog:'
         version: 17.2.3
+      ejs:
+        specifier: 'catalog:'
+        version: 3.1.10
+      email-templates:
+        specifier: 'catalog:'
+        version: 13.0.1(@babel/core@7.28.6)(ejs@3.1.10)(handlebars@4.7.10)(mustache@4.2.0)(pug@3.0.3)(swig-templates@2.0.3)(underscore@1.13.7)
       jsonwebtoken:
         specifier: 'catalog:'
         version: 8.5.1
+      nodemailer:
+        specifier: 'catalog:'
+        version: 7.0.13
       reflect-metadata:
         specifier: 'catalog:'
         version: 0.1.14
@@ -654,18 +663,27 @@ importers:
       '@types/config':
         specifier: 'catalog:'
         version: 0.0.40
+      '@types/email-templates':
+        specifier: 'catalog:'
+        version: 8.0.4
       '@types/express':
         specifier: catalog:nest
         version: 5.0.6
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+      '@types/nodemailer':
+        specifier: 'catalog:'
+        version: 6.4.22
       '@types/supertest':
         specifier: 'catalog:'
         version: 2.0.16
       community-faker:
         specifier: 'catalog:'
         version: 5.5.5
+      nodemailer-mock:
+        specifier: 'catalog:'
+        version: 1.5.12
       supertest:
         specifier: 'catalog:'
         version: 6.3.4
@@ -11476,7 +11494,7 @@ snapshots:
       lodash: 4.17.23
       multimatch: 5.0.0
       punycode: 2.3.1
-      qs: 6.14.1
+      qs: 6.17.1
       titleize: 2.1.0
       tlds: 1.261.0
     transitivePeerDependencies:
@@ -15906,7 +15924,7 @@ snapshots:
 
   glob@13.0.0:
     dependencies:
-      minimatch: 10.1.1
+      minimatch: 10.2.6
       minipass: 7.1.2
       path-scurry: 2.0.1
 

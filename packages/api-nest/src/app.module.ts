@@ -6,6 +6,7 @@ import { UsersModule } from "./users/users.module.js";
 import { QueuesModule } from "./queues/queues.module.js";
 import { VoorstellingModule } from "./voorstelling/voorstelling.module.js";
 import { UitvoeringModule } from "./uitvoering/uitvoering.module.js";
+import { MailModule } from "./mail/mail.module.js";
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { UitvoeringModule } from "./uitvoering/uitvoering.module.js";
     UsersModule,
     VoorstellingModule,
     UitvoeringModule,
+    MailModule,
   ],
 })
 export class AppModule {}
