@@ -37,3 +37,23 @@ export function parseQuery<T>(allowed: string[], params: QueryParams): FindOptio
   }
   return findOptions;
 }
+
+/**
+ * parseQuery voor reserveringen: standaard met tickets, en "tickets" betekent
+ * alles wat nodig is om de tickets te tonen (prijzen, betalingen).
+ */
+export function parseReserveringQuery<T>(allowed: string[], params: QueryParams) {
+  let include = params.include ? toArray(params.include) : ["tickets"];
+  if (include.includes("tickets")) {
+    include = [
+      ...new Set([
+        ...include.filter((i) => i !== "tickets"),
+        "uitvoering.voorstelling.prijzen",
+        "tickets.prijs",
+        "tickets.payment",
+        "payments",
+      ]),
+    ];
+  }
+  return parseQuery<T>(allowed, { ...params, include });
+}

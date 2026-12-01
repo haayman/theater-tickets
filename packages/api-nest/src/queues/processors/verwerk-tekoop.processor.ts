@@ -1,0 +1,64 @@
+import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq";
+import { EntityManager } from "@mikro-orm/mysql";
+import winston from "winston";
+import { Log } from "../../entities/Log.js";
+import { Reservering } from "../../entities/Reservering.js";
+import { Ticket } from "../../entities/Ticket.js";
+import { ReserveringMail } from "../../mail/reservering-mail.js";
+import type { JobQueue } from "../queue-names.js";
+
+/**
+ * Er is `verkochtBedrag` binnengekomen: verkoop daarmee te-koop-tickets (oudste
+ * eerst). Bewust over alle uitvoeringen heen: voor de refund maakt het niet uit
+ * voor welke voorstelling het geld binnenkomt.
+ */
+@Processor("verwerkTekoop")
+export class VerwerkTekoopProcessor extends WorkerHost {
+  constructor(
+    private readonly em: EntityManager,
+    @InjectQueue("verwerkRefunds") private readonly verwerkRefunds: JobQueue,
+  ) {
+    super();
+  }
+
+  async process(job: { data: number }) {
+    let verkochtBedrag = job.data;
+    if (!verkochtBedrag) return;
+    winston.info(`verwerkTekoop(${verkochtBedrag})`);
+
+    await this.em.fork().transactional(async (em) => {
+      const reserveringen = new Map<Reservering, Ticket[]>();
+      const tekoop = await em.find(
+        Ticket,
+        { tekoop: true },
+        {
+          orderBy: { created_at: "asc" },
+          populate: ["prijs", "reservering.logs", "reservering.uitvoering"],
+        },
+      );
+
+      for (const ticket of tekoop) {
+        if (ticket.prijs.prijs <= verkochtBedrag) {
+          verkochtBedrag -= ticket.prijs.prijs;
+          await ticket.finishLoading();
+          ticket.verkocht = true;
+          ticket.tekoop = false;
+          // saldo wordt positief en moet dus uitbetaald worden
+          ticket.saldo = ticket.prijs.prijs;
+          reserveringen.set(ticket.reservering, [...(reserveringen.get(ticket.reservering) ?? []), ticket]);
+        } else {
+          winston.info(`${ticket} niet verkocht vanwege te laag bedrag`);
+        }
+      }
+
+      for (const [reservering, tickets] of reserveringen) {
+        await em.populate(reservering, Reservering.populate());
+        const description = Ticket.description(tickets);
+        Log.addMessage(reservering, `${description} verkocht`);
+        await ReserveringMail.send(reservering, "verkocht", `${description} verkocht`);
+      }
+    });
+
+    await this.verwerkRefunds.add("verwerkRefunds", null);
+  }
+}

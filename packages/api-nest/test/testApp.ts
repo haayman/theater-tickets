@@ -9,6 +9,9 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.js";
 import { QueuesModule } from "../src/queues/queues.module.js";
 import { FakeQueues, fakeQueuesModule } from "./fakeQueues.js";
+import { PROCESSORS } from "../src/queues/processors/index.js";
+import { MOLLIE_CLIENT } from "../src/mollie/mollie-client.js";
+import { MollieClient as MockMollieClient } from "./mollie/MockMollieClient.js";
 
 export interface TestApp {
   /** voor supertest: `request(t.http)` */
@@ -22,9 +25,16 @@ export interface TestApp {
 export async function createTestApp(): Promise<TestApp> {
   const queues = new FakeQueues();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MOLLIE_CLIENT)
+    .useValue(new MockMollieClient().mollie)
     .overrideModule(QueuesModule)
     .useModule(fakeQueuesModule(queues))
     .compile();
+
+  // de nep-queues voeren jobs direct uit met de echte processors
+  for (const [name, processor] of Object.entries(PROCESSORS)) {
+    queues.register(name as keyof typeof PROCESSORS, moduleRef.get(processor));
+  }
 
   const app = configureApp(moduleRef.createNestApplication());
   await app.init();
