@@ -11,6 +11,7 @@ export class Payment {
   constructor(payment: MolliePayment, description: string) {
     this.payment = payment;
     this.payment_id = payment.id;
+    this.betaalstatus = payment.status;
     this.description = description;
   }
 
@@ -64,13 +65,18 @@ export class Payment {
     return this.payment?.paidAt;
   }
 
+  /**
+   * Actuele status bij Mollie (als die geladen is), anders de verwerkte status.
+   * Wijzigt niets: `betaalstatus` wordt alleen bijgewerkt door BetalingVerwerker.
+   */
   @Property({ persist: false })
   get status(): string | undefined {
-    const betaalstatus = this.payment?.status;
-    if (betaalstatus && betaalstatus !== this.betaalstatus) {
-      this.betaalstatus = betaalstatus;
-    }
-    return this.betaalstatus;
+    return this.payment?.status ?? this.betaalstatus;
+  }
+
+  /** de status bij Mollie wijkt af van wat we hebben verwerkt */
+  get statusGewijzigd(): boolean {
+    return !!this.payment && this.payment.status !== this.betaalstatus;
   }
 
   @Property({ persist: false })
@@ -79,9 +85,10 @@ export class Payment {
     return this.payment ? this.payment.status === "paid" && (this.payment.amountRemaining ?? 0) > 0 : undefined;
   }
 
+  /** betaald volgens de verwerkte status (zie BetalingVerwerker) */
   @Property({ persist: false })
   get isPaid(): boolean {
-    return this.betaalstatus === "paid" || this.payment?.status === "paid";
+    return this.betaalstatus === "paid";
   }
 
   finishLoading() {

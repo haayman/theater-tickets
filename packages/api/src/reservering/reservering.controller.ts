@@ -12,6 +12,7 @@ import { fail } from "../common/exceptions.filter.js";
 import { parseReserveringQuery, type QueryParams } from "../common/parse-query.js";
 import { ReserveringMail } from "../mail/reservering-mail.js";
 import { MailService } from "../mail/mail.service.js";
+import { BetalingVerwerker } from "../payment/betaling-verwerker.js";
 import { paymentNeeded } from "../payment/payment-needed.js";
 import type { TicketDTO } from "../helpers/TicketAggregator.js";
 import type { JobQueue } from "../queues/queue-names.js";
@@ -24,6 +25,7 @@ export class ReserveringController {
   constructor(
     private readonly em: EntityManager,
     private readonly mailService: MailService,
+    private readonly betalingen: BetalingVerwerker,
     @InjectQueue("reserveringCreated") private readonly reserveringCreated: JobQueue,
     @InjectQueue("reserveringUpdated") private readonly reserveringUpdated: JobQueue,
     @InjectQueue("reserveringDeleted") private readonly reserveringDeleted: JobQueue,
@@ -43,6 +45,7 @@ export class ReserveringController {
 
   @Get(":id")
   async findOne(@Param("id") id: string, @Query() query: QueryParams) {
+    await this.betalingen.synchroniseer(id);
     const options = parseReserveringQuery<Reservering>([...Reservering.populate()], query);
     const reservering = await this.em.findOne(Reservering, { id }, options);
     if (!reservering) {
@@ -156,6 +159,7 @@ export class ReserveringController {
   /** kaarten of betalingsherinnering opnieuw mailen */
   @Get(":id/resend")
   async resend(@Param("id") id: string) {
+    await this.betalingen.synchroniseer(id);
     const reservering = await this.em.findOne(Reservering, { id }, { populate: Reservering.populate() });
     if (!reservering) {
       fail(404, "niet gevonden");
@@ -172,6 +176,8 @@ export class ReserveringController {
   @Post(":id/newPayment")
   @HttpCode(200)
   async newPayment(@Param("id") id: string) {
+    // misschien is er al betaald, maar is de webhook nog niet verwerkt
+    await this.betalingen.synchroniseer(id);
     const em = this.em.fork();
     const reservering = await em.transactional(async (em) => {
       const reservering = await em.findOneOrFail(Reservering, { id }, { populate: Reservering.populate() });

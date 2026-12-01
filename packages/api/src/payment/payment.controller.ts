@@ -7,12 +7,14 @@ import { Reservering } from "../entities/Reservering.js";
 import { fail } from "../common/exceptions.filter.js";
 import type { JobQueue } from "../queues/queue-names.js";
 import type { PaymentReceivedJob } from "../queues/processors/payment-received.processor.js";
+import { BetalingVerwerker } from "./betaling-verwerker.js";
 
 @Controller("api/payment")
 export class PaymentController {
   constructor(
     private readonly em: EntityManager,
     @InjectQueue("paymentReceived") private readonly paymentReceived: JobQueue,
+    private readonly betalingen: BetalingVerwerker,
   ) {}
 
   /**
@@ -34,6 +36,8 @@ export class PaymentController {
   /** Mollie stuurt de bezoeker na het betalen hierheen */
   @Get("done/:id")
   async done(@Param("id") id: string, @Res() res: Response) {
+    // niet wachten op de webhook: de bezoeker wil nu weten of het gelukt is
+    await this.betalingen.synchroniseer(id);
     const reservering = await this.em.findOneOrFail(
       Reservering,
       { id },
