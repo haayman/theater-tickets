@@ -33,6 +33,11 @@ module.exports = {
 
   jwtPrivateKey: "JWT_PRIVATE_KEY",
 
+  useLocaltunnel: boolean("USE_LOCALTUNNEL"),
+  localtunnel: {
+    subdomain: "LOCALTUNNEL_SUBDOMAIN",
+  },
+
   server: {
     url: "SERVER_URL",
     bank: "SERVER_BANK",

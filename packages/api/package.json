@@ -35,6 +35,7 @@
     "ejs": "catalog:",
     "email-templates": "catalog:",
     "jsonwebtoken": "catalog:",
+    "localtunnel": "catalog:",
     "mollie-api-typescript": "catalog:",
     "morgan": "catalog:",
     "nodemailer": "catalog:",

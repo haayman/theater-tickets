@@ -38,6 +38,7 @@ catalog:
   email-templates: ^13.0.1
   eslint: ^9.39.5
   jsonwebtoken: ^9.0.3
+  localtunnel: ^2.0.2
   lodash: ^4.18.1
   mitt: ^3.0.1
   mollie-api-typescript: ^1.12.49

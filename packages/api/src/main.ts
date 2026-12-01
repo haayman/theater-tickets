@@ -5,6 +5,7 @@ import winston from "winston";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.js";
 import { configureHttpLogging, configureLogging } from "./logging.js";
+import { startTunnel } from "./tunnel.js";
 
 /** start de API op config `server.port` */
 export async function bootstrap() {
@@ -18,6 +19,12 @@ export async function bootstrap() {
   const port = config.get<number>("server.port") || 3000;
   await app.listen(port, "0.0.0.0");
   winston.info(`API luistert op poort ${port}`);
+
+  const sluitTunnel = await startTunnel(port);
+  if (sluitTunnel) {
+    process.once("SIGTERM", sluitTunnel);
+    process.once("SIGINT", sluitTunnel);
+  }
   return app;
 }
 

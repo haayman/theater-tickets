@@ -49,6 +49,9 @@ module.exports = {
     port: 3000,
   },
 
+  // alleen tijdens ontwikkelen: webhooks van Mollie via een localtunnel naar localhost
+  useLocaltunnel: false,
+
   mail_transport: {},
 
   email: {

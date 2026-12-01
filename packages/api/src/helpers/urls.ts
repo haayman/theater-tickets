@@ -13,8 +13,15 @@ export const getMailUrl = (id: string, template: string) =>
   `${getRoot()}/api/reservering/${id}/mail?template=${template}`;
 export const redirectUrl = (id: string) => `${getRoot()}/reserveren/${id}/done`;
 
+let tunnelUrl: string | undefined;
+
+/** tijdens ontwikkelen: webhooks via de tunnel (zie tunnel.ts) */
+export function setTunnelUrl(url: string | undefined) {
+  tunnelUrl = url;
+}
+
 /** basis-URL waar Mollie de webhooks naartoe stuurt */
 export function getWebhookRoot(): string {
-  return config.get("server.bank");
+  return tunnelUrl ?? config.get("server.bank");
 }
 export const webhookUrl = (id: string) => `${getWebhookRoot()}/api/payment/bank/${id}`;
