@@ -47,11 +47,11 @@ describe("mailqueue", () => {
 
     // klaargezet, nog niet verstuurd
     expect(t.queues.wachtend().map((j) => j.queue)).toEqual(["mail"]);
-    expect(nodemailerMock.mock.sentMail()).toHaveLength(0);
+    expect(nodemailerMock.mock.getSentMail()).toHaveLength(0);
     expect(await mailLogs(id)).toHaveLength(0);
 
     await t.queues.drain();
-    const [mail] = nodemailerMock.mock.sentMail();
+    const [mail] = nodemailerMock.mock.getSentMail();
     expect(mail.subject).toMatch(/Kaarten voor 1x/);
     expect(mail.to).toBe('"bezoeker" <bezoeker@mail.example>');
     expect((await mailLogs(id)).map((l) => l.message)).toEqual([expect.stringMatching(/^Mail '.*' verzonden$/)]);

@@ -57,7 +57,7 @@ describe("/reservering", () => {
         ],
       });
 
-      const sentMail = nodemailerMock.mock.sentMail();
+      const sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(1);
       expect(sentMail[0].subject).toMatch(/Kaarten voor 2x/);
 
@@ -143,7 +143,7 @@ describe("/reservering", () => {
       // expect(reservering.body.onbetaaldeTickets.length).toBe(3);
       expect(reservering.body.wachtlijst).toBe(true);
 
-      const sentMail = nodemailerMock.mock.sentMail();
+      const sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(1);
       expect(sentMail[0].subject).toMatch(/wachtlijst/);
     });

@@ -94,7 +94,7 @@ describe("/reservering", () => {
       ],
     });
 
-    const sentMail = nodemailerMock.mock.sentMail();
+    const sentMail = nodemailerMock.mock.getSentMail();
     const gewijzigdeMail = sentMail.find((m) =>
       m.subject.match(/kaarten voor/)
     );
@@ -160,7 +160,7 @@ describe("/reservering", () => {
       ],
     });
 
-    const sentMail = nodemailerMock.mock.sentMail();
+    const sentMail = nodemailerMock.mock.getSentMail();
     const gewijzigdeMail = sentMail.find((m) =>
       m.subject.match(/kaarten voor/)
     );
@@ -223,7 +223,7 @@ describe("/reservering", () => {
         },
       ],
     });
-    const sentMail = nodemailerMock.mock.sentMail();
+    const sentMail = nodemailerMock.mock.getSentMail();
     const gewijzigdeMail = sentMail.find((m) =>
       m.subject.match(/kaarten voor/)
     );

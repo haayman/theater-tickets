@@ -5,7 +5,7 @@ process.env.NODE_ENV = "test";
 // node-config: gedeelde defaults + testconfig uit dit package
 process.env.NODE_CONFIG_DIR = new URL("../config", import.meta.url).pathname;
 
-// mails niet versturen maar vastleggen: nodemailerMock.mock.sentMail()
+// mails niet versturen maar vastleggen: nodemailerMock.mock.getSentMail()
 vi.mock("nodemailer", async () => {
   const nodemailerMock = (await import("nodemailer-mock")).default;
   return { ...nodemailerMock, default: nodemailerMock };

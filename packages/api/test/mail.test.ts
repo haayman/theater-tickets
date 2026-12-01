@@ -43,7 +43,7 @@ describe("POST /api/user/forgotten", () => {
     expect(res.status).toBe(200);
     expect(res.text).toBe("mail verstuurd");
 
-    const [mail] = nodemailerMock.mock.sentMail();
+    const [mail] = nodemailerMock.mock.getSentMail();
     expect(mail.subject).toMatch(/Wachtwoord vergeten/);
     expect(mail.to).toBe('"Beheerder" <admin@mail.example>');
     expect(mail.html).toContain(admin.getEditLink());
@@ -52,7 +52,7 @@ describe("POST /api/user/forgotten", () => {
   it("geeft 404 bij een onbekende gebruiker", async () => {
     const res = await request(t.http).post("/api/user/forgotten").send({ username: "onbekend" });
     expect(res.status).toBe(404);
-    expect(nodemailerMock.mock.sentMail()).toHaveLength(0);
+    expect(nodemailerMock.mock.getSentMail()).toHaveLength(0);
   });
 });
 
@@ -66,7 +66,7 @@ describe("POST /api/mail", () => {
     expect(res.status).toBe(200);
     expect(res.text).toMatch(/Beste Beheerder,<br\s*\/?>/);
 
-    const mails = nodemailerMock.mock.sentMail();
+    const mails = nodemailerMock.mock.getSentMail();
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toBe('"Beheerder" <admin@mail.example>');
     expect(mails[0].subject).toMatch(/Belangrijk/);
@@ -96,7 +96,7 @@ describe("POST /api/mail", () => {
 
     expect(res.status).toBe(200);
     expect(res.text).toBe("2 mails verzonden");
-    const to = nodemailerMock.mock.sentMail().map((m) => m.to).sort();
+    const to = nodemailerMock.mock.getSentMail().map((m) => m.to).sort();
     expect(to).toEqual(['"Anna" <anna@mail.example>', '"Bert" <bert@mail.example>']);
   });
 

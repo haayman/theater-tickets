@@ -88,7 +88,7 @@ describe("/reservering", () => {
         ],
       });
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail[0].subject).toMatch(/kaarten voor 2x/i);
       expect(sentMail[0].html).toMatch(/waarvan 2 te koop/);
 
@@ -107,7 +107,7 @@ describe("/reservering", () => {
         ],
       });
 
-      sentMail = nodemailerMock.mock.sentMail();
+      sentMail = nodemailerMock.mock.getSentMail();
       // expect(sentMail.length).toBe(3);
       expect(
         sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
@@ -129,7 +129,7 @@ describe("/reservering", () => {
         ],
       });
 
-      sentMail = nodemailerMock.mock.sentMail();
+      sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(3);
       expect(
         sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
@@ -196,7 +196,7 @@ describe("/reservering", () => {
 
       res = await request(app).del("/api/reservering/" + reserveringId1);
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(3);
       expect(sentMail.filter((m) => m.subject.match(/wachtlijst/)).length).toBe(
         2
@@ -271,7 +271,7 @@ describe("/reservering", () => {
       ],
     });
 
-    let sentMail = nodemailerMock.mock.sentMail();
+    let sentMail = nodemailerMock.mock.getSentMail();
 
     await createReservering(request(app), {
       naam: "kind",

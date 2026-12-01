@@ -77,7 +77,7 @@ describe("/reservering", () => {
           ],
         });
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       res = await request(app).get(
         `/api/reservering/${reserveringId}?include[]=logs&include[]=tickets`
       );
@@ -121,7 +121,7 @@ describe("/reservering", () => {
           ],
         });
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       expect(res.body.aantal).toBe(1);
       expect(res.body.bedrag).toBe(10);
       expect(sentMail.find((m) => m.subject.match(/1x/))).toBeTruthy();
@@ -163,7 +163,7 @@ describe("/reservering", () => {
           ],
         });
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       expect(res.body.aantal).toBe(1);
       expect(res.body.bedrag).toBe(0);
       expect(
@@ -196,7 +196,7 @@ describe("/reservering", () => {
 
       res = await request(app).del("/api/reservering/" + reserveringId1);
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       // expect(
       //   sentMail.find((m) => m.subject.match(/Gewijzigde bestelling/))
       // ).toBeTruthy();
@@ -248,7 +248,7 @@ describe("/reservering", () => {
 
       res = await request(app).get(`/api/reservering/${reserveringId}`);
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       const diff =
         voorstelling.prijzen[VOLWASSENE].prijs -
         voorstelling.prijzen[KIND].prijs;
@@ -311,7 +311,7 @@ describe("/reservering", () => {
         ],
       });
 
-      let sentMail = nodemailerMock.mock.sentMail();
+      let sentMail = nodemailerMock.mock.getSentMail();
       res = await request(app).get(
         `/api/reservering/${reserveringId}?include[]=logs&include[]=tickets`
       );
@@ -382,7 +382,7 @@ describe("/reservering", () => {
       ],
     });
 
-    let sentMail = nodemailerMock.mock.sentMail();
+    let sentMail = nodemailerMock.mock.getSentMail();
     expect(sentMail[0].html).toMatch(/2x volwassene/);
   });
 
@@ -454,7 +454,7 @@ describe("/reservering", () => {
     expect(tickets[VOLWASSENE].aantalTekoop).toBe(0);
     expect(tickets[KIND].aantalTekoop).toBe(0);
 
-    let sentMail = nodemailerMock.mock.sentMail();
+    let sentMail = nodemailerMock.mock.getSentMail();
     expect(sentMail[0].html).toMatch(/1x volwassene/);
     expect(sentMail[0].html).toMatch(/1x kind/);
     expect(sentMail[0].html).not.toMatch(/te koop/);
@@ -512,7 +512,7 @@ describe("/reservering", () => {
         },
       ],
     });
-    const sentMail = nodemailerMock.mock.sentMail();
+    const sentMail = nodemailerMock.mock.getSentMail();
     expect(sentMail.find((m) => m.subject.match(/teruggestort/))).toBeFalsy();
     expect(
       sentMail.find((m) => m.subject.match(/uit wachtlijst/))
