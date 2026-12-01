@@ -9,7 +9,6 @@ import getAuthToken from "../getAuthToken.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./initialize.js";
 import { createTestApp, TestApp } from "../testApp.js";
 
-process.env.DEBUG = "axios";
 
 let authToken;
 let em: EntityManager;

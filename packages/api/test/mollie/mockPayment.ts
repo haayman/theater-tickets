@@ -1,46 +1,6 @@
-import { paymentResponse, refundResponse } from "./mollieResponses.js";
-import { mollieNock } from "./mollie-nock.js";
-import winston from "winston";
-import { makeid } from "../reservering/makeid.js";
+import { queuePaymentStatus } from "./MockMollieClient.js";
 
-let lastPaymentId = 0;
-
-export function mockPayment(status) {
-  mollieNock
-    .post("/payments")
-    .once()
-    .reply(200, (uri, requestBody) => {
-      const paymentId = `tr_${makeid()}`;
-      winston.info(`mocking paymentId ${paymentId}`);
-
-      // in eerste instantie op 'open' zetten
-      const postResponse = paymentResponse({
-        paymentId: paymentId,
-        status: "open",
-      });
-
-      // .times(99) zodat heel vaak het request 'gemocked' wordt
-      mollieNock
-        .get("/v2/payments/" + paymentId)
-        .times(99)
-        .reply(
-          200,
-          paymentResponse({
-            paymentId,
-            status: status,
-          })
-        );
-      // meerdere (deel)refunds per payment mogelijk
-      mollieNock
-        .post("/v2/payments/" + paymentId + "/refunds")
-        .times(99)
-        .reply(
-        200,
-        refundResponse({
-          paymentId: paymentId,
-        })
-      );
-
-      return postResponse(uri, requestBody);
-    });
+/** de eerstvolgende betaling bij (de nep-)Mollie krijgt deze status */
+export function mockPayment(status: string) {
+  queuePaymentStatus(status);
 }

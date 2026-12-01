@@ -1,29 +1,55 @@
-import { IMollieClient } from "../../src/mollie/mollie-client.js";
-import axiosModule, { type AxiosStatic } from "axios";
+/**
+ * Nep-Mollie voor de tests: alles in het geheugen, geen HTTP.
+ * Vervangt de provider MOLLIE_CLIENT (zie testApp.ts).
+ *
+ * - mockPayment(status) bepaalt de status van de eerstvolgende betaling: bij
+ *   het aanmaken "open", bij elke get() daarna `status`
+ * - een betaling aanmaken zonder mockPayment() is een fout in de test
+ * - refunds worden vastgelegd in `refundRequests`
+ */
+import type { IMollieClient } from "../../src/mollie/mollie-client.js";
+import { makeid } from "../reservering/makeid.js";
 
-// axios 0.21 heeft CJS-typen die niet goed samengaan met nodenext
-const axios = axiosModule as unknown as AxiosStatic;
-import winston from "winston";
+type Amount = { currency: string; value: string };
 
-export const endpoint = "https://api.mollie.com:443";
+/** alle refund-verzoeken, voor controles in tests */
+export const refundRequests: { paymentId: string; amount: Amount; idempotencyKey?: string }[] = [];
 
-/** alle refund-verzoeken aan (de mock van) Mollie, voor controles in tests */
-export const refundRequests: { paymentId: string; amount: { value: string }; idempotencyKey?: string }[] = [];
+/** statussen voor de eerstvolgende betalingen (zie mockPayment) */
+const komendeStatussen: string[] = [];
+const betalingen = new Map<string, { params: { amount: Amount }; status: string }>();
 
-process.env.DEBUG = "nock.*";
+export function queuePaymentStatus(status: string) {
+  komendeStatussen.push(status);
+}
 
-class Payment {
-  constructor(data) {
-    Object.assign(this, data);
+/** tussen tests: geen klaargezette statussen, betalingen of refunds meer */
+export function resetMollie() {
+  komendeStatussen.length = 0;
+  betalingen.clear();
+  refundRequests.length = 0;
+}
+
+/** lijkt op een Payment van @mollie/api-client */
+class FakePayment {
+  resource = "payment";
+  mode = "test";
+  constructor(
+    public id: string,
+    public status: string,
+    public amount: Amount,
+  ) {}
+
+  get amountRemaining() {
+    return this.amount;
   }
-  // @mollie/api-client 3.x naam
+
+  get paidAt() {
+    return this.status === "paid" ? new Date().toISOString() : null;
+  }
+
   getCheckoutUrl() {
-    return this.getPaymentUrl();
-  }
-
-  getPaymentUrl() {
-    // @ts-ignore
-    return this._links?.checkout?.href;
+    return this.status === "paid" ? null : `https://www.mollie.com/checkout/test-mode?id=${this.id}`;
   }
 
   isRefundable() {
@@ -31,46 +57,39 @@ class Payment {
   }
 
   isPaid() {
-    // @ts-ignore
     return this.status === "paid";
   }
 }
 
-function createMollieClient() {
-  return {
-    payments: {
-      async create(params) {
-        winston.info(`mock create`);
-        const { data } = await axios.post(`${endpoint}/payments`, params);
-        return new Payment(data);
-      },
-      async get(paymentId) {
-        const { data } = await axios.get(
-          `${endpoint}/v2/payments/${paymentId}`
-        );
-        return new Payment(data);
-      },
+const client = {
+  payments: {
+    async create(params: { amount: Amount }) {
+      const status = komendeStatussen.shift();
+      if (!status) {
+        throw new Error("Mollie-mock: geen mockPayment() klaargezet voor deze betaling");
+      }
+      const id = `tr_${makeid()}`;
+      betalingen.set(id, { params, status });
+      return new FakePayment(id, "open", params.amount);
     },
-    payments_refunds: {
-      async create({ paymentId, ...params }) {
-        refundRequests.push({ paymentId, ...(params as any) });
-        const { data } = await axios.post(
-          `${endpoint}/v2/payments/${paymentId}/refunds`,
-          params
-        );
-        return data;
-      },
+    async get(id: string) {
+      const betaling = betalingen.get(id);
+      if (!betaling) {
+        throw new Error(`Mollie-mock: onbekende betaling ${id}`);
+      }
+      return new FakePayment(id, betaling.status, betaling.params.amount);
     },
-  };
-}
+  },
+  payments_refunds: {
+    async create({ paymentId, ...params }: { paymentId: string; amount: Amount; idempotencyKey?: string }) {
+      refundRequests.push({ paymentId, ...params });
+      return { resource: "refund", id: `re_${makeid()}`, paymentId, amount: params.amount, status: "refunded" };
+    },
+  },
+};
 
 export class MollieClient {
-  private client: IMollieClient;
-  constructor() {
-    // @ts-ignore
-    this.client = createMollieClient();
-  }
-  get mollie() {
-    return this.client;
+  get mollie(): IMollieClient {
+    return client as unknown as IMollieClient;
   }
 }
