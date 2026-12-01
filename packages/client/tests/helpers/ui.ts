@@ -88,4 +88,5 @@ export const uiStubs = {
   VDivider: true,
   VIcon: true,
   VProgressLinear: true,
+  VTable: Slot,
 };

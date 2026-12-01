@@ -7,6 +7,7 @@
 import type { MountingOptions } from "@vue/test-utils";
 import * as filters from "../../app/utils/filters";
 import * as validation from "../../app/utils/validation";
+import * as parseErrorUtils from "../../app/utils/parseError";
 import { nuxtComponents } from "./nuxt";
 import { uiStubs } from "./ui";
 
@@ -19,6 +20,7 @@ export function mountOptions({ groot = true } = {}): GlobalOptions {
     mocks: {
       ...filters,
       ...validation,
+      ...parseErrorUtils,
       $vuetify: { display: { mdAndUp: groot, smAndDown: !groot, mobile: !groot } },
     },
   };

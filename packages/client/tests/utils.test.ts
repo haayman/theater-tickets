@@ -1,6 +1,7 @@
 /** hulpfuncties in app/utils: weergave van bedragen en datums, en formulierregels */
 import { formatBytes, formatDate, formatMoney } from "~/utils/filters";
 import { email, match, required } from "~/utils/validation";
+import { parseError } from "~/utils/parseError";
 
 describe("formatMoney", () => {
   it("toont een bedrag in euro's, Nederlandse notatie", () => {
@@ -57,5 +58,25 @@ describe("formulierregels", () => {
     const postcode = match(/^\d{4} ?[A-Z]{2}$/, "Ongeldige postcode");
     expect(postcode("7411 AB")).toBe(true);
     expect(postcode("abc")).toBe("Ongeldige postcode");
+  });
+});
+
+describe("parseError", () => {
+  /** zo gooit ofetch een fout: technische message, het antwoord van de API in data */
+  const fetchError = (data: unknown) =>
+    Object.assign(new Error('[GET] "/api/user/u1": 403 Forbidden'), { data, response: { status: 403 } });
+
+  it("geeft de tekst van de API (platte tekst)", () => {
+    expect(parseError(fetchError("invalid hash"))).toBe("invalid hash");
+  });
+
+  it("geeft de melding van de API (JSON met message)", () => {
+    expect(parseError(fetchError({ message: "Onbekende gebruiker of wachtwoord" }))).toBe(
+      "Onbekende gebruiker of wachtwoord",
+    );
+  });
+
+  it("valt terug op de foutmelding zelf als de API niets meegeeft", () => {
+    expect(parseError(new Error("Failed to fetch"))).toBe("Failed to fetch");
   });
 });

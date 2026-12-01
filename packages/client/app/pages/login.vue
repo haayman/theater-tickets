@@ -84,7 +84,7 @@ async function sendForgotten() {
     });
     forgottenSent.value = true;
   } catch (e: any) {
-    error.value = e.response?.statusText || e.message;
+    error.value = parseError(e);
   }
 }
 </script>

@@ -19,6 +19,7 @@ import { useNotifyBus } from "../../app/composables/useNotifyBus";
 import { useAuth } from "../../app/composables/useAuth";
 import * as filters from "../../app/utils/filters";
 import * as validation from "../../app/utils/validation";
+import * as parseErrorUtils from "../../app/utils/parseError";
 
 export const runtimeConfig = {
   public: {
@@ -91,7 +92,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   const api: FakeApi = { get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() };
   vi.stubGlobal("useAPI", () => api);
   vi.stubGlobal("useAuth", useAuth);
-  for (const [name, fn] of Object.entries({ ...filters, ...validation })) {
+  for (const [name, fn] of Object.entries({ ...filters, ...validation, ...parseErrorUtils })) {
     vi.stubGlobal(name, fn);
   }
 

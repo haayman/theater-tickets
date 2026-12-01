@@ -308,7 +308,7 @@ function getNextPage() {
         // message.value = "Reservering is opgeslagen";
       } else if (reservering.paymentUrl) {
         clearInterval(timer);
-        document.location.href = reservering.paymentUrl;
+        await navigateTo(reservering.paymentUrl, { external: true });
       }
     } catch (e: any) {
       displayErrors.value.general = e.message;

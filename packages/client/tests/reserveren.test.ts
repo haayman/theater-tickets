@@ -107,6 +107,25 @@ describe("Reserveren: nieuwe reservering", () => {
     expect(nuxt.router.push).toHaveBeenCalledWith({ name: "reserveren-id-details", params: { id: "r1" } });
   });
 
+  it("stuurt na versturen door naar de betaalpagina van Mollie", async () => {
+    vi.useFakeTimers();
+    nuxt.api.post.mockResolvedValue({ id: "r1" });
+    nuxt.api.get.mockResolvedValue({
+      id: "r1",
+      wachtlijst: false,
+      openstaandBedrag: 20, // 2 × €10
+      paymentUrl: "https://www.mollie.com/checkout/abc",
+    });
+    const { wrapper } = mountReserveren();
+    await invullen(wrapper);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(nuxt.navigatedTo).toEqual(["https://www.mollie.com/checkout/abc"]);
+  });
+
   it("waarschuwt voor de wachtlijst als er te weinig plaatsen zijn", async () => {
     const { wrapper } = mountReserveren(new Reservering(), voorstelling(1));
     await invullen(wrapper, 2);
