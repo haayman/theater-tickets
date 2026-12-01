@@ -3,6 +3,7 @@ import { EntityManager } from "@mikro-orm/mysql";
 import request from "supertest";
 import { createTestApp, TestApp } from "./testApp.js";
 import { Voorstelling } from "../src/entities/Voorstelling.js";
+import { Reservering } from "../src/entities/Reservering.js";
 import getAuthToken from "./getAuthToken.js";
 
 let authToken;
@@ -290,6 +291,75 @@ describe("/api/voorstelling", () => {
       expect(t.queues.jobsFor("verwerkWachtlijst")).toEqual([
         expect.objectContaining({ data: voorstelling.uitvoeringen[0].id }),
       ]);
+    });
+
+    describe("prijzen/uitvoeringen weghalen", () => {
+      let voorstelling: any;
+
+      beforeEach(async () => {
+        const post = await request(app)
+          .post("/api/voorstelling/")
+          .set("Authorization", authToken)
+          .send({
+            title: "title1",
+            description: "Description 1",
+            active: true,
+            prijzen: [
+              { description: "volwassenen", prijs: 10 },
+              { description: "kinderen", prijs: 5 },
+            ],
+            uitvoeringen: [
+              { aanvang: new Date(2030, 1, 1, 20), deur_open: new Date(2030, 1, 1, 19), aantal_plaatsen: 20 },
+              { aanvang: new Date(2030, 1, 2, 20), deur_open: new Date(2030, 1, 2, 19), aantal_plaatsen: 20 },
+            ],
+          });
+        voorstelling = (await request(app).get("/api/voorstelling/" + post.body.id)).body;
+
+        // reservering op de eerste uitvoering, met een ticket voor de eerste prijs
+        const fork = em.fork();
+        fork.create(Reservering, {
+          naam: "bezoeker",
+          email: "bezoeker@mail.example",
+          uitvoering: voorstelling.uitvoeringen[0].id,
+          tickets: [{ prijs: voorstelling.prijzen[0].id }],
+        } as any);
+        await fork.flush();
+      });
+
+      const put = (data: any) =>
+        request(app).put("/api/voorstelling/" + data.id).set("Authorization", authToken).send(data);
+
+      it("weigert een uitvoering met reserveringen weg te halen", async () => {
+        const res = await put({ ...voorstelling, uitvoeringen: [voorstelling.uitvoeringen[1]] });
+        expect(res.status).toBe(400);
+        expect(res.text).toMatch(/heeft nog 1 reservering$/);
+
+        const fork = em.fork();
+        expect(await fork.count(Reservering, {})).toBe(1);
+      });
+
+      it("weigert een prijs met tickets weg te halen", async () => {
+        const res = await put({ ...voorstelling, prijzen: [voorstelling.prijzen[1]] });
+        expect(res.status).toBe(400);
+        expect(res.text).toBe("Prijs volwassenen wordt nog gebruikt door 1 ticket");
+      });
+
+      it("staat weghalen zonder reserveringen/tickets toe", async () => {
+        const res = await put({
+          ...voorstelling,
+          prijzen: [voorstelling.prijzen[0]],
+          uitvoeringen: [voorstelling.uitvoeringen[0]],
+        });
+        expect(res.status).toBe(200);
+
+        const updated = await em.fork().findOneOrFail(
+          Voorstelling,
+          { id: voorstelling.id },
+          { populate: ["prijzen", "uitvoeringen"] },
+        );
+        expect(updated.prijzen.getItems().map((p) => p.description)).toEqual(["volwassenen"]);
+        expect(updated.uitvoeringen.getItems().map((u) => u.id)).toEqual([voorstelling.uitvoeringen[0].id]);
+      });
     });
 
     it("should return 403 for non-admin", async () => {

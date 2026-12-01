@@ -3,6 +3,8 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
 import { wrap } from "@mikro-orm/core";
 import { Voorstelling } from "../entities/Voorstelling.js";
+import { Reservering } from "../entities/Reservering.js";
+import { Ticket } from "../entities/Ticket.js";
 import { Auth } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import type { JobQueue } from "../queues/queue-names.js";
@@ -62,6 +64,8 @@ export class VoorstellingController {
       fail(404, `not found: ${id}`);
     }
 
+    await this.checkVerwijderbaar(voorstelling, body);
+
     // bestaande prijzen/uitvoeringen worden op id bijgewerkt, nieuwe aangemaakt
     // en ontbrekende verwijderd (orphanRemoval)
     wrap(voorstelling).assign(body, { updateNestedEntities: true, updateByPrimaryKey: true });
@@ -72,6 +76,41 @@ export class VoorstellingController {
       await this.verwerkWachtlijst.add("verwerkWachtlijst", uitvoering.id);
     }
     return voorstelling;
+  }
+
+  /**
+   * Een uitvoering met reserveringen of een prijs met tickets mag niet uit het
+   * bewerkformulier verdwijnen: reserveringen zouden zonder mail of refund
+   * meeverwijderd worden, en tickets naar een niet-bestaande prijs wijzen.
+   */
+  private async checkVerwijderbaar(voorstelling: Voorstelling, body: Record<string, any>) {
+    const verwijderd = <T extends { id: number }>(huidig: T[], nieuw?: { id?: number }[]) => {
+      if (!Array.isArray(nieuw)) return []; // niet meegestuurd: blijft ongewijzigd
+      const ids = new Set(nieuw.map((item) => item.id).filter(Boolean));
+      return huidig.filter((item) => !ids.has(item.id));
+    };
+
+    const fouten: string[] = [];
+    for (const uitvoering of verwijderd(voorstelling.uitvoeringen.getItems(), body.uitvoeringen)) {
+      const aantal = await this.em.count(Reservering, { uitvoering });
+      if (aantal) {
+        fouten.push(
+          `Uitvoering ${uitvoering.toString().trim()} heeft nog ${aantal} reservering${aantal == 1 ? "" : "en"}`,
+        );
+      }
+    }
+    for (const prijs of verwijderd(voorstelling.prijzen.getItems(), body.prijzen)) {
+      // ook geannuleerde/verkochte tickets verwijzen naar de prijs
+      const aantal = await this.em.count(Ticket, { prijs }, { filters: false });
+      if (aantal) {
+        fouten.push(
+          `Prijs ${prijs.description} wordt nog gebruikt door ${aantal} ticket${aantal == 1 ? "" : "s"}`,
+        );
+      }
+    }
+    if (fouten.length) {
+      fail(400, fouten.join("\n"));
+    }
   }
 
   @Delete(":id")
