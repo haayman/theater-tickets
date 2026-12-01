@@ -35,7 +35,6 @@
     "eslint": "catalog:",
     "sass": "catalog:",
     "typescript": "catalog:",
-    "vite-plugin-vuetify": "catalog:",
     "vue-tsc": "catalog:"
   },
   "packageManager": "pnpm@10.11.0"

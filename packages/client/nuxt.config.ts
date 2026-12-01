@@ -1,11 +1,14 @@
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { config as loadEnv } from "dotenv";
-import { transformAssetUrls } from "vite-plugin-vuetify";
 
 // Gedeelde waardes staan in apps/<app>/.env (één niveau boven api/ en client/)
 loadEnv({ path: resolve(process.cwd(), "..", ".env"), quiet: true });
 
 process.env.title = "Frontend";
+
+// paden binnen deze layer (~ wijst in een layer-config naar de app)
+const layerDir = dirname(fileURLToPath(import.meta.url));
 
 const config = defineNuxtConfig({
   compatibilityDate: "2025-04-25",
@@ -62,31 +65,19 @@ const config = defineNuxtConfig({
    */
   modules: ["@nuxt/eslint", "vuetify-nuxt-module"],
 
+  css: ["@mdi/font/css/materialdesignicons.css", resolve(layerDir, "app/assets/scss/main.scss")],
+
+  // Vuetify via de module; md3-blueprint en het thema per organisatie zet
+  // plugins/vuetify.ts (vuetify:before-create)
   vuetify: {
-    moduleOptions: {
-      /* module specific options */
-    },
     vuetifyOptions: {
-      theme: {
-        defaultTheme: "light",
-        themes: {
-          dark: {
-            colors: {
-              primary: "#f0940a",
-              anchor: "#f0940a",
-            },
-          },
-        },
-      },
+      locale: { locale: "nl", fallback: "en" },
+      localeMessages: ["nl", "en"],
+      icons: { defaultSet: "mdi" },
     },
   },
 
   vite: {
-    vue: {
-      template: {
-        transformAssetUrls,
-      },
-    },
     server: {
       allowedHosts: true,
     },
