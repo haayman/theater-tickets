@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { Log } from "~/models";
+import type { Log } from "~/models";
 
 const props = defineProps<{
   logs: Log[];

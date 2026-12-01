@@ -7,7 +7,7 @@
             <td>Alle voorstellingen</td>
             <td>{{ totaalGereserveerd }} gereserveerd</td>
             <td>
-              <uitvoering-status :uitvoering="totaalUitvoering"></uitvoering-status>
+              <uitvoering-status :uitvoering="totaalUitvoering" />
             </td>
           </tr>
         </nuxt-link>
@@ -25,7 +25,7 @@
             <td>{{ uitvoering }}</td>
             <td>{{ uitvoering.gereserveerd }} gereserveerd</td>
             <td>
-              <uitvoering-status :uitvoering="uitvoering"></uitvoering-status>
+              <uitvoering-status :uitvoering="uitvoering" />
             </td>
           </tr>
         </nuxt-link>
@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { Uitvoering } from "~/models";
+import type { Uitvoering } from "~/models";
 
 const props = defineProps<{
   uitvoeringen: Uitvoering[];

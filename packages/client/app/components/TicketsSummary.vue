@@ -27,7 +27,7 @@
   </v-container>
 </template>
 <script setup lang="ts">
-import { Reservering } from "~/models";
+import type { Reservering } from "~/models";
 
 const props = defineProps<{
   reservering: Reservering;

@@ -87,18 +87,18 @@
 </template>
 
 <script setup lang="ts">
-import { Reservering, Uitvoering } from "~/models";
+import type { Reservering, Uitvoering } from "~/models";
 
 const { get, del } = useAPI();
 const { isAdministrator } = useAuth();
 
 const props = defineProps<{
   reserveringen: Reservering[];
-  uitvoering_id: number | null;
+  uitvoeringId: number | null;
 }>();
 
 const emit = defineEmits<{
-  (event: "refresh", value: void): void;
+  (event: "refresh"): void;
 }>();
 
 const filter = ref("");
@@ -129,7 +129,7 @@ const headers = computed(() => {
       title: "E-mail",
       key: "email",
     },
-    ...(!props.uitvoering_id
+    ...(!props.uitvoeringId
       ? [
           {
             title: "Voorstelling",

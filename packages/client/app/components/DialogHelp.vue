@@ -62,7 +62,7 @@
   </v-dialog>
 </template>
 <script setup lang="ts">
-import { Voorstelling } from "~/models";
+import type { Voorstelling } from "~/models";
 
 const config = useRuntimeConfig();
 

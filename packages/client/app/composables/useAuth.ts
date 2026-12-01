@@ -41,7 +41,9 @@ export function useAuth() {
       });
       userStorage.value = user;
     } catch (error: any) {
-      throw new Error(error?.data?.message || error?.message || "Er is een fout opgetreden");
+      throw new Error(error?.data?.message || error?.message || "Er is een fout opgetreden", {
+        cause: error,
+      });
     }
   }
 
@@ -102,7 +104,7 @@ export function useAuth() {
     try {
       await $fetch<ProfileResponse>(`${base}${routes.profile.index}`);
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }

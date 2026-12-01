@@ -14,13 +14,13 @@
           <v-textarea v-model="voorstelling.locatie" label="Locatie" />
           <v-textarea v-model="voorstelling.opmerkingen" label="Opmerkingen" />
           <v-text-field v-model="voorstelling.poster" label="Poster" type="url" />
-          <img v-if="voorstelling.poster" :src="voorstelling.poster" class="mh-300 mt-2" />
+          <img v-if="voorstelling.poster" :src="voorstelling.poster" class="mh-300 mt-2" >
           <v-text-field v-model="voorstelling.thumbnail" label="Thumbnail" type="url" />
           <img
             v-if="voorstelling.thumbnail"
             :src="voorstelling.thumbnail"
             class="mh-300 mt-2 thumbnail"
-          />
+          >
         </v-card-text>
       </v-card>
       <v-card class="mx-auto mt-4">
@@ -37,13 +37,13 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="prijs in voorstelling.prijzen" :key="prijs.id">
+                <tr v-for="bestaand in voorstelling.prijzen" :key="bestaand.id">
                   <td>
-                    <v-text-field v-model="prijs.description" />
+                    <v-text-field v-model="bestaand.description" />
                   </td>
                   <td>
                     <v-text-field
-                      v-model.number="prijs.prijs"
+                      v-model.number="bestaand.prijs"
                       prefix="€"
                       type="number"
                       step="0.01"
@@ -51,10 +51,10 @@
                     />
                   </td>
                   <td>
-                    <v-select v-model="prijs.role" :items="roles" />
+                    <v-select v-model="bestaand.role" :items="roles" />
                   </td>
                   <td>
-                    <v-btn color="warning" @click.prevent="deletePrijs(prijs)">
+                    <v-btn color="warning" @click.prevent="deletePrijs(bestaand)">
                       <v-icon icon="mdi-delete" />
                     </v-btn>
                   </td>
@@ -101,9 +101,9 @@
             </thead>
             <tbody>
               <BeheerVoorstellingEditUitvoering
-                v-for="(uitvoering, index) in voorstelling.uitvoeringen"
+                v-for="(bestaand, index) in voorstelling.uitvoeringen"
                 :key="index"
-                :uitvoering="uitvoering"
+                :uitvoering="bestaand"
                 :deletable="true"
                 @delete="deleteUitvoering"
               />

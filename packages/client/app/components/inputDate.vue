@@ -36,7 +36,7 @@ function asString() {
         // yyyy-MM-dd
         return props.modelValue.toISOString().substring(0, 10);
     }
-  } catch (e) {
+  } catch {
     return props.modelValue.toString();
   }
 }

@@ -11,16 +11,16 @@
               class="mt-3"
               style="white-space: pre-wrap"
               v-html="voorstelling.description"
-            ></p>
+            />
 
             <template v-if="voorstelling.locatie">
               <h3 class="mt-3">Locatie</h3>
-              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.locatie"></p>
+              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.locatie" />
             </template>
 
             <template v-if="voorstelling.opmerkingen">
               <h3 class="mt-3">Opmerkingen</h3>
-              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.opmerkingen"></p>
+              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.opmerkingen" />
             </template>
 
             <p v-if="voorstelling.url" class="mt-3">
@@ -29,7 +29,7 @@
           </v-col>
 
           <v-col v-if="voorstelling.poster" md="6">
-            <img :src="voorstelling.poster" style="width: 100%; object-fit: cover" />
+            <img :src="voorstelling.poster" style="width: 100%; object-fit: cover" >
           </v-col>
         </v-row>
       </v-container>
@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { Voorstelling } from "~/models";
+import type { Voorstelling } from "~/models";
 
 defineProps<{
   voorstelling: Voorstelling;

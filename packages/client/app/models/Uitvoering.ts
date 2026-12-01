@@ -1,4 +1,4 @@
-/* eslint-disable camelcase */
+ 
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import { Voorstelling } from "./Voorstelling";

@@ -6,7 +6,7 @@
 
         <v-card-text>
           Het ticket is betaald.
-          <br />
+          <br >
           Er is een e-mail met het ticket verstuurd naar
           <strong>{{ reservering.email }}</strong>
         </v-card-text>

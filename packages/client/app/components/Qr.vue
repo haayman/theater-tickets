@@ -3,13 +3,13 @@
     <v-card-title>QR code</v-card-title>
 
     <v-card-text>
-      <img :src="url" />
+      <img :src="url" >
     </v-card-text>
   </v-card>
 </template>
 
 <script setup lang="ts">
-import { Reservering } from "~/models";
+import type { Reservering } from "~/models";
 
 const props = defineProps<{
   reservering: Reservering;

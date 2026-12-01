@@ -6,7 +6,7 @@
 
         <v-card-text>
           De betaling is mislukt.
-          <br />
+          <br >
           Klik
           <nuxt-link :to="{ name: 'reserveren-id-betalen', params: { id: reservering.id } }">
             hier

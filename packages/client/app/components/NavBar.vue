@@ -3,7 +3,7 @@
     <v-app-bar app>
       <v-app-bar-nav-icon v-if="user && $vuetify.display.mobile" @click="drawer = !drawer" />
       <nuxt-link :to="{ name: 'index' }" style="height: 100%">
-        <img :src="config.public.logo" style="height: 100%" />
+        <img :src="config.public.logo" style="height: 100%" >
       </nuxt-link>
 
       <v-btn v-for="link in links" :key="link.title" :to="{ path: link.link }">

@@ -45,8 +45,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (event: "save", value: Uitvoering): void;
-  (event: "delete", value: Uitvoering): void;
+  (event: "save" | "delete", value: Uitvoering): void;
 }>();
 
 const uitvoering = useVModel(props, "uitvoering", emit);

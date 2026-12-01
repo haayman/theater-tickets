@@ -24,11 +24,10 @@ onMounted(async () => {
     reservering.value = new Reservering(reserveringData);
     if (!reservering.value) throw new Error("not found");
     const voorstellingData = await get<IVoorstelling>(
-      // @ts-ignore id is aanwezig
-      `/voorstelling/${reserveringData.uitvoering.voorstelling.id}`,
+      `/voorstelling/${reserveringData.uitvoering.voorstelling?.id}`,
     );
     voorstelling.value = new Voorstelling(voorstellingData);
-  } catch (e) {
+  } catch {
     router.replace({ name: "not-found", params: { id: route.params.id } });
   }
 });

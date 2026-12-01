@@ -5,14 +5,14 @@
         :uitvoeringen="uitvoeringen"
         :uitvoering-id="uitvoeringId"
         @refresh="fetch()"
-      ></BeheerUitvoeringenList>
+      />
     </v-card>
 
     <BeheerReserveringenList
       class="mt-3"
       :loading="loading"
       :reserveringen="gereserveerd"
-      :uitvoering_id="uitvoeringId"
+      :uitvoering-id="uitvoeringId"
       @refresh="fetch()"
     >
       Gereserveerd
@@ -23,7 +23,7 @@
       class="mt-3"
       :loading="loading"
       :reserveringen="wachtlijst"
-      :uitvoering_id="uitvoeringId"
+      :uitvoering-id="uitvoeringId"
     >
       Wachtlijst
     </BeheerReserveringenList>
@@ -84,9 +84,9 @@ fetch();
 
 watch(
   () => route.query.uitvoering_id,
-  // eslint-disable-next-line camelcase
+   
   (uitvoering_id) => {
-    // eslint-disable-next-line camelcase
+     
     uitvoeringId.value = uitvoering_id ? +uitvoering_id : null;
     fetch();
   },

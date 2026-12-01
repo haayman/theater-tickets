@@ -1,11 +1,11 @@
 <template>
   <v-row class="voorstelling">
     <v-col cols="2">
-      <VoorstellingDate :min="dateRange.min" :max="dateRange.max" />
+      <VoorstellingDate v-if="dateRange.min && dateRange.max" :min="dateRange.min" :max="dateRange.max" />
     </v-col>
     <v-col>
       <v-col v-if="voorstelling.thumbnail">
-        <img :src="voorstelling.thumbnail" style="max-height: 100px" />
+        <img :src="voorstelling.thumbnail" style="max-height: 100px" >
       </v-col>
     </v-col>
     <v-col>
@@ -17,12 +17,12 @@
         class="description text-medium-emphasis mb-3"
         style="white-space: pre-wrap"
         v-html="voorstelling.description"
-      ></div>
+      />
       <div
         v-if="voorstelling.locatie"
         class="locatie text-medium-emphasis"
         v-html="voorstelling.locatie"
-      ></div>
+      />
 
       <div v-if="voorstelling.url">
         <a :href="voorstelling.url" target="_blank">Meer informatie</a>
@@ -44,8 +44,8 @@
   </v-row>
 </template>
 <script setup lang="ts">
-/* eslint-disable camelcase */
-import { Voorstelling } from "~/models";
+ 
+import type { Voorstelling } from "~/models";
 
 const props = defineProps<{
   voorstelling: Voorstelling;
@@ -53,8 +53,8 @@ const props = defineProps<{
 
 const data = computed(() => props.voorstelling.uitvoeringen.map((u) => u.aanvang));
 const dateRange = computed(() => {
-  let min: Date;
-  let max: Date;
+  let min: Date | undefined;
+  let max: Date | undefined;
   data.value.forEach((date) => {
     if (!min || date.getTime() < min.getTime()) {
       min = date;
@@ -63,7 +63,6 @@ const dateRange = computed(() => {
       max = date;
     }
   });
-  // @ts-ignore
   return { min, max };
 });
 

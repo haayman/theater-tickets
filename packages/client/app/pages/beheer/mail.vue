@@ -15,7 +15,7 @@
 
           <v-text-field v-model="subject" label="Onderwerp" required />
 
-          <v-textarea v-model="content" label="Inhoud" required></v-textarea>
+          <v-textarea v-model="content" label="Inhoud" required />
 
           <v-checkbox v-model="test" label="Test verzending" />
 

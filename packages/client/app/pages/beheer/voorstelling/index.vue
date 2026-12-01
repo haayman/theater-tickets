@@ -13,7 +13,7 @@
         disable-pagination
       >
         <template #item.description="{ item }">
-          <div v-html="item.description"></div>
+          <div v-html="item.description" />
         </template>
         <template #item.actions="{ item }">
           <nuxt-link :to="{ name: 'beheer-voorstelling-id', params: { id: item.id } }">
@@ -26,7 +26,7 @@
         </template>
 
         <template #item.thumbnail="{ item }">
-          <img v-if="item.thumbnail" class="thumbnail" :src="item.thumbnail" />
+          <img v-if="item.thumbnail" class="thumbnail" :src="item.thumbnail" >
         </template>
       </v-data-table>
 
@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { Voorstelling } from "~/models";
+import type { Voorstelling } from "~/models";
 
 const { get, del } = useAPI();
 

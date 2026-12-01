@@ -85,7 +85,7 @@
               Er zijn onvoldoende plaatsen beschikbaar. Je komt op de wachtlijst
               <DialogWachtlijst />
 
-              <br />
+              <br >
 
               <v-checkbox
                 v-model="reservering.wachtlijst"

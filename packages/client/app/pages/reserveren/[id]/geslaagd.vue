@@ -7,16 +7,16 @@
         <v-card-text>
           <p class="card-text">
             Bedankt voor je reservering.
-            <br />
+            <br >
             Je krijgt een mail met de bevestiging naar {{ reservering.email }}
           </p>
 
           <p v-if="reservering.wachtlijst" class="card-text">
             Helaas sta je op de wachtlijst. Zodra er voldoende plaatsen beschikbaar komen krijg je
             een mail.
-            <br />
+            <br >
             Dan pas hoef je te betalen.
-            <br />
+            <br >
           </p>
         </v-card-text>
       </v-card>

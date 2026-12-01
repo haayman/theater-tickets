@@ -1,5 +1,5 @@
 <template>
-  <template v-if="!doorsturen">
+  <div v-if="!doorsturen">
     <v-card v-if="voorstellingen.length > 1">
       <VoorstellingList :voorstellingen="voorstellingen" />
     </v-card>
@@ -7,7 +7,7 @@
       <h2>Gesloten</h2>
       <p>Het is op dit moment niet mogelijk kaarten te kopen voor een voorstelling</p>
     </v-card>
-  </template>
+  </div>
 </template>
 <script setup lang="ts">
 import { type IVoorstelling, Voorstelling } from "~/models";

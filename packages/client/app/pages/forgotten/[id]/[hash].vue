@@ -23,7 +23,7 @@
           autocomplete="new-password"
           :append-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
           @click:append="showPassword = !showPassword"
-        ></v-text-field>
+        />
 
         <v-progress-linear
           :background-opacity="opacity"
@@ -31,7 +31,7 @@
           :value="color.value"
           :height="8"
           rounded
-        ></v-progress-linear>
+        />
 
         <div v-if="showSuggestions" class="mt-3 text-muted font-italic">
           <ul>

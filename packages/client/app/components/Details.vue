@@ -1,13 +1,13 @@
 <template>
   <div>
-    <slot v-if="reservering" :reservering="reservering"></slot>
+    <slot v-if="reservering" :reservering="reservering" />
 
     <!-- alleen bezoekers voorstelling tonen -->
 
     <voorstelling-header
       v-if="reservering?.uitvoering?.voorstelling && !user"
       :voorstelling="reservering?.uitvoering?.voorstelling"
-    ></voorstelling-header>
+    />
 
     <v-card v-if="reservering" class="mt-3">
       <v-card-title>Kaarten</v-card-title>
@@ -56,7 +56,7 @@
               </tr>
 
               <tr v-if="reservering.wachtlijst">
-                <th></th>
+                <th />
 
                 <td>Je staat op de wachtlijst</td>
               </tr>
@@ -67,7 +67,7 @@
                 <td>
                   <span>{{ formatMoney(Math.abs(reservering.saldo)) }}</span>
 
-                  <span v-if="reservering.saldo > 0" v-html="bijbetalingStatus"></span>
+                  <span v-if="reservering.saldo > 0" v-html="bijbetalingStatus" />
                   <v-btn
                     v-else-if="reservering.saldo < 0"
                     color="primary"
@@ -113,13 +113,13 @@
       v-if="reservering && showPayments && reservering.payments"
       class="mt-3"
       :payments="reservering.payments"
-    ></payments>
+    />
 
     <logs
       v-if="reservering && showLogs && reservering.logs"
       class="mt-3"
       :logs="reservering.logs"
-    ></logs>
+    />
   </div>
 </template>
 
@@ -157,6 +157,7 @@ const bijbetalingStatus = computed(() => {
   } else if (saldo < 0) {
     return ` <a href="/reserveren/${reservering.value.id}/betalen">Graag nog overmaken</a>`;
   }
+  return "";
 });
 
 const wordtIngenomen = computed(

@@ -16,7 +16,7 @@ export default createConfigForNuxt({
       "import/newline-after-import": ["error"],
 
       // Custom rules
-      "no-unused-vars": "warn",
+      "no-unused-vars": "off", // @typescript-eslint/no-unused-vars begrijpt TypeScript wel
       "no-debugger": "warn",
       "vue/multi-word-component-names": "off",
       "vue/no-unused-components": "warn",

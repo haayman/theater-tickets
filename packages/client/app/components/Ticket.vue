@@ -22,15 +22,11 @@ import type { Rule } from "~/types/rule";
 const props = defineProps<{
   ticket: Ticket;
   reservering: Reservering;
-  aantalTekoop: number;
-  aantal: number;
   factor: number;
   rules: Rule[];
 }>();
 
 const emit = defineEmits<{
-  (event: "update:aantalTekoop", value: number): void;
-  (event: "update:aantal", value: number): void;
   (event: "update:ticket", value: Ticket): void;
 }>();
 

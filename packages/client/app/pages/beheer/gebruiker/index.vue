@@ -33,7 +33,7 @@
 
 <script setup lang="ts">
 import { onMounted } from "vue";
-import { User } from "@/models/User";
+import type { User } from "@/models/User";
 
 const { get, del } = useAPI();
 

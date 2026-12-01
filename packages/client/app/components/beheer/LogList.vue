@@ -16,7 +16,7 @@
           v-if="log.reservering"
           md="4"
           v-html="emphasizeFilter(`${log.reservering.naam} ${log.reservering.email}`)"
-        ></v-col>
+        />
         <v-col v-else md="4">(geannuleerd)</v-col>
         <v-col md="4">{{ log.message }}</v-col>
         <v-col md="1">
@@ -39,7 +39,6 @@
 </template>
 
 <script setup lang="ts">
-// @ts-ignore
 import InfiniteLoading from "v3-infinite-loading";
 import { type ILog, Log } from "~/models";
 import "v3-infinite-loading/lib/style.css";
