@@ -7,6 +7,7 @@
  * de globale $fetch van Nuxt (nuxtGlobals). Er gaan geen echte verzoeken uit.
  */
 import { nextTick } from "vue";
+import type { Mock } from "vitest";
 import { $fetch as ofetch } from "ofetch";
 import { nuxtGlobals } from "./helpers/vue";
 import { useAPI } from "~/composables/useApi";
@@ -22,10 +23,15 @@ beforeEach(() => {
   vi.stubGlobal("useAuth", useAuth);
 });
 
+/** de globale $fetch van Nuxt (een vi.fn() uit nuxtGlobals) */
+const nuxtFetch = () => globalThis.$fetch as unknown as Mock;
+
+/** route-middleware aanroepen; deze middleware kijkt niet naar de routes */
+const doorloop = (middleware: (to: never, from: never) => unknown) => middleware({} as never, {} as never);
+
 /** inloggen met een geslaagd antwoord van /auth en /auth/me */
 async function inloggenAls(user: Record<string, unknown>) {
-  const $fetch = globalThis.$fetch as ReturnType<typeof vi.fn>;
-  $fetch.mockResolvedValueOnce({ token: "jwt-token" }).mockResolvedValueOnce({ user });
+  nuxtFetch().mockResolvedValueOnce({ token: "jwt-token" }).mockResolvedValueOnce({ user });
   await useAuth().login({ username: "beheer", password: "geheim" });
 }
 
@@ -39,13 +45,13 @@ describe("useAuth", () => {
 
   it("haalt het profiel op met het nieuwe token", async () => {
     await inloggenAls(admin);
-    expect(globalThis.$fetch).toHaveBeenLastCalledWith("/api/auth/me", {
+    expect(nuxtFetch()).toHaveBeenLastCalledWith("/api/auth/me", {
       headers: { authorization: "Bearer jwt-token" },
     });
   });
 
   it("geeft bij een mislukte login de melding van de API door", async () => {
-    (globalThis.$fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce({
+    nuxtFetch().mockRejectedValueOnce({
       data: { message: "Onbekende gebruiker of wachtwoord" },
     });
     await expect(useAuth().login({ username: "x", password: "y" })).rejects.toThrow(
@@ -79,7 +85,7 @@ describe("useAuth", () => {
 });
 
 describe("useAPI", () => {
-  const fetchMock = ofetch as unknown as ReturnType<typeof vi.fn>;
+  const fetchMock = ofetch as unknown as Mock;
 
   it("zet /api voor het pad en stuurt het token mee", async () => {
     await inloggenAls(admin);
@@ -120,24 +126,24 @@ describe("useAPI", () => {
 describe("middleware", () => {
   it("auth: zonder inlog terug naar de startpagina", async () => {
     const { default: auth } = await import("~/middleware/auth");
-    expect(auth()).toBe("/");
+    expect(doorloop(auth)).toBe("/");
   });
 
   it("auth: ingelogd mag verder", async () => {
     await inloggenAls(admin);
     const { default: auth } = await import("~/middleware/auth");
-    expect(auth()).toBeUndefined();
+    expect(doorloop(auth)).toBeUndefined();
   });
 
   it("admin: een speler mag niet in het beheer", async () => {
     await inloggenAls({ ...admin, role: "speler" });
     const { default: adminOnly } = await import("~/middleware/admin");
-    expect(adminOnly()).toBe("/");
+    expect(doorloop(adminOnly)).toBe("/");
   });
 
   it("admin: een beheerder mag verder", async () => {
     await inloggenAls(admin);
     const { default: adminOnly } = await import("~/middleware/admin");
-    expect(adminOnly()).toBeUndefined();
+    expect(doorloop(adminOnly)).toBeUndefined();
   });
 });

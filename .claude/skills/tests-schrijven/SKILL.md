@@ -112,6 +112,10 @@ Vitest met `@vitejs/plugin-vue`, standaard in Node. Componenttests beginnen met
 - Netwerk: nooit echte API-aanroepen; vervang `useAPI()`/`$fetch` aan de rand.
 - Ruim op: `wrapper.unmount()`, `vi.unstubAllGlobals()`, `vi.useRealTimers()`,
   `localStorage.clear()`.
+- `tests/tsconfig.json` geeft de tests de Vitest-globals (`describe`, `it`, `expect`,
+  `vi`) en de aliassen van de app; `pnpm typecheck` controleert de tests ook. Cast
+  een mock via `as unknown as Mock` (type uit `vitest`), en roep route-middleware aan
+  met twee (lege) route-argumenten.
 
 ## Dekking
 

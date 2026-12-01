@@ -15,7 +15,7 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "nuxt typecheck",
+    "typecheck": "nuxt typecheck && vue-tsc -p tests/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
@@ -36,6 +36,7 @@
   "devDependencies": {
     "@nuxt/eslint": "catalog:",
     "@nuxt/eslint-config": "catalog:",
+    "@types/node": "catalog:",
     "@types/validator": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vitest/coverage-v8": "catalog:",
