@@ -1,4 +1,9 @@
+import { resolve } from "node:path";
+import { config as loadEnv } from "dotenv";
 import { transformAssetUrls } from "vite-plugin-vuetify";
+
+// Gedeelde waardes staan in apps/<app>/.env (één niveau boven api/ en client/)
+loadEnv({ path: resolve(process.cwd(), "..", ".env"), quiet: true });
 
 process.env.title = "Frontend";
 
@@ -33,6 +38,8 @@ const config = defineNuxtConfig({
     // pageTransition: { name: "page", mode: "out-in" },
   },
   runtimeConfig: {
+    // server-only; runtime te overschrijven met NUXT_API_BASE_URL
+    apiBaseUrl: `http://localhost:${process.env.API_PORT || 3000}`,
     public: {
       api: {
         base: "/api", // NUXT_PUBLIC_API_BASE

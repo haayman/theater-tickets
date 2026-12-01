@@ -1,5 +1,8 @@
 const path = require("path");
 
+// Gedeelde waardes staan in apps/<app>/.env (één niveau boven api/ en client/)
+require("dotenv").config({ path: path.resolve(process.cwd(), "..", ".env"), quiet: true });
+
 console.log('[CONFIG] Loading:', __filename);
 
 module.exports = {
@@ -33,7 +36,7 @@ module.exports = {
   useLocaltunnel: false,
   server: {
     url: "http://localhost:3000",
-    port: 3000,
+    port: Number(process.env.API_PORT) || 3000,
   },
   mail_transport: {
     // debug: false,

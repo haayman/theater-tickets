@@ -9,5 +9,6 @@
     "node_modules/",
     "dist/"
   ],
-  "exec": "tsc && node --inspect --trace-deprecation dist/server.js"
+  "exec": "tsc && node --inspect --trace-deprecation dist/server.js",
+  "delay": 1500
 }
