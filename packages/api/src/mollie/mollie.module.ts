@@ -1,17 +1,14 @@
 import { Global, Inject, Module, OnModuleInit } from "@nestjs/common";
-import { createMollieClient } from "@mollie/api-client";
 import config from "config";
 import { type IMollieClient, MOLLIE_CLIENT, setMollieClient } from "./mollie-client.js";
+import { MollieSdkClient } from "./mollie-sdk-client.js";
 
 @Global()
 @Module({
   providers: [
     {
       provide: MOLLIE_CLIENT,
-      useFactory: (): IMollieClient => {
-        const client = createMollieClient({ apiKey: config.get("payment.mollie_key") });
-        return client as unknown as IMollieClient;
-      },
+      useFactory: (): IMollieClient => new MollieSdkClient(config.get("payment.mollie_key")),
     },
   ],
   exports: [MOLLIE_CLIENT],

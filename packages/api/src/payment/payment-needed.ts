@@ -15,8 +15,8 @@ export async function paymentNeeded(reservering: Reservering): Promise<void> {
   const description = Ticket.description(tickets);
   const totaalBedrag = -Ticket.totaalSaldo(tickets);
 
-  const payment = await getMollieClient().payments.create({
-    amount: { currency: "EUR", value: totaalBedrag.toFixed(2) },
+  const payment = await getMollieClient().createPayment({
+    amount: totaalBedrag,
     description,
     redirectUrl: redirectUrl(reservering.id),
     webhookUrl: webhookUrl(reservering.id),

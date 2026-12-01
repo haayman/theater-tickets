@@ -1,6 +1,6 @@
 import { Collection, DecimalType, type Rel } from "@mikro-orm/core";
 import { Entity, ManyToOne, OneToMany, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
-import type { Payment as MolliePayment } from "@mollie/api-client";
+import type { MolliePayment } from "../mollie/mollie-client.js";
 import winston from "winston";
 import { getMollieClient } from "../mollie/mollie-client.js";
 import { Ticket } from "./Ticket.js";
@@ -42,26 +42,26 @@ export class Payment {
   // --------- virtuele attributen -----------
   @Property({ persist: false })
   get paymentUrl(): string | undefined {
-    return this.payment?.getCheckoutUrl() ?? undefined;
+    return this.payment?.checkoutUrl;
   }
 
   @Property({ persist: false })
   get amount(): number {
-    return +this.payment?.amount?.value;
+    return this.payment?.amount;
   }
 
   @Property({ persist: false })
   get amountRefunded(): number | undefined {
-    return this.payment?.amountRefunded ? +this.payment.amountRefunded.value : undefined;
+    return this.payment?.amountRefunded;
   }
 
   get amountRemaining(): number | undefined {
-    return this.payment?.amountRemaining ? +this.payment.amountRemaining.value : undefined;
+    return this.payment?.amountRemaining;
   }
 
   @Property({ persist: false })
   get paidAt(): Date | undefined {
-    return this.payment?.paidAt ? new Date(this.payment.paidAt) : undefined;
+    return this.payment?.paidAt;
   }
 
   @Property({ persist: false })
@@ -75,12 +75,13 @@ export class Payment {
 
   @Property({ persist: false })
   get refundable(): boolean | undefined {
-    return this.payment?.isRefundable();
+    // terug te betalen: betaald en er staat nog een bedrag open
+    return this.payment ? this.payment.status === "paid" && (this.payment.amountRemaining ?? 0) > 0 : undefined;
   }
 
   @Property({ persist: false })
   get isPaid(): boolean {
-    return this.betaalstatus === "paid" || (this.payment?.isPaid ? this.payment.isPaid() : undefined);
+    return this.betaalstatus === "paid" || this.payment?.status === "paid";
   }
 
   finishLoading() {
@@ -89,7 +90,7 @@ export class Payment {
 
   async initPayment() {
     if (!this.payment && this.payment_id) {
-      this.payment = await getMollieClient().payments.get(this.payment_id);
+      this.payment = await getMollieClient().getPayment(this.payment_id);
     }
   }
 
@@ -99,11 +100,7 @@ export class Payment {
    */
   async refund(amount: number, idempotencyKey?: string) {
     try {
-      return await getMollieClient().payments_refunds.create({
-        paymentId: this.payment_id,
-        amount: { currency: "EUR", value: amount.toFixed(2) },
-        idempotencyKey,
-      });
+      return await getMollieClient().createRefund({ paymentId: this.payment_id, amount, idempotencyKey });
     } catch (e) {
       winston.error(e);
       throw e;

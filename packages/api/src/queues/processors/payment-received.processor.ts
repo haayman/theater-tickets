@@ -44,7 +44,7 @@ export class PaymentReceivedProcessor extends WorkerHost {
       }
       await reservering.finishLoading();
 
-      const molliePayment = await getMollieClient().payments.get(payment_id);
+      const molliePayment = await getMollieClient().getPayment(payment_id);
       const payment = reservering.payments.getItems().find((p) => p.payment_id == molliePayment.id);
       if (!payment) {
         throw new UnrecoverableError(`Payment ${molliePayment.id} niet gevonden`);
@@ -62,7 +62,7 @@ export class PaymentReceivedProcessor extends WorkerHost {
       Log.addMessage(reservering, `Status ${Ticket.description(tickets)}: ${payment.status}`);
 
       if (payment.status == "paid") {
-        afterCommit(() => this.verwerkTekoop.add("verwerkTekoop", +molliePayment.amount.value));
+        afterCommit(() => this.verwerkTekoop.add("verwerkTekoop", molliePayment.amount));
         afterCommit(() =>
           this.mail.sendReservering(reservering, "confirmationPayment", `Kaarten voor ${reservering}`),
         );

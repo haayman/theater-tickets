@@ -55,7 +55,7 @@ export class RefundHandler {
       // dezelfde tickets en hetzelfde bedrag: bij een retry dezelfde refund
       const idempotencyKey = `refund:${payment.payment_id}:${ticketIds}:${amount.toFixed(2)}`;
       try {
-        refundedAmount += +(await payment.refund(amount, idempotencyKey)).amount.value;
+        refundedAmount += (await payment.refund(amount, idempotencyKey)).amount;
       } catch {
         // al gerefund. We hadden hier niet mogen komen
         winston.error(`Payment ${payment.payment_id} al teruggestort`);

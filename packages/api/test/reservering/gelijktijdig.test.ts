@@ -55,7 +55,7 @@ describe("gelijktijdige verwerking", () => {
     ]);
 
     expect(refundRequests).toHaveLength(1);
-    expect(refundRequests[0].amount.value).toBe("20.00");
+    expect(refundRequests[0].amount).toBe(20);
     const teruggestort = nodemailerMock.mock.getSentMail().filter((m) => /teruggestort/.test(m.subject));
     expect(teruggestort).toHaveLength(1);
   });

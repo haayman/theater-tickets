@@ -30,9 +30,6 @@ catalogs:
     '@mikro-orm/nestjs':
       specifier: ^7.1.0
       version: 7.1.0
-    '@mollie/api-client':
-      specifier: ^3.7.0
-      version: 3.7.0
     '@nestjs/bullmq':
       specifier: ^12.0.2
       version: 12.0.2
@@ -117,6 +114,9 @@ catalogs:
     mitt:
       specifier: ^3.0.1
       version: 3.0.1
+    mollie-api-typescript:
+      specifier: ^1.12.49
+      version: 1.12.49
     morgan:
       specifier: ^1.12.1
       version: 1.12.1
@@ -242,9 +242,6 @@ importers:
       '@mikro-orm/nestjs':
         specifier: 'catalog:'
         version: 7.1.0(@mikro-orm/core@7.2.13)(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)
-      '@mollie/api-client':
-        specifier: 'catalog:'
-        version: 3.7.0
       '@nestjs/bullmq':
         specifier: 'catalog:'
         version: 12.0.2(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(bullmq@6.7.10(ioredis@5.9.2))
@@ -281,6 +278,9 @@ importers:
       jsonwebtoken:
         specifier: 'catalog:'
         version: 9.0.3
+      mollie-api-typescript:
+        specifier: 'catalog:'
+        version: 1.12.49
       morgan:
         specifier: 'catalog:'
         version: 1.12.1
@@ -1357,11 +1357,6 @@ packages:
   '@modelcontextprotocol/server@2.4.0':
     resolution: {integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==}
     engines: {node: '>=20'}
-
-  '@mollie/api-client@3.7.0':
-    resolution: {integrity: sha512-8pYq08xwv7VJIQvOJU+3nThZbXuNLhtD8iJQQ4UYW67kxHw4eC6cVE9SNVtUuHRfxTwcKLv5wrZd9jFb3BFqiA==}
-    engines: {node: '>=6.14'}
-    deprecated: 'This SDK is in maintenance mode. Migrate to mollie-api-typescript: https://github.com/mollie/mollie-api-typescript/blob/main/MIGRATION.md'
 
   '@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.7':
     resolution: {integrity: sha512-2zPHLn+MuGJ6GP/5jDrwa9Jy0CI+D3Ibpvopf5SFfmc1G9gdofR4uB7YrJAAp4vodn/7iDOciyv8bgkRPLw7cA==}
@@ -2782,9 +2777,6 @@ packages:
     resolution: {integrity: sha512-NZKeq9AfyQvEeNlN0zSYAaWrmBffJh3IELMZfRpJVWgrpEbtEpnjvzqBPf+mxoI287JohRDoa+/nsfqqiZmF6g==}
     engines: {node: '>= 6.0.0'}
 
-  axios@0.27.2:
-    resolution: {integrity: sha512-t+yRIyySRTp/wua5xEr+z1q60QmLq8ABsS5O9Me1AsE5dfKqgnCFzwiCZZ/cGNd1lq4/7akDWMxdhVlucjmnOQ==}
-
   b4a@1.9.0:
     resolution: {integrity: sha512-dpfcF9fDNR6++cthXR67iyhgqWy9CBouAvIWhIntzBG6cvK/cnIPiZQjBwi/ZqjjBEDGfoNDtmB0kTjroOJ3pQ==}
     peerDependencies:
@@ -3887,15 +3879,6 @@ packages:
   fnv1a-64@0.1.2:
     resolution: {integrity: sha512-mJbcILTPybAR1jdOwt/lVv8N2cffeJFFP+gVbSAwLEx1ujXH27RpPd8Rokec/KX9c76UYIB6Co+H4lQzxPnJfA==}
 
-  follow-redirects@1.16.3:
-    resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
-    engines: {node: '>=4.0'}
-    peerDependencies:
-      debug: '*'
-    peerDependenciesMeta:
-      debug:
-        optional: true
-
   form-data@4.0.6:
     resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
     engines: {node: '>= 6'}
@@ -4834,6 +4817,9 @@ packages:
   modern-tar@0.8.7:
     resolution: {integrity: sha512-q17gyzLiCw2wf/Rcl5c3EA5ynB2hOHb5+qMpbaILOQBaTiBx9bumfXC5sMk0wQrVoLtlBhW77dJTnLArlczsGg==}
     engines: {node: '>=18.0.0'}
+
+  mollie-api-typescript@1.12.49:
+    resolution: {integrity: sha512-qsNYWAN+YpjkIXRNHVtlBPudUBKuLQKvheoSFLbI+58SevibkqCwIB3Q3q3LmwLpbm9leZ16jMRMDd+BYiflIw==}
 
   moo@0.5.3:
     resolution: {integrity: sha512-m2fmM2dDm7GZQsY7KK2cme8agi+AAljILjQnof7p1ZMDe6dQ4bdnSMx0cPppudoeNv5hEFQirN6u+O4fDE0IWA==}
@@ -7497,12 +7483,6 @@ snapshots:
       '@modelcontextprotocol/core': 2.4.0
       zod: 4.6.7
 
-  '@mollie/api-client@3.7.0':
-    dependencies:
-      axios: 0.27.2
-    transitivePeerDependencies:
-      - debug
-
   '@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.7':
     optional: true
 
@@ -9691,13 +9671,6 @@ snapshots:
 
   aws-ssl-profiles@1.1.2: {}
 
-  axios@0.27.2:
-    dependencies:
-      follow-redirects: 1.16.3
-      form-data: 4.0.6
-    transitivePeerDependencies:
-      - debug
-
   b4a@1.9.0: {}
 
   babel-walk@3.0.0-canary-5:
@@ -10943,8 +10916,6 @@ snapshots:
 
   fnv1a-64@0.1.2: {}
 
-  follow-redirects@1.16.3: {}
-
   form-data@4.0.6:
     dependencies:
       asynckit: 0.4.0
@@ -11916,6 +11887,10 @@ snapshots:
   mocked-exports@0.1.1: {}
 
   modern-tar@0.8.7: {}
+
+  mollie-api-typescript@1.12.49:
+    dependencies:
+      zod: 4.6.7
 
   moo@0.5.3: {}
 
