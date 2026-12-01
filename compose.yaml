@@ -1,0 +1,27 @@
+# Diensten voor de apps op deze machine (dev of productie).
+# Starten:  docker compose up -d   (of: pnpm redis:up)
+#
+# Eén Redis voor alle apps: de queue-sleutels hebben al een prefix per app en
+# omgeving (bv. "semprecrescendo-production:verwerkRefunds").
+name: theater-tickets
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    # - appendonly: jobs overleven een herstart
+    # - noeviction: Redis mag nooit stilletjes jobs weggooien (eis van BullMQ)
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      # alleen lokaal bereikbaar; 6380 om niet te botsen met een bestaande redis op 6379
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:

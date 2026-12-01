@@ -10,7 +10,8 @@
     "dev:jatheater": "pnpm build:packages && pnpm --parallel --filter @theater-tickets/api-nest --filter @jatheater/client --filter @jatheater/api dev",
     "build:semprecrescendo": "pnpm build:packages && pnpm --filter @semprecrescendo/client build && pnpm --filter @semprecrescendo/api build",
     "build:plusleo": "pnpm build:packages && pnpm --filter @plusleo/client build && pnpm --filter @plusleo/api build",
-    "build:jatheater": "pnpm build:packages && pnpm --filter @jatheater/client build && pnpm --filter @jatheater/api build"
+    "build:jatheater": "pnpm build:packages && pnpm --filter @jatheater/client build && pnpm --filter @jatheater/api build",
+    "redis:up": "docker compose up -d --wait redis"
   },
   "packageManager": "pnpm@10.11.0",
   "engines": {
