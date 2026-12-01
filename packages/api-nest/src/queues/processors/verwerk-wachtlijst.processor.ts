@@ -5,6 +5,7 @@ import winston from "winston";
 import { Reservering } from "../../entities/Reservering.js";
 import { Uitvoering } from "../../entities/Uitvoering.js";
 import { ReserveringMail } from "../../mail/reservering-mail.js";
+import { inTransaction } from "../../common/transaction.js";
 
 /** haal wachtenden van de wachtlijst zolang er plaats is (op volgorde van aanmelding) */
 @Processor("verwerkWachtlijst")
@@ -17,7 +18,7 @@ export class VerwerkWachtlijstProcessor extends WorkerHost {
     const uitvoeringId = job.data;
     winston.info(`verwerkWachtlijst ${uitvoeringId}`);
 
-    await this.em.fork().transactional(async (em) => {
+    await inTransaction(this.em, async (em, afterCommit) => {
       const uitvoering = await em.findOneOrFail(Uitvoering, { id: uitvoeringId });
       let vrije_plaatsen = uitvoering.vrije_plaatsen;
 
@@ -30,7 +31,7 @@ export class VerwerkWachtlijstProcessor extends WorkerHost {
         if (wachtende.aantal <= vrije_plaatsen) {
           vrije_plaatsen -= wachtende.aantal;
           wachtende.wachtlijst = false;
-          await ReserveringMail.send(wachtende, "uit_wachtlijst", "uit wachtlijst");
+          afterCommit(() => ReserveringMail.send(wachtende, "uit_wachtlijst", "uit wachtlijst"));
         }
       }
     });

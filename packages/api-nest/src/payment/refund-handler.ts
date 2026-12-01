@@ -40,8 +40,12 @@ export class RefundHandler {
     return payments;
   }
 
-  async refund() {
-    if (!this.tickets.length) return;
+  /**
+   * Betaal terug via Mollie en werk de tickets bij.
+   * @returns het terugbetaalde bedrag, of undefined als er niets terug te betalen was
+   */
+  async refund(): Promise<number | undefined> {
+    if (!this.tickets.length) return undefined;
 
     let refundedAmount = 0;
     for (const { payment, amount } of Object.values(this.payments)) {
@@ -63,7 +67,14 @@ export class RefundHandler {
       refundedAmount -= amount;
     }
 
-    await ReserveringMail.send(this.reservering, "teruggestort", `€${refunded.toFixed(2)} teruggestort`, {
+    return refunded;
+  }
+
+  /** mail "€x teruggestort"; pas versturen na de commit */
+  static sendMail(reservering: Reservering, refunded: number | undefined, params: { log?: boolean } = {}) {
+    if (refunded === undefined) return;
+    return ReserveringMail.send(reservering, "teruggestort", `€${refunded.toFixed(2)} teruggestort`, {
+      ...params,
       bedrag: refunded,
     });
   }

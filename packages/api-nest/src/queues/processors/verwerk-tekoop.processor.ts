@@ -6,6 +6,7 @@ import { Reservering } from "../../entities/Reservering.js";
 import { Ticket } from "../../entities/Ticket.js";
 import { ReserveringMail } from "../../mail/reservering-mail.js";
 import type { JobQueue } from "../queue-names.js";
+import { inTransaction } from "../../common/transaction.js";
 
 /**
  * Er is `verkochtBedrag` binnengekomen: verkoop daarmee te-koop-tickets (oudste
@@ -26,7 +27,7 @@ export class VerwerkTekoopProcessor extends WorkerHost {
     if (!verkochtBedrag) return;
     winston.info(`verwerkTekoop(${verkochtBedrag})`);
 
-    await this.em.fork().transactional(async (em) => {
+    await inTransaction(this.em, async (em, afterCommit) => {
       const reserveringen = new Map<Reservering, Ticket[]>();
       const tekoop = await em.find(
         Ticket,
@@ -55,10 +56,10 @@ export class VerwerkTekoopProcessor extends WorkerHost {
         await em.populate(reservering, Reservering.populate());
         const description = Ticket.description(tickets);
         Log.addMessage(reservering, `${description} verkocht`);
-        await ReserveringMail.send(reservering, "verkocht", `${description} verkocht`);
+        afterCommit(() => ReserveringMail.send(reservering, "verkocht", `${description} verkocht`));
       }
+      // de verkochte tickets hebben nu een positief saldo: terugbetalen
+      afterCommit(() => this.verwerkRefunds.add("verwerkRefunds", null));
     });
-
-    await this.verwerkRefunds.add("verwerkRefunds", null);
   }
 }

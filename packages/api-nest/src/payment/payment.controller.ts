@@ -1,23 +1,33 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Res } from "@nestjs/common";
+import { InjectQueue } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
 import type { Response } from "express";
 import winston from "winston";
 import { Reservering } from "../entities/Reservering.js";
-import { PaymentService } from "./payment.service.js";
+import { fail } from "../common/exceptions.filter.js";
+import type { JobQueue } from "../queues/queue-names.js";
+import type { PaymentReceivedJob } from "../queues/processors/payment-received.processor.js";
 
 @Controller("api/payment")
 export class PaymentController {
   constructor(
     private readonly em: EntityManager,
-    private readonly payments: PaymentService,
+    @InjectQueue("paymentReceived") private readonly paymentReceived: JobQueue,
   ) {}
 
-  /** webhook van Mollie */
+  /**
+   * Webhook van Mollie: alleen op de queue zetten en meteen antwoorden. De
+   * verwerking (met retries) gebeurt in PaymentReceivedProcessor.
+   */
   @Post("bank/:id")
   @HttpCode(200)
-  async bank(@Param("id") id: string, @Body() body: { id: string }) {
-    winston.info(body);
-    await this.payments.paymentReceived(id, body.id);
+  async bank(@Param("id") id: string, @Body() body: { id?: string }) {
+    winston.info(`Mollie-webhook voor ${id}`, body);
+    if (!body?.id) {
+      fail(400, "payment id ontbreekt");
+    }
+    const job: PaymentReceivedJob = { reservering_id: id, payment_id: body.id };
+    await this.paymentReceived.add("paymentReceived", job);
     return "OK";
   }
 

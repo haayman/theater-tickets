@@ -1,7 +1,24 @@
 import { Global, Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import config from "config";
+import type { DefaultJobOptions } from "bullmq";
 import { QUEUE_NAMES } from "./queue-names.js";
+
+const DAG = 24 * 60 * 60;
+
+/**
+ * Standaard voor alle jobs:
+ * - bij een fout opnieuw proberen met oplopende wachttijd (5s, 10s, 20s, ...);
+ *   gooi een UnrecoverableError als herhalen geen zin heeft
+ * - afgeronde jobs een week en mislukte een maand bewaren (anders groeit redis
+ *   onbeperkt)
+ */
+export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
+  attempts: 6,
+  backoff: { type: "exponential", delay: 5_000 },
+  removeOnComplete: { age: 7 * DAG, count: 1_000 },
+  removeOnFail: { age: 30 * DAG },
+};
 
 /**
  * Echte BullMQ-queues (redis). In de tests vervangen door FakeQueuesModule
@@ -14,6 +31,7 @@ import { QUEUE_NAMES } from "./queue-names.js";
       useFactory: () => ({
         connection: config.get("redis"),
         prefix: `${config.get("name")}-${process.env.NODE_ENV || "dev"}`,
+        defaultJobOptions: DEFAULT_JOB_OPTIONS,
       }),
     }),
     BullModule.registerQueue(...QUEUE_NAMES.map((name) => ({ name }))),

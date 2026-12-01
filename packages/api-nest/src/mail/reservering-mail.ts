@@ -24,6 +24,11 @@ export function findTemplate(path: string) {
 }
 
 export class ReserveringMail {
+  /**
+   * Verstuur een mail over een reservering. Fouten worden gelogd, niet gegooid.
+   * Met `params.log === false` komt er geen logregel bij de reservering
+   * (bv. als die net verwijderd is).
+   */
   static async send(reservering: Reservering, templateName: string, subject: string, params: any = {}) {
     try {
       const mail = new Mailer();
@@ -35,7 +40,9 @@ export class ReserveringMail {
       await mail.send({ ...params, template: templateName, reservering, format, findTemplate, nl });
       winston.info(`Mail '${subject}' verzonden`, { to: reservering.email });
       winston.info(reservering.getMailUrl(templateName));
-      Log.addMessage(reservering, `Mail '${subject}' verzonden`);
+      if (params.log !== false) {
+        Log.addMessage(reservering, `Mail '${subject}' verzonden`);
+      }
     } catch (e) {
       // zorg dat de mailer nooit een error geeft die het proces stopt
       winston.error(e);

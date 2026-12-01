@@ -3,6 +3,7 @@
  * geïnjecteerde queue: `@InjectQueue("verwerkWachtlijst") queue: Queue`.
  */
 export const QUEUE_NAMES = [
+  "paymentReceived",
   "verwerkTekoop",
   "reserveringUpdated",
   "reserveringCreated",

@@ -1,4 +1,5 @@
 import { Global, Module } from "@nestjs/common";
+import winston from "winston";
 import { getQueueToken } from "@nestjs/bullmq";
 import { QUEUE_NAMES, type JobQueue, type QueueName } from "../src/queues/queue-names.js";
 
@@ -6,6 +7,8 @@ export interface RecordedJob {
   queue: QueueName;
   name: string;
   data: unknown;
+  /** fout uit de processor (in productie: BullMQ probeert het opnieuw) */
+  error?: Error;
 }
 
 type Processor = { process(job: { name: string; data: unknown }): Promise<unknown> };
@@ -16,6 +19,9 @@ type Processor = { process(job: { name: string; data: unknown }): Promise<unknow
  * Elke `add()` wordt vastgelegd in `jobs` en, als er een processor voor de
  * queue is geregistreerd, direct (binnen de request) uitgevoerd. Zo is na een
  * HTTP-call alle afgeleide verwerking (mails, refunds, wachtlijst) klaar.
+ *
+ * Net als bij BullMQ komt een fout in de processor niet bij de aanroeper van
+ * `add()` terecht; hij wordt vastgelegd bij de job (zie `failed()`).
  */
 export class FakeQueues {
   readonly jobs: RecordedJob[] = [];
@@ -28,8 +34,14 @@ export class FakeQueues {
   queue(queue: QueueName): JobQueue {
     return {
       add: async (name: string, data: unknown) => {
-        this.jobs.push({ queue, name, data });
-        await this.processors.get(queue)?.process({ name, data });
+        const job: RecordedJob = { queue, name, data };
+        this.jobs.push(job);
+        try {
+          await this.processors.get(queue)?.process({ name, data });
+        } catch (e) {
+          job.error = e as Error;
+          winston.warn(`job ${queue} mislukt: ${(e as Error).message}`);
+        }
       },
     };
   }
@@ -37,6 +49,11 @@ export class FakeQueues {
   /** jobs die op een bepaalde queue zijn gezet */
   jobsFor(queue: QueueName) {
     return this.jobs.filter((job) => job.queue === queue);
+  }
+
+  /** jobs waarvan de processor een fout gaf */
+  failed() {
+    return this.jobs.filter((job) => job.error);
   }
 
   reset() {

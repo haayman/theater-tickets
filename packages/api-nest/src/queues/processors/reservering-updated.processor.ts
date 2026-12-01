@@ -1,10 +1,12 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { UnrecoverableError } from "bullmq";
 import winston from "winston";
 import { Log } from "../../entities/Log.js";
 import { Reservering } from "../../entities/Reservering.js";
 import { ReserveringMail } from "../../mail/reservering-mail.js";
 import { RefundHandler } from "../../payment/refund-handler.js";
+import { inTransaction } from "../../common/transaction.js";
 
 /** gewijzigde reservering: terugbetalen, nieuwe kaarten mailen of opruimen */
 @Processor("reserveringUpdated")
@@ -17,24 +19,27 @@ export class ReserveringUpdatedProcessor extends WorkerHost {
     const reserveringId = job.data;
     winston.info(`reserveringUpdated, ${reserveringId}`);
 
-    await this.em.fork().transactional(async (em) => {
+    await inTransaction(this.em, async (em, afterCommit) => {
       const reservering = await em.findOne(
         Reservering,
         { id: reserveringId },
         { populate: Reservering.populate() },
       );
       if (!reservering) {
-        throw new Error(`reservering ${reserveringId} niet gevonden`);
+        throw new UnrecoverableError(`reservering ${reserveringId} niet gevonden`);
       }
       await reservering.finishLoading();
 
-      await new RefundHandler(em, reservering).refund();
+      const refunded = await new RefundHandler(em, reservering).refund();
+      const verwijderen = !reservering.aantal && !reservering.wachtlijst;
+      // een verwijderde reservering kan geen logregel meer krijgen
+      afterCommit(() => RefundHandler.sendMail(reservering, refunded, { log: !verwijderen }));
 
       if (reservering.aantal && reservering.saldo >= 0) {
-        await ReserveringMail.send(reservering, "ticket", `kaarten voor ${reservering}`);
+        afterCommit(() => ReserveringMail.send(reservering, "ticket", `kaarten voor ${reservering}`));
       } else if (reservering.wachtlijst) {
-        await ReserveringMail.send(reservering, "wachtlijst", "Je staat op de wachtlijst");
-      } else if (!reservering.aantal) {
+        afterCommit(() => ReserveringMail.send(reservering, "wachtlijst", "Je staat op de wachtlijst"));
+      } else if (verwijderen) {
         Log.addMessage(reservering, `reservering ${reservering.naam} verwijderd`);
         em.remove(reservering);
       }

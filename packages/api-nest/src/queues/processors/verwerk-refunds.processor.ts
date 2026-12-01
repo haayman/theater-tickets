@@ -3,6 +3,7 @@ import { EntityManager } from "@mikro-orm/mysql";
 import winston from "winston";
 import { Reservering } from "../../entities/Reservering.js";
 import { RefundHandler } from "../../payment/refund-handler.js";
+import { inTransaction } from "../../common/transaction.js";
 
 /** betaal alle tickets met een positief saldo terug */
 @Processor("verwerkRefunds")
@@ -12,7 +13,7 @@ export class VerwerkRefundsProcessor extends WorkerHost {
   }
 
   async process() {
-    await this.em.fork().transactional(async (em) => {
+    await inTransaction(this.em, async (em, afterCommit) => {
       const reserveringen = await em.find(
         Reservering,
         { tickets: { saldo: { $gt: 0 } } },
@@ -24,7 +25,8 @@ export class VerwerkRefundsProcessor extends WorkerHost {
       winston.info(`verwerkRefunds ${reserveringen.length}`);
       for (const reservering of reserveringen) {
         await reservering.finishLoading();
-        await new RefundHandler(em, reservering).refund();
+        const refunded = await new RefundHandler(em, reservering).refund();
+        afterCommit(() => RefundHandler.sendMail(reservering, refunded));
       }
     });
   }
