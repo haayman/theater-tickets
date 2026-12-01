@@ -5,10 +5,9 @@ import { Reservering, Voorstelling } from "../../../../models";
 import { EntityManager, EntityRepository } from "@mikro-orm/core";
 import { createVoorstelling } from "../createVoorstelling";
 import getAuthToken from "../../../getAuthToken";
-import { createApp as appLoader } from "../../../../app";
 
 import { beforeAllReserveringen, beforeEachReserveringen } from "../initialize";
-import Container from "typedi";
+import { createTestApp, TestApp } from "../../../testApp";
 jest.setTimeout(3000000);
 
 process.env.DEBUG = "axios";
@@ -16,14 +15,16 @@ process.env.DEBUG = "axios";
 let authToken;
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
+let t: TestApp;
 let app;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  app = await appLoader();
-  em = (Container.get("em") as EntityManager).fork();
-  await beforeAllReserveringen(em);
+  t = await createTestApp();
+  app = t.http;
+  em = t.em;
+  await beforeAllReserveringen(t);
   reserveringRepository = em.getRepository<Reservering>("Reservering");
   voorstelling = await createVoorstelling(em);
   authToken = getAuthToken();
@@ -31,7 +32,11 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(em);
+  await beforeEachReserveringen(t);
+});
+
+afterAll(async () => {
+  await t.close();
 });
 
 describe("/reservering", () => {

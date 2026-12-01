@@ -1,26 +1,31 @@
 import { EntityManager, EntityRepository } from "@mikro-orm/core";
 import request from "supertest";
-import Container from "typedi";
-import { createApp as appLoader } from "../../../app";
+import { createTestApp, TestApp } from "../../testApp";
 import { Voorstelling } from "../../../models/Voorstelling";
 import getAuthToken from "../../getAuthToken";
 
 let authToken;
 let em: EntityManager;
 let voorstellingRepository: EntityRepository<Voorstelling>;
+let t: TestApp;
 let app;
 
 beforeAll(async () => {
-  app = await appLoader();
+  t = await createTestApp();
+  app = t.http;
   authToken = getAuthToken();
 });
 
 beforeEach(async () => {
-  em = (Container.get("em") as EntityManager).fork();
+  em = t.em.fork();
   voorstellingRepository = em.getRepository<Voorstelling>("Voorstelling");
   const connection = em.getConnection();
   await connection.execute("delete from voorstellingen");
   await em.flush();
+});
+
+afterAll(async () => {
+  await t.close();
 });
 
 describe("/api/voorstelling", () => {

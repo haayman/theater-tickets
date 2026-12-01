@@ -6,13 +6,22 @@ import { routes } from "./startup/routes";
 import { queue } from "./startup/queue";
 import { di } from "./startup/di";
 
-export async function createApp(): Promise<Application> {
+export interface CreateAppOptions {
+  /** echte BullMQ-queues + workers starten (tests gebruiken nep-queues) */
+  startQueues?: boolean;
+}
+
+export async function createApp({
+  startQueues = true,
+}: CreateAppOptions = {}): Promise<Application> {
   const app = express();
 
   logging();
   di();
   await database();
-  await queue();
+  if (startQueues) {
+    await queue();
+  }
   routes(app);
 
   return app;

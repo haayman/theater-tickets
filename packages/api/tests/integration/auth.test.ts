@@ -1,15 +1,21 @@
 import request from "supertest";
-import { createApp as appLoader } from "../../app";
+import { createTestApp, TestApp } from "../testApp";
 import getAuthToken from "../getAuthToken";
 
 let spelerToken, adminToken;
 
+let t: TestApp;
 let app;
 
 beforeAll(async () => {
-  app = await appLoader();
+  t = await createTestApp();
+  app = t.http;
   adminToken = getAuthToken("admin");
   spelerToken = getAuthToken("speler");
+});
+
+afterAll(async () => {
+  await t.close();
 });
 
 describe("auth middleware", () => {

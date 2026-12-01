@@ -5,29 +5,29 @@ import {
   EntityRepository,
 } from "@mikro-orm/core";
 import request from "supertest";
-import { createApp as appLoader } from "../../app";
+import { createTestApp, TestApp } from "../testApp";
 import { User } from "../../models/User";
 import getAuthToken from "../getAuthToken";
-import Container from "typedi";
 import faker from "community-faker";
-import close from "../close";
 
 let authToken;
 let em: EntityManager;
 let userRepository: EntityRepository<User>;
+let t: TestApp;
 let app;
 
 beforeAll(async () => {
   authToken = getAuthToken();
-  app = await appLoader();
+  t = await createTestApp();
+  app = t.http;
 });
 
 afterAll(async () => {
-  await close(em);
+  await t.close();
 });
 
 beforeEach(async () => {
-  em = (Container.get("em") as EntityManager).fork();
+  em = t.em.fork();
   userRepository = em.getRepository<User>("User");
   const connection = em.getConnection();
   await connection.execute("delete from users");

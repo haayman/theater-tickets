@@ -23,4 +23,4 @@ for f in database/*_before_*.sql database/*_after_*.sql; do
   { echo 'DELIMITER $$'; cat "$f"; echo '$$'; echo 'DELIMITER ;'; } | sql
 done
 
-NODE_ENV=test npx jest --runInBand --forceExit "$@"
+NODE_ENV=test npx jest --runInBand "$@"

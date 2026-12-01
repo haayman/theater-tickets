@@ -1,4 +1,3 @@
-import { createApp as appLoader } from "../../../../app";
 import request from "supertest";
 import { Reservering, Voorstelling } from "../../../../models";
 import { EntityManager, EntityRepository } from "@mikro-orm/core";
@@ -12,46 +11,41 @@ import {
 } from "../createVoorstelling";
 import { createReservering } from "../createReservering";
 import { mockPayment } from "../../mollie/mockPayment";
-import {
-  afterAllReserveringen,
-  beforeAllReserveringen,
-  beforeEachReserveringen,
-} from "../initialize";
-import Container from "typedi";
+import { beforeAllReserveringen, beforeEachReserveringen } from "../initialize";
+import { createTestApp, TestApp } from "../../../testApp";
 import clone from "lodash/clone";
 import nodemailerMock from "nodemailer-mock";
-import { MollieClient } from "../../mollie/MockMollieClient";
-import { MOLLIECLIENT } from "../../../../helpers/MollieClient";
 
 jest.setTimeout(3000000);
 
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
+let t: TestApp;
 let app;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  app = await appLoader();
-  Container.set(MOLLIECLIENT, new MollieClient());
-  em = (Container.get("em") as EntityManager).fork();
-  await beforeAllReserveringen(em);
+  t = await createTestApp();
+  app = t.http;
+  em = t.em;
+  await beforeAllReserveringen(t);
   reserveringRepository = em.getRepository<Reservering>("Reservering");
   voorstelling = await createVoorstelling(em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(em);
+  await beforeEachReserveringen(t);
 });
 
 afterAll(async () => {
-  await afterAllReserveringen();
+  await t.close();
 });
 
 describe("/reservering", () => {
   describe("/post", () => {
     it("succesvolle reservering", async () => {
-      await createReservering(request(app), {
+      const { reservering } = await createReservering(request(app), {
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -66,6 +60,10 @@ describe("/reservering", () => {
       const sentMail = nodemailerMock.mock.sentMail();
       expect(sentMail.length).toBe(1);
       expect(sentMail[0].subject).toMatch(/Kaarten voor 2x/);
+
+      expect(t.queues.jobsFor("reserveringCreated")).toEqual([
+        expect.objectContaining({ data: reservering.body.id }),
+      ]);
     });
 
     it("not modify prijs", async () => {

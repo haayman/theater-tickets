@@ -2,7 +2,6 @@ import { Job, Queue, QueueEvents, Worker } from "bullmq";
 import { reserveringUpdated } from "../handlers/reserveringUpdated";
 import { reserveringCreated } from "../handlers/reserveringCreated";
 import { reserveringDeleted } from "../handlers/reserveringDeleted";
-import { paymentReceived } from "../handlers/paymentReceived";
 import { verwerkWachtlijst } from "../handlers/verwerkWachtlijst";
 import { verwerkTekoop } from "../handlers/verwerkTekoop";
 import { verwerkRefunds } from "../handlers/RefundHandler";
@@ -14,6 +13,24 @@ const appName = config.get("name");
 const prefix = `${appName}-${process.env.NODE_ENV || "dev"}`;
 
 export const connection = config.get("redis");
+
+/**
+ * Alle queues met hun handler. De queue staat in de Container onder `${naam}Queue`
+ * en wordt gebruikt als `queue.add(naam, data)`.
+ * Gedeeld met de tests (zie tests/fakeQueues.ts).
+ * (paymentReceived is geen queue: routes/payment.ts roept die handler direct aan.)
+ */
+export const queueHandlers = {
+  verwerkTekoop,
+  reserveringUpdated,
+  reserveringCreated,
+  reserveringDeleted,
+  verwerkWachtlijst,
+  verwerkRefunds,
+} satisfies Record<string, (data: any) => Promise<unknown>>;
+
+export type QueueName = keyof typeof queueHandlers;
+
 function createQueue(connection, queueName: string, handler): Queue {
   queueName = `${prefix}-${queueName}`;
   winston.info(queueName);
@@ -55,62 +72,10 @@ function createQueue(connection, queueName: string, handler): Queue {
 
 export async function queue() {
   const queues: Queue[] = [];
-
-  const verwerkTekoopQueue = createQueue(
-    connection,
-    "verwerkTekoop",
-    verwerkTekoop,
-  );
-  Container.set("verwerkTekoopQueue", verwerkTekoopQueue);
-  queues.push(verwerkTekoopQueue);
-
-  const reserveringUpdatedQueue = createQueue(
-    connection,
-    "reserveringUpdated",
-    reserveringUpdated,
-  );
-  Container.set("reserveringUpdatedQueue", reserveringUpdatedQueue);
-  queues.push(reserveringUpdatedQueue);
-
-  const paymentReceivedQueue = createQueue(
-    connection,
-    "paymentReceived",
-    paymentReceived,
-  );
-  Container.set("paymentReceivedQueue", paymentReceivedQueue);
-  queues.push(paymentReceivedQueue);
-
-  const reserveringCreatedQueue = createQueue(
-    connection,
-    "reserveringCreated",
-    reserveringCreated,
-  );
-  Container.set("reserveringCreatedQueue", reserveringCreatedQueue);
-  queues.push(reserveringCreatedQueue);
-
-  const reserveringDeletedQueue = createQueue(
-    connection,
-    "reserveringDeleted",
-    reserveringDeleted,
-  );
-  Container.set("reserveringDeletedQueue", reserveringDeletedQueue);
-  queues.push(reserveringDeletedQueue);
-
-  const verwerkWachtlijstQueue = createQueue(
-    connection,
-    "verwerkWachtlijst",
-    verwerkWachtlijst,
-  );
-  Container.set("verwerkWachtlijstQueue", verwerkWachtlijstQueue);
-  queues.push(verwerkWachtlijstQueue);
-
-  const verwerkRefundsQueue = createQueue(
-    connection,
-    "verwerkRefunds",
-    verwerkRefunds,
-  );
-  Container.set("verwerkRefundsQueue", verwerkRefundsQueue);
-  queues.push(verwerkRefundsQueue);
-
+  for (const [name, handler] of Object.entries(queueHandlers)) {
+    const q = createQueue(connection, name, handler);
+    Container.set(`${name}Queue`, q);
+    queues.push(q);
+  }
   Container.set("queues", queues);
 }
