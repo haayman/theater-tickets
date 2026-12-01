@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import config from "config";
+import { getRoot } from "../helpers/urls.js";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { differenceInMinutes } from "date-fns";
@@ -76,7 +77,7 @@ export class User {
   }
 
   getEditLink() {
-    return `${config.get("server.url")}/forgotten/${this.id}/${this.getHash()}`;
+    return `${getRoot()}/forgotten/${this.id}/${this.getHash()}`;
   }
 
   getHash() {

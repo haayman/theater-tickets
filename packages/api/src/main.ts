@@ -20,7 +20,7 @@ export async function bootstrap() {
   await app.listen(port, "0.0.0.0");
   winston.info(`API luistert op poort ${port}`);
 
-  const sluitTunnel = await startTunnel(port);
+  const sluitTunnel = await startTunnel();
   if (sluitTunnel) {
     process.once("SIGTERM", sluitTunnel);
     process.once("SIGINT", sluitTunnel);

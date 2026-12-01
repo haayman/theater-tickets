@@ -36,6 +36,7 @@ module.exports = {
   useLocaltunnel: boolean("USE_LOCALTUNNEL"),
   localtunnel: {
     subdomain: "LOCALTUNNEL_SUBDOMAIN",
+    port: number("LOCALTUNNEL_PORT"),
   },
 
   server: {

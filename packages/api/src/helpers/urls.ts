@@ -1,7 +1,19 @@
 import config from "config";
 
+let tunnelUrl: string | undefined;
+
+/**
+ * Tijdens ontwikkelen (zie tunnel.ts): de tunnel wijst naar de frontend, die
+ * /api doorstuurt naar de API. Het tunneladres vervangt dan zowel server.url
+ * (redirect na betalen, links in mails) als server.bank (webhook).
+ */
+export function setTunnelUrl(url: string | undefined) {
+  tunnelUrl = url;
+}
+
+/** basis-URL van de frontend (redirects, links in mails) */
 export function getRoot(): string {
-  return config.get("server.url");
+  return tunnelUrl ?? config.get("server.url");
 }
 
 export const getBetalingUrl = (id: string) => `${getRoot()}/reserveren/${id}/betalen`;
@@ -12,13 +24,6 @@ export const getQrUrl = (id: string) => `${getRoot()}/api/reservering/${id}/qr`;
 export const getMailUrl = (id: string, template: string) =>
   `${getRoot()}/api/reservering/${id}/mail?template=${template}`;
 export const redirectUrl = (id: string) => `${getRoot()}/reserveren/${id}/done`;
-
-let tunnelUrl: string | undefined;
-
-/** tijdens ontwikkelen: webhooks via de tunnel (zie tunnel.ts) */
-export function setTunnelUrl(url: string | undefined) {
-  tunnelUrl = url;
-}
 
 /** basis-URL waar Mollie de webhooks naartoe stuurt */
 export function getWebhookRoot(): string {
