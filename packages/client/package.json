@@ -15,7 +15,10 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@mdi/font": "catalog:",
@@ -23,6 +26,7 @@
     "date-fns": "catalog:",
     "dotenv": "catalog:",
     "nuxt": "catalog:",
+    "ofetch": "catalog:",
     "v3-infinite-loading": "catalog:",
     "validator": "catalog:",
     "vue": "catalog:",
@@ -33,9 +37,14 @@
     "@nuxt/eslint": "catalog:",
     "@nuxt/eslint-config": "catalog:",
     "@types/validator": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vue/test-utils": "catalog:",
     "eslint": "catalog:",
+    "jsdom": "catalog:",
     "sass": "catalog:",
     "typescript": "catalog:",
+    "vitest": "catalog:",
     "vue-tsc": "catalog:"
   },
   "packageManager": "pnpm@10.11.0"

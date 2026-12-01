@@ -67,19 +67,6 @@ export function useAuth() {
     return { authorization: `Bearer ${token}` };
   }
 
-  /**
-   * Fetch user using the authorization token
-   */
-  async function fetchUser() {
-    try {
-      const { user } = await $fetch<ProfileResponse>(`${base}${routes.profile.index}`);
-
-      userStorage.value = user;
-    } catch (e) {
-      useNotifyBus.emit({ message: "U bent uitgelogd omdat de sessie is verlopen", stack: e });
-      logout();
-    }
-  }
 
   const user = computed(() => (userStorage.value ? new User(userStorage.value) : null));
 
@@ -95,19 +82,6 @@ export function useAuth() {
     return user.value?.role === "kassa";
   });
 
-  /**
-   * Checks if current session is valid
-   */
-  async function validate(): Promise<boolean> {
-    if (!isAuthenticated.value) return false;
-
-    try {
-      await $fetch<ProfileResponse>(`${base}${routes.profile.index}`);
-      return true;
-    } catch {
-      return false;
-    }
-  }
 
   function isAuthorized(role: string): boolean {
     return !!user.value?.isAuthorised(role);
@@ -122,8 +96,6 @@ export function useAuth() {
     redirectedFrom,
     login,
     logout,
-    fetchUser,
-    validate,
     getAuthorizationHeader,
     isAuthorized,
   };
