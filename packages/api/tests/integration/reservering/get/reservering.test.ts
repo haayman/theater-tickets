@@ -3,9 +3,9 @@ import request from "supertest";
 import faker from "community-faker";
 import { Reservering, Voorstelling } from "../../../../models";
 import { EntityManager, EntityRepository } from "@mikro-orm/core";
-import createVoorstelling from "../createVoorstelling";
+import { createVoorstelling } from "../createVoorstelling";
 import getAuthToken from "../../../getAuthToken";
-import appLoader from "../../../../app";
+import { createApp as appLoader } from "../../../../app";
 
 import { beforeAllReserveringen, beforeEachReserveringen } from "../initialize";
 import Container from "typedi";
@@ -89,7 +89,7 @@ describe("/reservering", () => {
         email: faker.internet.email(),
         uitvoering: voorstelling.uitvoeringen[0].id,
       });
-      em.persistAndFlush(reservering);
+      await em.persistAndFlush(reservering);
 
       const id = reservering.id;
       const res = await request(app)

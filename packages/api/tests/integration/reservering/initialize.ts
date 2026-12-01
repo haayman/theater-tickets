@@ -16,10 +16,15 @@ export async function beforeAllReserveringen(em: EntityManager) {
 
 export async function beforeEachReserveringen(em: EntityManager) {
   const connection = em.getConnection();
+  // eerst de tickets: bij ON DELETE CASCADE vuren de MySQL-triggers niet,
+  // en dan zouden de tellers in uitvoeringen (gereserveerd, vrije_plaatsen) blijven staan
+  await connection.execute("delete from tickets");
   await connection.execute("delete from reserveringen");
   const { mock } = require("nodemailer-mock");
   mock.reset();
   nock.abortPendingRequests();
+  // ongebruikte interceptors (bv. een mockPayment zonder betaling) niet laten doorlekken naar de volgende test
+  nock.cleanAll();
 }
 
 export async function afterAllReserveringen() {

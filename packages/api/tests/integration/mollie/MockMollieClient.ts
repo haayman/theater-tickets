@@ -10,6 +10,11 @@ class Payment {
   constructor(data) {
     Object.assign(this, data);
   }
+  // @mollie/api-client 3.x naam
+  getCheckoutUrl() {
+    return this.getPaymentUrl();
+  }
+
   getPaymentUrl() {
     // @ts-ignore
     return this._links?.checkout?.href;

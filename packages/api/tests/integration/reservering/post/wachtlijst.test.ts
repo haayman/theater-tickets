@@ -1,4 +1,4 @@
-import appLoader from "../../../../app";
+import { createApp as appLoader } from "../../../../app";
 import request from "supertest";
 import { Reservering, Voorstelling } from "../../../../models";
 import { EntityManager, EntityRepository } from "@mikro-orm/core";

@@ -30,7 +30,11 @@ export function mockPayment(status) {
             status: status,
           })
         );
-      mollieNock.post("/v2/payments/" + paymentId + "/refunds").reply(
+      // meerdere (deel)refunds per payment mogelijk
+      mollieNock
+        .post("/v2/payments/" + paymentId + "/refunds")
+        .times(99)
+        .reply(
         200,
         refundResponse({
           paymentId: paymentId,

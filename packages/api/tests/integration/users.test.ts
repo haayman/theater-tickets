@@ -5,7 +5,7 @@ import {
   EntityRepository,
 } from "@mikro-orm/core";
 import request from "supertest";
-import appLoader from "../../app";
+import { createApp as appLoader } from "../../app";
 import { User } from "../../models/User";
 import getAuthToken from "../getAuthToken";
 import Container from "typedi";

@@ -1,5 +1,5 @@
 import request from "supertest";
-import appLoader from "../../app";
+import { createApp as appLoader } from "../../app";
 import getAuthToken from "../getAuthToken";
 
 let spelerToken, adminToken;

@@ -1,6 +1,5 @@
 import { Queue, QueueEvents } from "bullmq";
 import Container from "typedi";
-import queue from "~/startup/queue";
 
 function checkJobs(queue: Queue): Promise<boolean> {
   return new Promise((resolve) => {

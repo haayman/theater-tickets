@@ -1,4 +1,4 @@
-import appLoader from "../../../../app";
+import { createApp as appLoader } from "../../../../app";
 import request from "supertest";
 import { Reservering, Voorstelling } from "../../../../models";
 import { EntityManager, EntityRepository } from "@mikro-orm/core";
@@ -11,6 +11,7 @@ import {
   createVoorstelling,
 } from "../createVoorstelling";
 import { createReservering } from "../createReservering";
+import { mockPayment } from "../../mollie/mockPayment";
 import {
   afterAllReserveringen,
   beforeAllReserveringen,
@@ -70,6 +71,8 @@ describe("/reservering", () => {
     it("not modify prijs", async () => {
       const newPrijs = clone(voorstelling.prijzen[VOLWASSENE]);
       newPrijs.prijs = 200;
+
+      mockPayment("open");
 
       const res = await request(app)
         .post("/api/reservering")
@@ -151,7 +154,7 @@ describe("/reservering", () => {
      * should throw an error because 3 tickets will never be available
      */
     it("should not allow too many tickets", async () => {
-      const { reservering } = await createReservering(request(app), {
+      const reservering = await request(app).post("/api/reservering").send({
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -170,7 +173,8 @@ describe("/reservering", () => {
           },
         ],
       });
-      expect(reservering.status).toBe(500);
+      expect(reservering.status).toBe(400);
+      expect(reservering.text).toMatch(/maximaal 2 plaatsen/);
     });
   });
 });
