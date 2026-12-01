@@ -23,6 +23,7 @@ apps/*/client/config/*
 !**/config/package.json
 packages/*/config/*
 !packages/*/config/default.js
+!packages/*/config/test.js
 !packages/*/config/package.json
 
 # IDE

@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "tsc --watch",
     "build": "tsc",
-    "unit_server": "jest --watchAll tests/"
+    "unit_server": "jest --watchAll tests/",
+    "test": "bash scripts/test.sh"
   },
   "dependencies": {
     "@bull-board/api": "catalog:",

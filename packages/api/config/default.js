@@ -36,6 +36,7 @@ module.exports = {
   useLocaltunnel: false,
   server: {
     url: "http://localhost:3000",
+    bank: "http://localhost:3000", // basis-URL voor Mollie-webhooks
     port: Number(process.env.API_PORT) || 3000,
   },
   mail_transport: {

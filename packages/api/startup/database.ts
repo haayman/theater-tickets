@@ -21,12 +21,14 @@ export async function database(): Promise<void> {
     const type: string = config.get("database.client");
     const {
       host,
+      port,
       user,
       database: dbName,
       password,
       debug,
     } = config.get("database.connection") as {
       host: string;
+      port?: number;
       user: string;
       database: string;
       password: string;
@@ -50,6 +52,7 @@ export async function database(): Promise<void> {
         alwaysAnalyseProperties: false,
       },
       host,
+      port,
       user,
       password,
       dbName,
