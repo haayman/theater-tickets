@@ -2,7 +2,7 @@
   "watch": [
     "server.ts",
     "config/",
-    "../../../packages/api-nest/dist/"
+    "../../../packages/api/dist/"
   ],
   "ext": "ts,js,json,cjs",
   "ignore": [

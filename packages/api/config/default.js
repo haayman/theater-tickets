@@ -1,24 +1,36 @@
+const fs = require("fs");
 const path = require("path");
 
-// Gedeelde waardes staan in apps/<app>/.env (één niveau boven api/ en client/)
-require("dotenv").config({ path: path.resolve(process.cwd(), "..", ".env"), quiet: true });
+/**
+ * Gedeelde configuratie voor alle apps.
+ *
+ * Per app staan de waarden in apps/<app>/.env (en optioneel .env.<NODE_ENV>),
+ * één niveau boven api/ en client/. Zie custom-environment-variables.js voor
+ * welke variabele bij welke instelling hoort, en apps/<app>/.env.example.
+ *
+ * Volgorde (laatste wint): dit bestand < config/<NODE_ENV>.js < apps/<app>/api/config/*.js
+ * < variabelen uit .env / de omgeving.
+ */
+const appRoot = path.resolve(process.cwd(), "..");
+for (const file of [`.env.${process.env.NODE_ENV}`, ".env"]) {
+  // bestaande omgevingsvariabelen worden niet overschreven
+  require("dotenv").config({ path: path.join(appRoot, file), quiet: true });
+}
 
-console.log('[CONFIG] Loading:', __filename);
+// app-specifieke mailtemplates (apps/<app>/api/emails) gaan voor de gedeelde
+const appEmails = path.resolve(process.cwd(), "emails");
 
 module.exports = {
   name: "theater-tickets",
-  enableHttpLogging: process.env.ENABLE_HTTP_LOGGING === "true", // default false
-  logLevel: process.env.LOG_LEVEL || "info",
-  database: {
-    client: "mysql",
-    connection: {
-      host: "localhost",
-      database: "tickets",
-      user: "tickets",
-      password: "CHANGE_ME",
-    },
-    debug: false,
-  },
+  logLevel: "info",
+  enableHttpLogging: false,
+
+  // database: geen defaults, alleen via .env (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD)
+  // database: {
+  //   connection: { host, port, database, user, password },
+  //   debug: false,
+  // },
+
   redis: {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
@@ -28,38 +40,28 @@ module.exports = {
     db: 0,
   },
 
-  // payment: {
-  //   mollie_key: "CHANGE_ME",
-  // },
+  // payment.mollie_key: alleen via .env (MOLLIE_KEY)
+  // jwtPrivateKey: alleen via .env (JWT_PRIVATE_KEY)
 
-  jwtPrivateKey: "CHANGE_ME",
-  useLocaltunnel: false,
   server: {
     url: "http://localhost:3000",
     bank: "http://localhost:3000", // basis-URL voor Mollie-webhooks
-    port: Number(process.env.API_PORT) || 3000,
+    port: 3000,
   },
-  mail_transport: {
-    // debug: false,
-    // logger: true,
-    // sendmail: true,
-    // path: "/usr/sbin/sendmail",
-  },
+
+  mail_transport: {},
+
   email: {
     afzender: "Theater Tickets",
     afzender_email: "noreply@example.com",
-    //    alwaysTo: "test@example.com",
-    // bcc: 'info@example.com',
     subject_prefix: "[Theater]",
   },
 
   email_roots: [
-    // Default email templates in packages/api
-    // Apps can override by providing org-specific email_roots in their config
+    ...(fs.existsSync(appEmails) ? [appEmails] : []),
     path.resolve(__dirname, "..", "emails"),
   ],
 
-  // aantal dagen
+  // aantal dagen voor de uitvoering waarbinnen kaarten niet meer worden terugbetaald
   teruggave_termijn: 14,
 };
-

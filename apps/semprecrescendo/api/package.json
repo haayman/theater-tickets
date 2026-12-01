@@ -7,11 +7,11 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "dev": "NODE_ENV=development NODE_CONFIG_DIR=../../../packages/api-nest/config:./config nodemon",
-    "start": "NODE_ENV=production NODE_CONFIG_DIR=../../../packages/api-nest/config:./config node dist/server.js"
+    "dev": "NODE_ENV=development NODE_CONFIG_DIR=../../../packages/api/config:./config nodemon",
+    "start": "NODE_ENV=production NODE_CONFIG_DIR=../../../packages/api/config:./config node dist/server.js"
   },
   "dependencies": {
-    "@theater-tickets/api-nest": "workspace:*",
+    "@theater-tickets/api": "workspace:*",
     "config": "catalog:",
     "dotenv": "catalog:"
   },

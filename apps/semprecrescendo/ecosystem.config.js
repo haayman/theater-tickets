@@ -15,7 +15,7 @@ module.exports = {
       env: {
         ...env,
         PORT: "3007",
-        NODE_CONFIG_DIR: "../../../packages/api-nest/config:./config",
+        NODE_CONFIG_DIR: "../../../packages/api/config:./config",
       },
       watch: false,
     },

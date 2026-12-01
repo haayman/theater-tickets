@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start een wegwerp MySQL + redis (tmpfs), laad schema/procedure/triggers en draai jest.
-# Extra argumenten gaan door naar jest, bv: pnpm test tests/integration/auth.test.ts
+# Start een wegwerp MySQL + redis (tmpfs), laad schema/procedure/triggers en draai vitest.
+# Extra argumenten gaan door naar vitest, bv: pnpm test test/auth.test.ts
 # TEST_DB_KEEP=1 laat de containers na afloop draaien (handig voor debuggen).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,4 +23,4 @@ for f in database/*_before_*.sql database/*_after_*.sql; do
   { echo 'DELIMITER $$'; cat "$f"; echo '$$'; echo 'DELIMITER ;'; } | sql
 done
 
-NODE_ENV=test npx jest --runInBand "$@"
+NODE_ENV=test pnpm exec vitest run "$@"

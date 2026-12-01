@@ -1,6 +1,6 @@
 import "dotenv/config";
 import config from "config";
-import { bootstrap } from "@theater-tickets/api-nest";
+import { bootstrap } from "@theater-tickets/api";
 
 const emailRoots = config.get<string[]>("email_roots");
 console.log("\n📧 Email template directories:");
