@@ -19,6 +19,7 @@ build/
 
 # Config files - ignore all app configs, only keep package/api defaults
 apps/*/api/config/*
+!apps/*/api/config/default.js
 apps/*/client/config/*
 !**/config/package.json
 packages/*/config/*
