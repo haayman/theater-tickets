@@ -15,10 +15,10 @@ import { Voorstelling } from "~/models";
 const router = useRouter();
 
 defineProps<{
-  voorstellingen: (Voorstelling & { id: string })[];
+  voorstellingen: Voorstelling[];
 }>();
 
-function toVoorstelling(id: number) {
+function toVoorstelling(id: number | null) {
   router.push({ name: "voorstelling-id", params: { id } });
 }
 </script>

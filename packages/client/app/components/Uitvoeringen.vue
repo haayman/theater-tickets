@@ -1,6 +1,6 @@
 <template>
   <v-radio-group v-model="uitvoeringId" class="uitvoeringen" :rules="rules">
-    <v-container v-for="uitvoering in uitvoeringen" :key="uitvoering.id" classes="">
+    <v-container v-for="uitvoering in uitvoeringen" :key="uitvoering.id ?? undefined" classes="">
       <v-row
         class="d-flex align-center"
         :class="classes(uitvoering.id)"
@@ -46,7 +46,7 @@ function weekdag(date: Date) {
   return formatDate(date, "EEEE");
 }
 
-function classes(id: number) {
+function classes(id: number | null) {
   return id === uitvoeringId.value ? ["elevation-2"] : [];
 }
 

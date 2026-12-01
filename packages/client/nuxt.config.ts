@@ -9,7 +9,6 @@ process.env.title = "Frontend";
 
 const config = defineNuxtConfig({
   compatibilityDate: "2025-04-25",
-  compatibilityVersion: 4,
   ssr: false,
   app: {
     // pageTransition: { name: "page", mode: "out-in" },
@@ -97,7 +96,6 @@ const config = defineNuxtConfig({
     css: {
       preprocessorOptions: {
         scss: {
-          api: "modern-compiler",
           silenceDeprecations: ["legacy-js-api", "import", "if-function"],
         },
       },

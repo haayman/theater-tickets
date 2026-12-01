@@ -18,9 +18,10 @@ const voorstellingen = ref<Voorstelling[]>([]);
 const data = await get<IVoorstelling[]>("/voorstelling");
 
 // bij precies één voorstelling meteen door naar die voorstelling
-const doorsturen = data.length === 1;
-if (doorsturen) {
-  router.replace({ name: "voorstelling-id", params: { id: data[0].id } });
+const [enige] = data;
+const doorsturen = data.length === 1 && !!enige;
+if (enige && doorsturen) {
+  router.replace({ name: "voorstelling-id", params: { id: enige.id } });
 } else {
   voorstellingen.value = data.map((v) => new Voorstelling(v));
 }

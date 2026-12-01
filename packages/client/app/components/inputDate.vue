@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import formatter from "date-fns/format";
+import { format as formatter } from "date-fns";
 
 const props = defineProps<{
   modelValue: Date;

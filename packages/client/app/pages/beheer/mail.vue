@@ -7,7 +7,7 @@
         <v-form @submit.prevent="submit">
           <v-checkbox
             v-for="uitvoering in uitvoeringen"
-            :key="uitvoering.id"
+            :key="uitvoering.id ?? undefined"
             v-model="uitvoeringIds"
             :value="uitvoering.id"
             :label="`${uitvoering.toString()} (${uitvoering.gereserveerd} gereserveerd)`"
@@ -49,7 +49,7 @@ const defaultMessage = `Hallo <%=naam%>,
 Je kunt hier je bestelling <a href="<%=reservering.getEditLink()%>">wijzigen</a>
 `;
 
-const uitvoeringen = ref<(Uitvoering & { id: string })[]>([]);
+const uitvoeringen = ref<Uitvoering[]>([]);
 const uitvoeringIds = ref<number[]>([]);
 const subject = useStorage("customMailSubject", "");
 const content = useStorage("customMailContent", defaultMessage);

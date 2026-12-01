@@ -1,7 +1,6 @@
 /* eslint-disable camelcase */
 import { format } from "date-fns";
-// eslint-disable-next-line import/no-duplicates
-import nl from "date-fns/locale/nl";
+import { nl } from "date-fns/locale";
 import { Voorstelling } from "./Voorstelling";
 import type { IVoorstelling } from "./Voorstelling";
 

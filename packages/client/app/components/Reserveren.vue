@@ -269,8 +269,9 @@ props.voorstelling.prijzen?.forEach((prijs) => {
 
 originalAantal.value = aantalKaarten.value;
 
-if (props.voorstelling.uitvoeringen.length === 1 && !reservering.value?.uitvoering_id) {
-  reservering.value.uitvoering_id = props.voorstelling.uitvoeringen[0].id as number;
+const enigeUitvoering = props.voorstelling.uitvoeringen.length === 1 ? props.voorstelling.uitvoeringen[0] : undefined;
+if (enigeUitvoering && reservering.value && !reservering.value.uitvoering_id) {
+  reservering.value.uitvoering_id = enigeUitvoering.id as number;
 }
 
 function validate() {

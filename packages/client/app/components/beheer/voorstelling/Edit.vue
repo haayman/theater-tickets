@@ -176,8 +176,8 @@ onBeforeRouteLeave((to, from, next) => {
 });
 
 function copyUitvoering() {
-  if (props.voorstelling.uitvoeringen.length) {
-    const [lastUitvoering] = props.voorstelling.uitvoeringen.slice(-1);
+  const lastUitvoering = props.voorstelling.uitvoeringen.at(-1);
+  if (lastUitvoering) {
     const { aantal_plaatsen, aanvang, deur_open } = lastUitvoering;
     uitvoering.value = new Uitvoering({
       aantal_plaatsen,

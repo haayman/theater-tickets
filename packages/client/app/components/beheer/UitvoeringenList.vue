@@ -13,7 +13,7 @@
         </nuxt-link>
         <nuxt-link
           v-for="uitvoering in uitvoeringen"
-          :key="uitvoering.id"
+          :key="uitvoering.id ?? undefined"
           v-slot="{ navigate }"
           :to="{
             name: 'beheer-reserveringen',
@@ -38,7 +38,7 @@
 import { Uitvoering } from "~/models";
 
 const props = defineProps<{
-  uitvoeringen: (Uitvoering & { id: string })[];
+  uitvoeringen: Uitvoering[];
   uitvoeringId?: number | null;
 }>();
 const totaalGereserveerd = computed(() =>
@@ -62,7 +62,7 @@ const totaalUitvoering = computed(() => ({
   te_koop: totaalTekoop.value,
 }));
 
-function classes(uitvoeringId: number | undefined) {
+function classes(uitvoeringId: number | null | undefined) {
   if (uitvoeringId && props.uitvoeringId === uitvoeringId) {
     return ["table-active"];
   } else {
