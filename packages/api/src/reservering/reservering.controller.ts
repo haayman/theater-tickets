@@ -14,11 +14,9 @@ import { ReserveringMail } from "../mail/reservering-mail.js";
 import { MailService } from "../mail/mail.service.js";
 import { BetalingVerwerker } from "../payment/betaling-verwerker.js";
 import { paymentNeeded } from "../payment/payment-needed.js";
-import type { TicketDTO } from "../helpers/TicketAggregator.js";
 import type { JobQueue } from "../queues/queue-names.js";
 import { TicketHandler } from "./ticket-handler.js";
-
-type ReserveringBody = Partial<Reservering> & { tickets?: TicketDTO[] };
+import { CreateReserveringDto, UpdateReserveringDto } from "../dto/reservering.dto.js";
 
 @Controller("api/reservering")
 export class ReserveringController {
@@ -58,7 +56,7 @@ export class ReserveringController {
 
   @Post()
   @HttpCode(200)
-  async create(@Body() body: ReserveringBody, @CurrentUser() user?: User) {
+  async create(@Body() body: CreateReserveringDto, @CurrentUser() user?: User) {
     const em = this.em.fork();
     await em.begin();
     try {
@@ -87,7 +85,7 @@ export class ReserveringController {
   }
 
   @Put(":id")
-  async update(@Param("id") id: string, @Body() body: ReserveringBody, @CurrentUser() user?: User) {
+  async update(@Param("id") id: string, @Body() body: UpdateReserveringDto, @CurrentUser() user?: User) {
     const em = this.em.fork();
     await em.begin();
     try {

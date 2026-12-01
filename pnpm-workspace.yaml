@@ -30,6 +30,8 @@ catalog:
   "@vueuse/core": ^13.9.0
   bcryptjs: ^3.0.3
   bullmq: ^6.7.10
+  class-transformer: ^0.5.1
+  class-validator: ^0.15.1
   community-faker: ^5.5.5
   config: ^5.0.1
   date-fns: ^4.4.0

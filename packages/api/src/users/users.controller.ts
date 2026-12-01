@@ -5,6 +5,7 @@ import { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import { MailService } from "../mail/mail.service.js";
+import { CreateUserDto, ForgottenDto, UpdateUserDto } from "../dto/user.dto.js";
 
 @Controller("api/user")
 export class UsersController {
@@ -22,7 +23,7 @@ export class UsersController {
   @Post()
   @HttpCode(200)
   @Auth("admin")
-  async create(@Body() body: Partial<User>) {
+  async create(@Body() body: CreateUserDto) {
     const existing = await this.em.findOne(User, { username: body.username });
     if (existing) {
       fail(400, `Gebruiker ${existing.username} al geregistreerd`);
@@ -42,11 +43,15 @@ export class UsersController {
     @Param("id") id: string,
     @Query("hash") hash: string | undefined,
     @CurrentUser() me: User | undefined,
-    @Body() body: Partial<User>,
+    @Body() body: UpdateUserDto,
   ) {
     const user = await this.findOrFail(id);
     if (!me) {
       this.checkHash(user, hash);
+    }
+    if (!me?.isAdministrator()) {
+      // alleen een admin mag rollen toekennen (ook niet via de wachtwoord-vergeten-link)
+      delete body.role;
     }
     wrap(user).assign(body);
     await this.em.flush();
@@ -88,10 +93,7 @@ export class UsersController {
   /** wachtwoord vergeten: mail met een link (met hash) om het wachtwoord te wijzigen */
   @Post("forgotten")
   @HttpCode(200)
-  async forgotten(@Body("username") username: string) {
-    if (!username) {
-      fail(403, "geen username");
-    }
+  async forgotten(@Body() { username }: ForgottenDto) {
     const user = await this.em.findOne(User, { username });
     if (!user) {
       fail(404, "niet gevonden");

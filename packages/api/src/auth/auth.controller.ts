@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import config from "config";
 import zxcvbn from "zxcvbn";
 import { User } from "../entities/User.js";
+import { CheckPasswordDto, LoginDto } from "../dto/auth.dto.js";
 import { Auth, CurrentUser } from "./roles.guard.js";
 import { BULL_BOARD_COOKIE, BULL_BOARD_ROUTE, bullBoardToken } from "../queues/bull-board.js";
 
@@ -15,7 +16,7 @@ export class AuthController {
   /** inloggen: geeft een JWT terug */
   @Post()
   @HttpCode(200)
-  async login(@Body() body: { username: string; password: string }) {
+  async login(@Body() body: LoginDto) {
     const user = await this.em.findOne(User, { username: body.username });
     if (!user || !(await user.checkPassword(body.password))) {
       throw new HttpException({ message: "Onbekende gebruiker of wachtwoord" }, 401);
@@ -55,7 +56,7 @@ export class AuthController {
 
   @Post("checkPassword")
   @HttpCode(200)
-  checkPassword(@Body() body: { password: string; userInputs?: string[] }) {
+  checkPassword(@Body() body: CheckPasswordDto) {
     return zxcvbn(body.password, body.userInputs);
   }
 

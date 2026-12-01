@@ -173,7 +173,7 @@ describe("/api/voorstelling", () => {
       expect(res.status).toBe(400);
     });
 
-    it.skip("should fail validation. uitvoering.aantal_plaatsen<1. return 400", async () => {
+    it("should fail validation. uitvoering.aantal_plaatsen<1. return 400", async () => {
       const res = await request(app)
         .post("/api/voorstelling/")
         .set("Authorization", authToken)

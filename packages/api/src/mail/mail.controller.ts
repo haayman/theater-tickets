@@ -7,6 +7,7 @@ import ejs from "ejs";
 import { Mailer } from "./mailer.js";
 import { findTemplate } from "./reservering-mail.js";
 import { MailService } from "./mail.service.js";
+import { MailDto } from "../dto/mail.dto.js";
 import { Reservering } from "../entities/Reservering.js";
 import { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
@@ -39,7 +40,7 @@ export class MailController {
   @Auth("admin")
   async send(
     @CurrentUser() me: User,
-    @Body() body: { subject: string; content: string; test?: boolean; uitvoeringIds?: number[] },
+    @Body() body: MailDto,
   ) {
     const { subject, content, test, uitvoeringIds } = body;
     let reserveringen: Reservering[];

@@ -5,13 +5,17 @@
  * @example {} => {2x vrijkaart}
  */
 import type { EntityManager } from "@mikro-orm/core";
-import { TicketAggregator, type TicketDTO } from "../helpers/TicketAggregator.js";
+import { HttpException } from "@nestjs/common";
+import { TicketAggregator } from "../helpers/TicketAggregator.js";
 import { Log } from "../entities/Log.js";
 import { Ticket } from "../entities/Ticket.js";
 import type { Reservering } from "../entities/Reservering.js";
 import { User } from "../entities/User.js";
 
 type NewTicket = Pick<Ticket, "prijs" | "betaald" | "saldo">;
+
+/** gewenst aantal per prijs; van de prijs telt alleen het id */
+export type GewenstAantal = { prijs: { id: number }; aantal: number };
 
 export class TicketHandler {
   private oldTickets: TicketAggregator;
@@ -25,7 +29,7 @@ export class TicketHandler {
     this.teruggeefbaar = reservering.teruggeefbaar;
   }
 
-  update(newTickets: TicketDTO[], role?: string): void {
+  update(newTickets: GewenstAantal[], role?: string): void {
     let cancelled: Ticket[] = [];
     const nieuw: NewTicket[] = [];
     let terugKopen: Ticket[] = [];
@@ -42,10 +46,13 @@ export class TicketHandler {
       );
     }
 
-    for (let { prijs, aantal } of newTickets) {
-      const oldTickets = this.oldTickets.aggregates[prijs.id];
-      // vervang prijs door het échte prijs record
-      prijs = oldTickets.prijs;
+    for (const { prijs: gekozen, aantal } of newTickets) {
+      const oldTickets = this.oldTickets.aggregates[gekozen.id];
+      if (!oldTickets) {
+        throw new HttpException(`Prijs ${gekozen.id} hoort niet bij deze voorstelling`, 400);
+      }
+      // het échte prijs-record (niet wat de client meestuurt)
+      const prijs = oldTickets.prijs;
       if (aantal && prijs.role) {
         if (!User.hasRole(role, prijs.role)) {
           throw new Error(

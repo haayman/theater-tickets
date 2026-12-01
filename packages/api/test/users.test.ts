@@ -182,7 +182,7 @@ describe("/api/user", () => {
       expect(res.status).toBe(400);
     });
 
-    it.skip("should fail validation. invalid role. return 400", async () => {
+    it("should fail validation. invalid role. return 400", async () => {
       const res = await request(app)
         .post("/api/user/")
         .set("Authorization", authToken)

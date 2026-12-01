@@ -29,6 +29,8 @@
     "@nestjs/platform-express": "catalog:",
     "bcryptjs": "catalog:",
     "bullmq": "catalog:",
+    "class-transformer": "catalog:",
+    "class-validator": "catalog:",
     "config": "catalog:",
     "date-fns": "catalog:",
     "dotenv": "catalog:",

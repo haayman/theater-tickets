@@ -8,6 +8,7 @@ import { fail } from "../common/exceptions.filter.js";
 import type { JobQueue } from "../queues/queue-names.js";
 import type { PaymentReceivedJob } from "../queues/processors/payment-received.processor.js";
 import { BetalingVerwerker } from "./betaling-verwerker.js";
+import { MollieWebhookDto } from "../dto/payment.dto.js";
 
 @Controller("api/payment")
 export class PaymentController {
@@ -23,11 +24,8 @@ export class PaymentController {
    */
   @Post("bank/:id")
   @HttpCode(200)
-  async bank(@Param("id") id: string, @Body() body: { id?: string }) {
+  async bank(@Param("id") id: string, @Body() body: MollieWebhookDto) {
     winston.info(`Mollie-webhook voor ${id}`, body);
-    if (!body?.id) {
-      fail(400, "payment id ontbreekt");
-    }
     const job: PaymentReceivedJob = { reservering_id: id, payment_id: body.id };
     await this.paymentReceived.add("paymentReceived", job);
     return "OK";

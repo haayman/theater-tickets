@@ -5,6 +5,7 @@ import { wrap } from "@mikro-orm/core";
 import { Voorstelling } from "../entities/Voorstelling.js";
 import { Reservering } from "../entities/Reservering.js";
 import { Ticket } from "../entities/Ticket.js";
+import { VoorstellingDto } from "../dto/voorstelling.dto.js";
 import { Auth } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import type { JobQueue } from "../queues/queue-names.js";
@@ -41,8 +42,7 @@ export class VoorstellingController {
   @Post()
   @HttpCode(200)
   @Auth("admin")
-  async create(@Body() body: Record<string, unknown>) {
-    delete body.id; // verwijder id=null
+  async create(@Body() body: VoorstellingDto) {
     try {
       const voorstelling = this.em.create(Voorstelling, body as any);
       await this.em.persist(voorstelling).flush();
@@ -54,7 +54,7 @@ export class VoorstellingController {
 
   @Put(":id")
   @Auth("admin")
-  async update(@Param("id") id: string, @Body() body: Record<string, any>) {
+  async update(@Param("id") id: string, @Body() body: VoorstellingDto) {
     const voorstelling = await this.em.findOne(
       Voorstelling,
       { id: +id },
@@ -83,7 +83,7 @@ export class VoorstellingController {
    * bewerkformulier verdwijnen: reserveringen zouden zonder mail of refund
    * meeverwijderd worden, en tickets naar een niet-bestaande prijs wijzen.
    */
-  private async checkVerwijderbaar(voorstelling: Voorstelling, body: Record<string, any>) {
+  private async checkVerwijderbaar(voorstelling: Voorstelling, body: VoorstellingDto) {
     const verwijderd = <T extends { id: number }>(huidig: T[], nieuw?: { id?: number }[]) => {
       if (!Array.isArray(nieuw)) return []; // niet meegestuurd: blijft ongewijzigd
       const ids = new Set(nieuw.map((item) => item.id).filter(Boolean));
