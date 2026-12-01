@@ -7,23 +7,18 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "dev": "NODE_ENV=development NODE_CONFIG_DIR=../../../packages/api/config:./config nodemon",
-    "start": "NODE_ENV=production NODE_CONFIG_DIR=../../../packages/api/config:./config node dist/server.js"
+    "dev": "NODE_ENV=development NODE_CONFIG_DIR=../../../packages/api-nest/config:./config nodemon",
+    "start": "NODE_ENV=production NODE_CONFIG_DIR=../../../packages/api-nest/config:./config node dist/server.js"
   },
   "dependencies": {
-    "@theater-tickets/api": "workspace:*",
+    "@theater-tickets/api-nest": "workspace:*",
     "config": "catalog:",
-    "dotenv": "catalog:",
-    "winston": "catalog:",
-    "express": "catalog:",
-    "reflect-metadata": "catalog:"
+    "dotenv": "catalog:"
   },
   "devDependencies": {
     "@types/config": "catalog:",
-    "@types/express": "catalog:",
     "@types/node": "catalog:",
     "nodemon": "catalog:",
-    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }
