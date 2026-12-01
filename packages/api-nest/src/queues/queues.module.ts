@@ -1,5 +1,8 @@
-import { Global, Module } from "@nestjs/common";
-import { BullModule } from "@nestjs/bullmq";
+import { Global, Module, type OnApplicationBootstrap } from "@nestjs/common";
+import { ModuleRef } from "@nestjs/core";
+import { BullModule, getQueueToken } from "@nestjs/bullmq";
+import type { Queue } from "bullmq";
+import winston from "winston";
 import config from "config";
 import type { DefaultJobOptions } from "bullmq";
 import { QUEUE_NAMES } from "./queue-names.js";
@@ -38,4 +41,16 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
   ],
   exports: [BullModule],
 })
-export class QueuesModule {}
+export class QueuesModule implements OnApplicationBootstrap {
+  constructor(private readonly moduleRef: ModuleRef) {}
+
+  /** log welke queues (met prefix) op welke redis gebruikt worden */
+  onApplicationBootstrap() {
+    const { host, port } = config.get<{ host: string; port: number }>("redis");
+    winston.info(`queues op redis ${host}:${port}:`);
+    for (const name of QUEUE_NAMES) {
+      const queue = this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
+      winston.info(`   ${queue.qualifiedName}`);
+    }
+  }
+}
