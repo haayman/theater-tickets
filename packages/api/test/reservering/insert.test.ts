@@ -14,7 +14,6 @@ import { createReservering } from "./createReservering.js";
 import { mockPayment } from "../mollie/mockPayment.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./initialize.js";
 import { createTestApp, TestApp } from "../testApp.js";
-import clone from "lodash/clone.js";
 import nodemailerMock from "nodemailer-mock";
 
 
@@ -67,7 +66,7 @@ describe("/reservering", () => {
     });
 
     it("not modify prijs", async () => {
-      const newPrijs = clone(voorstelling.prijzen[VOLWASSENE]);
+      const newPrijs = { ...voorstelling.prijzen[VOLWASSENE] };
       newPrijs.prijs = 200;
 
       mockPayment("open");

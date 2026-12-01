@@ -56,7 +56,6 @@
     "@types/nodemailer": "catalog:",
     "@types/supertest": "catalog:",
     "community-faker": "catalog:",
-    "lodash": "catalog:",
     "nodemailer-mock": "catalog:",
     "supertest": "catalog:",
     "typescript": "catalog:",
