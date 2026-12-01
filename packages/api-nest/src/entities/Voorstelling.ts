@@ -1,4 +1,4 @@
-import { Collection, wrap } from "@mikro-orm/core";
+import { Collection } from "@mikro-orm/core";
 import { Entity, Filter, OneToMany, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
 import { Uitvoering } from "./Uitvoering.js";
 import { Prijs } from "./Prijs.js";
@@ -38,16 +38,4 @@ export class Voorstelling {
 
   @OneToMany(() => Uitvoering, (uitvoering) => uitvoering.voorstelling, { orphanRemoval: true })
   uitvoeringen = new Collection<Uitvoering>(this);
-
-  /** mikro-orm assign werkt niet goed met nieuwe/verwijderde prijzen/uitvoeringen */
-  updateNestedEntities(collection: Collection<any>, newData: any[]) {
-    const oldIds = collection.getItems().map((item) => item.id);
-    const newIds = newData.map((item) => item.id);
-    const updatedItems = collection
-      .getItems()
-      .filter((item) => oldIds.includes(item.id) && newIds.includes(item.id));
-    for (const item of updatedItems) {
-      wrap(item).assign(newData.find((p) => p.id === item.id));
-    }
-  }
 }

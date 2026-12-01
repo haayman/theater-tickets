@@ -1,0 +1,96 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
+import { InjectQueue } from "@nestjs/bullmq";
+import { EntityManager } from "@mikro-orm/mysql";
+import { wrap } from "@mikro-orm/core";
+import { Voorstelling } from "../entities/Voorstelling.js";
+import { Auth } from "../auth/roles.guard.js";
+import { fail } from "../common/exceptions.filter.js";
+import type { JobQueue } from "../queues/queue-names.js";
+
+@Controller("api/voorstelling")
+export class VoorstellingController {
+  constructor(
+    private readonly em: EntityManager,
+    @InjectQueue("verwerkWachtlijst") private readonly verwerkWachtlijst: JobQueue,
+  ) {}
+
+  /** actieve voorstellingen; met ?all=1 ook de niet-actieve */
+  @Get()
+  findAll(@Query("all") all?: string) {
+    return this.em.findAll(Voorstelling, {
+      populate: ["uitvoeringen", "prijzen"],
+      filters: all ? false : { active: true },
+    });
+  }
+
+  @Get(":id")
+  async findOne(@Param("id") id: string) {
+    const voorstelling = await this.em.findOne(
+      Voorstelling,
+      { id: +id },
+      { populate: ["uitvoeringen", "prijzen"], filters: false },
+    );
+    if (!voorstelling) {
+      fail(404, "niet gevonden");
+    }
+    return voorstelling;
+  }
+
+  @Post()
+  @HttpCode(200)
+  @Auth("admin")
+  async create(@Body() body: Record<string, unknown>) {
+    delete body.id; // verwijder id=null
+    try {
+      const voorstelling = this.em.create(Voorstelling, body as any);
+      await this.em.persist(voorstelling).flush();
+      return voorstelling;
+    } catch (e) {
+      fail(400, (e as Error).message);
+    }
+  }
+
+  @Put(":id")
+  @Auth("admin")
+  async update(@Param("id") id: string, @Body() body: Record<string, any>) {
+    const voorstelling = await this.em.findOne(
+      Voorstelling,
+      { id: +id },
+      { populate: ["prijzen", "uitvoeringen"], filters: false },
+    );
+    if (!voorstelling) {
+      fail(404, `not found: ${id}`);
+    }
+
+    // bestaande prijzen/uitvoeringen worden op id bijgewerkt, nieuwe aangemaakt
+    // en ontbrekende verwijderd (orphanRemoval)
+    wrap(voorstelling).assign(body, { updateNestedEntities: true, updateByPrimaryKey: true });
+    await this.em.flush();
+
+    // er kunnen plaatsen bij gekomen zijn
+    for (const uitvoering of voorstelling.uitvoeringen) {
+      await this.verwerkWachtlijst.add("verwerkWachtlijst", uitvoering.id);
+    }
+    return voorstelling;
+  }
+
+  @Delete(":id")
+  @Auth("admin")
+  async remove(@Param("id") id: string) {
+    // niet-actieve voorstellingen kunnen ook verwijderd worden
+    const voorstelling = await this.em.findOne(Voorstelling, { id: +id }, { filters: false });
+    if (!voorstelling) {
+      fail(404, "niet gevonden");
+    }
+
+    const connection = this.em.getConnection();
+    await connection.execute(
+      "delete from logs where reservering_id in (select id from reserveringen where uitvoering_id in (select id from uitvoeringen where voorstelling_id = ?))",
+      [voorstelling.id],
+    );
+    await this.em.remove(voorstelling).flush();
+    await connection.execute("delete from logs where reservering_id IS NULL");
+
+    return { status: "OK" };
+  }
+}
