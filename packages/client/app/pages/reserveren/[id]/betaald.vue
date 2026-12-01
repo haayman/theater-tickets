@@ -27,7 +27,7 @@ const router = useRouter();
 
 async function resend(id: string | null) {
   if (!id) return;
-  await get(`/api/reservering/${id}/resend`);
+  await get(`/reservering/${id}/resend`);
   router.push({ name: "reserveren-id-done", params: { id } });
 }
 </script>
