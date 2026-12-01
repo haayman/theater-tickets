@@ -6,6 +6,7 @@ import winston from "winston";
 import config from "config";
 import type { DefaultJobOptions } from "bullmq";
 import { QUEUE_NAMES, type QueueName } from "./queue-names.js";
+import { BULL_BOARD_ROUTE, bullBoardModules } from "./bull-board.js";
 
 const DAG = 24 * 60 * 60;
 
@@ -44,6 +45,7 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
       }),
     }),
     BullModule.registerQueue(...QUEUE_NAMES.map((name) => ({ name }))),
+    ...bullBoardModules(),
   ],
   exports: [BullModule],
 })
@@ -62,5 +64,8 @@ export class QueuesModule implements OnApplicationBootstrap {
       }
       winston.info(`   ${queue.qualifiedName}${eenTegelijk ? " (één tegelijk)" : ""}`);
     }
+    winston.info(
+      config.has("bullBoard.user") ? `queue-overzicht op ${BULL_BOARD_ROUTE}` : "queue-overzicht uit (geen BULLBOARD_USER)",
+    );
   }
 }

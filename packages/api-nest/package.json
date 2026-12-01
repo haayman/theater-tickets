@@ -16,6 +16,9 @@
     "test": "bash scripts/test.sh"
   },
   "dependencies": {
+    "@bull-board/api": "catalog:nest",
+    "@bull-board/express": "catalog:nest",
+    "@bull-board/nestjs": "catalog:nest",
     "@mikro-orm/core": "catalog:nest",
     "@mikro-orm/decorators": "catalog:nest",
     "@mikro-orm/mysql": "catalog:nest",
