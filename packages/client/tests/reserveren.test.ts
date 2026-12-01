@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+/**
+ * Het reserveringsformulier (Reserveren.vue), met de echte onderdelen
+ * (naam, uitvoeringen, tickets, overzicht).
+ *
+ * Echt: de componenten, de modellen en useAuth (geen inlog: een bezoeker).
+ * Nep: Vuetify (stubs, een <v-form> is altijd geldig), useAPI (vaste
+ * antwoorden per test), de router (houdt bij waarheen) en window.confirm.
+ */
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { addDays } from "date-fns";
+import { reactive } from "vue";
+import { nuxtGlobals } from "./helpers/vue";
+import { mountOptions } from "./helpers/mount";
+import Reserveren from "~/components/Reserveren.vue";
+import { Reservering, Voorstelling } from "~/models";
+
+const volwassene = { id: "1", description: "volwassenen", prijs: 10 };
+const kind = { id: "2", description: "kinderen", prijs: 5 };
+
+let nuxt: ReturnType<typeof nuxtGlobals>;
+let wrapper: VueWrapper | undefined;
+
+beforeEach(() => {
+  localStorage.clear();
+  nuxt = nuxtGlobals();
+});
+
+afterEach(() => {
+  wrapper?.unmount();
+  vi.useRealTimers();
+});
+
+/** een voorstelling met één uitvoering over een maand, met `vrij` vrije plaatsen */
+function voorstelling(vrij = 10) {
+  return new Voorstelling({
+    id: 1,
+    title: "De Notenkraker",
+    prijzen: [volwassene, kind],
+    uitvoeringen: [{ id: 11, aanvang: addDays(new Date(), 30), aantal_plaatsen: 40, vrije_plaatsen: vrij }],
+  });
+}
+
+/** zoals de pagina: reservering en voorstelling zijn reactief */
+function mountReserveren(r = new Reservering(), v = voorstelling()) {
+  const reservering = reactive(r) as Reservering;
+  wrapper = mount(Reserveren, { props: { voorstelling: reactive(v), reservering }, global: mountOptions() });
+  return { wrapper, reservering };
+}
+
+/** naam en e-mail invullen en `aantal` kaarten van de eerste prijs kiezen */
+async function invullen(w: VueWrapper, aantal = 2) {
+  const [naam, email] = w.findAll(".v-text-field input");
+  await naam!.setValue("Anna");
+  await email!.setValue("anna@mail.example");
+  for (let i = 0; i < aantal; i++) {
+    await w.find(".increment").trigger("click");
+  }
+}
+
+const knop = (w: VueWrapper, tekst: string) => w.findAll("button").find((b) => b.text() === tekst)!;
+
+describe("Reserveren: nieuwe reservering", () => {
+  it("biedt elke prijs aan met 0 kaarten", () => {
+    const { reservering } = mountReserveren();
+    expect(reservering.tickets.map((t) => [t.prijs.description, t.aantal])).toEqual([
+      ["volwassenen", 0],
+      ["kinderen", 0],
+    ]);
+  });
+
+  it("kiest de enige uitvoering vanzelf", () => {
+    const { reservering } = mountReserveren();
+    expect(reservering.uitvoering_id).toBe(11);
+  });
+
+  it("vraagt om te betalen als er plaats genoeg is", async () => {
+    const { wrapper } = mountReserveren();
+    await invullen(wrapper);
+    expect(wrapper.find("button[type=submit]").text()).toBe("Betalen");
+  });
+
+  it("verstuurt de reservering en gaat na verwerking naar de details", async () => {
+    vi.useFakeTimers();
+    nuxt.api.post.mockResolvedValue({ id: "r1" });
+    // de API meldt bij het nakijken: niets meer open (bv. alleen vrijkaartjes)
+    nuxt.api.get.mockResolvedValue({ id: "r1", wachtlijst: false, openstaandBedrag: 0 });
+    const { wrapper } = mountReserveren();
+    await invullen(wrapper);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1000); // het formulier kijkt elke seconde na
+
+    expect(nuxt.api.post).toHaveBeenCalledWith("/reservering", {
+      naam: "Anna",
+      email: "anna@mail.example",
+      uitvoering: 11,
+      tickets: [
+        { prijs: { id: "1" }, aantal: 2 },
+        { prijs: { id: "2" }, aantal: 0 },
+      ],
+      opmerking: "",
+      opmerking_gebruiker: "",
+      wachtlijst: false,
+    });
+    expect(nuxt.router.push).toHaveBeenCalledWith({ name: "reserveren-id-details", params: { id: "r1" } });
+  });
+
+  it("waarschuwt voor de wachtlijst als er te weinig plaatsen zijn", async () => {
+    const { wrapper } = mountReserveren(new Reservering(), voorstelling(1));
+    await invullen(wrapper, 2);
+    expect(wrapper.text()).toContain("Er zijn onvoldoende plaatsen beschikbaar");
+    expect(wrapper.find("button[type=submit]").text()).toBe("Opslaan");
+  });
+
+  it("toont de melding van de API als versturen mislukt", async () => {
+    // zo gooit ofetch een fout: technische message, de tekst van de API in data
+    nuxt.api.post.mockRejectedValue(
+      Object.assign(new Error('[POST] "/api/reservering": 400 Bad Request'), {
+        data: "email: is geen geldig e-mailadres",
+        response: { status: 400 },
+      }),
+    );
+    const { wrapper } = mountReserveren();
+    await invullen(wrapper);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("email: is geen geldig e-mailadres");
+    expect(wrapper.text()).not.toContain("400 Bad Request");
+  });
+});
+
+describe("Reserveren: annuleren", () => {
+  /** een bestaande reservering met 2 kaarten */
+  function bestaande(extra: Partial<Reservering> = {}) {
+    return Object.assign(
+      new Reservering({
+        id: "r1",
+        naam: "Anna",
+        email: "anna@mail.example",
+        uitvoering: { id: 11 },
+        tickets: [{ prijs: volwassene, aantal: 2, aantalBetaald: 2 }],
+      } as never),
+      extra,
+    );
+  }
+
+  it("vraagt eerst om bevestiging", async () => {
+    vi.stubGlobal("confirm", () => false);
+    const { wrapper } = mountReserveren(bestaande());
+    await knop(wrapper, "Alle kaarten annuleren").trigger("click");
+    expect(nuxt.api.del).not.toHaveBeenCalled();
+  });
+
+  it("een bezoeker gaat na annuleren naar 'geannuleerd' als er geld terugkomt", async () => {
+    vi.stubGlobal("confirm", () => true);
+    nuxt.api.del.mockResolvedValue({});
+    const { wrapper } = mountReserveren(bestaande({ teruggeefbaar: true }));
+
+    await knop(wrapper, "Alle kaarten annuleren").trigger("click");
+    await flushPromises();
+
+    expect(nuxt.api.del).toHaveBeenCalledWith("/reservering/r1");
+    expect(nuxt.router.push).toHaveBeenCalledWith({ name: "geannuleerd" });
+  });
+
+  it("een bezoeker gaat na annuleren naar de details als de kaarten te koop gaan", async () => {
+    vi.stubGlobal("confirm", () => true);
+    nuxt.api.del.mockResolvedValue({});
+    const { wrapper } = mountReserveren(bestaande({ teruggeefbaar: false }));
+
+    await knop(wrapper, "Alle kaarten annuleren").trigger("click");
+    await flushPromises();
+
+    expect(nuxt.router.push).toHaveBeenCalledWith({ name: "reserveren-id-details", params: { id: "r1" } });
+  });
+});

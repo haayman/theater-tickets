@@ -15,3 +15,26 @@ export const NuxtLink = defineComponent({
     return () => h("a", { href: typeof props.to === "string" ? props.to : JSON.stringify(props.to) }, slots.default?.());
   },
 });
+
+/**
+ * Alle componenten uit app/components onder de naam die Nuxt gebruikt:
+ * het pad zonder "components/", als PascalCase aan elkaar
+ * (beheer/voorstelling/Edit.vue → BeheerVoorstellingEdit). Gebruik in
+ * mount(): `global: { components: nuxtComponents }`.
+ */
+const bestanden = import.meta.glob<{ default: unknown }>("../../app/components/**/*.vue", { eager: true });
+
+const pascal = (deel: string) => deel.charAt(0).toUpperCase() + deel.slice(1);
+
+export const nuxtComponents: Record<string, unknown> = Object.fromEntries(
+  Object.entries(bestanden).map(([pad, module]) => {
+    const delen = pad
+      .replace(/^.*\/app\/components\//, "")
+      .replace(/\.vue$/, "")
+      .split("/")
+      .map(pascal);
+    // Nuxt laat een herhaald voorvoegsel weg: reserveren/ReserverenNaam → ReserverenNaam
+    const naam = delen.reduce((acc, deel) => (deel.startsWith(acc) ? deel : acc + deel), "");
+    return [naam, module.default];
+  }),
+);

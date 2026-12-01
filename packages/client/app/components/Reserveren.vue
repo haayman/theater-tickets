@@ -339,18 +339,9 @@ async function onSubmit() {
       getNextPage();
     } catch (e: any) {
       loading.value = false;
-      const errors = e.errors || {};
-
-      if (e.response) {
-        // error is afkomstig van de server
-        const data = e.response.data?.data;
-        if (data && data.message) {
-          errors.general = data.message;
-        } else if (e.message) {
-          errors.general = e.message;
-        }
-      }
-      displayErrors.value = errors;
+      // ofetch: de tekst van de API staat in e.data (platte tekst of { message })
+      const melding = typeof e?.data === "string" ? e.data : e?.data?.message;
+      displayErrors.value = { general: melding || e?.message };
     }
   } else {
     nextTick(() => {
@@ -368,7 +359,7 @@ async function annuleren() {
     const { del } = useAPI();
     const router = useRouter();
     await del(`/reservering/${reservering.value.id}`);
-    if (user) {
+    if (user.value) {
       router.push({
         name: "beheer-reserveringen",
       });

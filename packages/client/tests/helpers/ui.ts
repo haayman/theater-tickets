@@ -20,6 +20,46 @@ export const Button = defineComponent({
   template: '<button :disabled="disabled" :type="type || \'button\'" @click="$emit(\'click\', $event)"><slot /></button>',
 });
 
+/** <v-form>: toont de inhoud en is altijd geldig (validate) */
+export const Form = defineComponent({
+  name: "VForm",
+  props: ["modelValue"],
+  emits: ["update:modelValue", "submit"],
+  methods: {
+    validate() {
+      return Promise.resolve({ valid: true, errors: [] });
+    },
+  },
+  template: '<form @submit.prevent="$emit(\'submit\', $event)"><slot /></form>',
+});
+
+export const Checkbox = defineComponent({
+  name: "VCheckbox",
+  props: ["modelValue", "label", "rules"],
+  emits: ["update:modelValue"],
+  template:
+    '<label class="v-checkbox"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)">{{ label }}</label>',
+});
+
+/** <v-radio-group> + <v-radio>: echte radioknoppen met dezelfde v-model */
+export const RadioGroup = defineComponent({
+  name: "VRadioGroup",
+  props: ["modelValue", "rules"],
+  emits: ["update:modelValue"],
+  provide() {
+    return { radioGroup: this };
+  },
+  template: '<div class="v-radio-group"><slot /></div>',
+});
+
+export const Radio = defineComponent({
+  name: "VRadio",
+  props: ["value", "disabled", "label"],
+  inject: ["radioGroup"],
+  template:
+    '<input type="radio" class="v-radio" :value="value" :disabled="disabled" :checked="radioGroup.modelValue === value" @change="radioGroup.$emit(\'update:modelValue\', value)">',
+});
+
 export const Slot = defineComponent({
   inheritAttrs: false,
   template:
@@ -38,7 +78,11 @@ export const uiStubs = {
   VContainer: Slot,
   VRow: Slot,
   VCol: Slot,
-  VForm: Slot,
+  VForm: Form,
+  VCheckbox: Checkbox,
+  VRadioGroup: RadioGroup,
+  VRadio: Radio,
+  Transition: false,
   VDialog: Slot,
   VSpacer: true,
   VDivider: true,

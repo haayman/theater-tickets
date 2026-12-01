@@ -8,11 +8,17 @@
  * - useCookie: een ref per naam
  * - navigateTo: registreert de bestemming
  * - $fetch: vi.fn(), standaard zonder antwoord
+ * - useAPI: get/post/put/del als vi.fn(); geef per test een antwoord met
+ *   bv. `api.get.mockResolvedValue(...)`
+ * Echt: useAuth (op localStorage) en de utils (formatMoney, required, …).
  */
 import * as Vue from "vue";
 import { mount } from "@vue/test-utils";
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import { useNotifyBus } from "../../app/composables/useNotifyBus";
+import { useAuth } from "../../app/composables/useAuth";
+import * as filters from "../../app/utils/filters";
+import * as validation from "../../app/utils/validation";
 
 export const runtimeConfig = {
   public: {
@@ -26,10 +32,17 @@ export const runtimeConfig = {
   },
 };
 
+export interface FakeApi {
+  get: Mock;
+  post: Mock;
+  put: Mock;
+  del: Mock;
+}
+
 export interface FakeRouter {
-  push: ReturnType<typeof vi.fn>;
-  replace: ReturnType<typeof vi.fn>;
-  back: ReturnType<typeof vi.fn>;
+  push: Mock;
+  replace: Mock;
+  back: Mock;
 }
 
 export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } as Record<string, unknown> } = {}) {
@@ -75,7 +88,14 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   vi.stubGlobal("useNotifyBus", useNotifyBus);
   vi.stubGlobal("$fetch", vi.fn());
 
-  return { router, route, navigatedTo, cookies };
+  const api: FakeApi = { get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() };
+  vi.stubGlobal("useAPI", () => api);
+  vi.stubGlobal("useAuth", useAuth);
+  for (const [name, fn] of Object.entries({ ...filters, ...validation })) {
+    vi.stubGlobal(name, fn);
+  }
+
+  return { router, route, navigatedTo, cookies, api };
 }
 
 /** voer een composable uit binnen een component (voor lifecycle/inject) */
