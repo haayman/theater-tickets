@@ -5,9 +5,15 @@ import type { Queue } from "bullmq";
 import winston from "winston";
 import config from "config";
 import type { DefaultJobOptions } from "bullmq";
-import { QUEUE_NAMES } from "./queue-names.js";
+import { QUEUE_NAMES, type QueueName } from "./queue-names.js";
 
 const DAG = 24 * 60 * 60;
+
+/**
+ * Queues die alles doorzoeken of over plaatsen beslissen: altijd één job
+ * tegelijk, ook als er meerdere processen draaien.
+ */
+const EEN_TEGELIJK: QueueName[] = ["verwerkTekoop", "verwerkRefunds", "verwerkWachtlijst"];
 
 /**
  * Standaard voor alle jobs:
@@ -45,12 +51,16 @@ export class QueuesModule implements OnApplicationBootstrap {
   constructor(private readonly moduleRef: ModuleRef) {}
 
   /** log welke queues (met prefix) op welke redis gebruikt worden */
-  onApplicationBootstrap() {
+  async onApplicationBootstrap() {
     const { host, port } = config.get<{ host: string; port: number }>("redis");
     winston.info(`queues op redis ${host}:${port}:`);
     for (const name of QUEUE_NAMES) {
       const queue = this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
-      winston.info(`   ${queue.qualifiedName}`);
+      const eenTegelijk = EEN_TEGELIJK.includes(name);
+      if (eenTegelijk) {
+        await queue.setGlobalConcurrency(1);
+      }
+      winston.info(`   ${queue.qualifiedName}${eenTegelijk ? " (één tegelijk)" : ""}`);
     }
   }
 }

@@ -1,5 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { LockMode } from "@mikro-orm/core";
 import winston from "winston";
 import { Log } from "../../entities/Log.js";
 import { Reservering } from "../../entities/Reservering.js";
@@ -35,6 +36,7 @@ export class VerwerkTekoopProcessor extends WorkerHost {
         {
           orderBy: { created_at: "asc" },
           populate: ["prijs", "reservering.logs", "reservering.uitvoering"],
+          lockMode: LockMode.PESSIMISTIC_WRITE,
         },
       );
 

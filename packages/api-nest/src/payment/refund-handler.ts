@@ -48,9 +48,15 @@ export class RefundHandler {
     if (!this.tickets.length) return undefined;
 
     let refundedAmount = 0;
+    const ticketIds = this.tickets
+      .map((t) => t.id)
+      .sort((a, b) => a - b)
+      .join(",");
     for (const { payment, amount } of Object.values(this.payments)) {
+      // dezelfde tickets en hetzelfde bedrag: bij een retry dezelfde refund
+      const idempotencyKey = `refund:${payment.payment_id}:${ticketIds}:${amount.toFixed(2)}`;
       try {
-        refundedAmount += +(await payment.refund(amount)).amount.value;
+        refundedAmount += +(await payment.refund(amount, idempotencyKey)).amount.value;
       } catch {
         // al gerefund. We hadden hier niet mogen komen
         winston.error(`Payment ${payment.payment_id} al teruggestort`);

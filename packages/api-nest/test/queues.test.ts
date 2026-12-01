@@ -71,3 +71,19 @@ describe("inTransaction", () => {
     expect(await t.em.fork().count(Voorstelling, {}, { filters: false })).toBe(0);
   });
 });
+
+describe("nep-queues: handmatig", () => {
+  it("houdt jobs vast tot drain(), ook vervolgjobs", async () => {
+    t.queues.handmatig();
+    const res = await request(t.http).post("/api/payment/bank/onbekend").send({ id: "tr_1" });
+    expect(res.status).toBe(200);
+
+    // vlak na de request: wel aangemaakt, nog niet verwerkt
+    expect(t.queues.wachtend().map((j) => j.queue)).toEqual(["paymentReceived"]);
+    expect(t.queues.failed()).toHaveLength(0);
+
+    await t.queues.drain();
+    expect(t.queues.wachtend()).toHaveLength(0);
+    expect(t.queues.failed()).toHaveLength(1);
+  });
+});

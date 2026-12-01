@@ -3,6 +3,7 @@
  * wordt teruggegeven (zelfde vorm als packages/api/tests/testApp.ts).
  */
 import { Test } from "@nestjs/testing";
+import type { Type } from "@nestjs/common";
 import { EntityManager } from "@mikro-orm/mysql";
 import type { Server } from "node:http";
 import { AppModule } from "../src/app.module.js";
@@ -18,22 +19,32 @@ export interface TestApp {
   http: Server;
   /** eigen EntityManager (fork) voor het klaarzetten en controleren van data */
   em: EntityManager;
+  /** nep-queues (niet bij `echteQueues`) */
   queues: FakeQueues;
+  /** een provider uit de app, bv. een processor */
+  get<T>(type: Type<T>): T;
   close(): Promise<void>;
 }
 
-export async function createTestApp(): Promise<TestApp> {
+/**
+ * @param echteQueues echte BullMQ-queues en -workers op de redis uit
+ *   docker-compose.test.yml (voor een paar end-to-end-tests); standaard nep-queues
+ */
+export async function createTestApp({ echteQueues = false } = {}): Promise<TestApp> {
   const queues = new FakeQueues();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MOLLIE_CLIENT)
-    .useValue(new MockMollieClient().mollie)
-    .overrideModule(QueuesModule)
-    .useModule(fakeQueuesModule(queues))
-    .compile();
+    .useValue(new MockMollieClient().mollie);
+  if (!echteQueues) {
+    builder = builder.overrideModule(QueuesModule).useModule(fakeQueuesModule(queues));
+  }
+  const moduleRef = await builder.compile();
 
-  // de nep-queues voeren jobs direct uit met de echte processors
-  for (const [name, processor] of Object.entries(PROCESSORS)) {
-    queues.register(name as keyof typeof PROCESSORS, moduleRef.get(processor));
+  if (!echteQueues) {
+    // de nep-queues voeren jobs direct uit met de echte processors
+    for (const [name, processor] of Object.entries(PROCESSORS)) {
+      queues.register(name as keyof typeof PROCESSORS, moduleRef.get(processor));
+    }
   }
 
   const app = configureApp(moduleRef.createNestApplication());
@@ -43,6 +54,7 @@ export async function createTestApp(): Promise<TestApp> {
     http: app.getHttpServer(),
     em: moduleRef.get(EntityManager).fork() as EntityManager,
     queues,
+    get: (type) => moduleRef.get(type, { strict: false }),
     close: () => app.close(),
   };
 }

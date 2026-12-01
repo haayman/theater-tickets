@@ -7,6 +7,9 @@ import winston from "winston";
 
 export const endpoint = "https://api.mollie.com:443";
 
+/** alle refund-verzoeken aan (de mock van) Mollie, voor controles in tests */
+export const refundRequests: { paymentId: string; amount: { value: string }; idempotencyKey?: string }[] = [];
+
 process.env.DEBUG = "nock.*";
 
 class Payment {
@@ -50,6 +53,7 @@ function createMollieClient() {
     },
     payments_refunds: {
       async create({ paymentId, ...params }) {
+        refundRequests.push({ paymentId, ...(params as any) });
         const { data } = await axios.post(
           `${endpoint}/v2/payments/${paymentId}/refunds`,
           params

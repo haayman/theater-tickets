@@ -93,11 +93,16 @@ export class Payment {
     }
   }
 
-  async refund(amount: number) {
+  /**
+   * @param idempotencyKey zelfde sleutel = zelfde refund bij Mollie (bij een retry
+   *   wordt dan niet opnieuw terugbetaald)
+   */
+  async refund(amount: number, idempotencyKey?: string) {
     try {
       return await getMollieClient().payments_refunds.create({
         paymentId: this.payment_id,
         amount: { currency: "EUR", value: amount.toFixed(2) },
+        idempotencyKey,
       });
     } catch (e) {
       winston.error(e);

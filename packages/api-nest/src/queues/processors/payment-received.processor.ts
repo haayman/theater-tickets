@@ -1,5 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
+import { LockMode } from "@mikro-orm/core";
 import { UnrecoverableError } from "bullmq";
 import winston from "winston";
 import { Log } from "../../entities/Log.js";
@@ -34,7 +35,8 @@ export class PaymentReceivedProcessor extends WorkerHost {
       const reservering = await em.findOne(
         Reservering,
         { id: reservering_id },
-        { populate: Reservering.populate() },
+        // lock: niet tegelijk met een andere verwerking van deze reservering
+        { populate: Reservering.populate(), lockMode: LockMode.PESSIMISTIC_WRITE },
       );
       if (!reservering) {
         throw new UnrecoverableError(`Reservering ${reservering_id} niet gevonden`);

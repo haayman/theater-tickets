@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Res } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { EntityManager } from "@mikro-orm/mysql";
-import { type FilterQuery, wrap } from "@mikro-orm/core";
+import { type FilterQuery, LockMode, wrap } from "@mikro-orm/core";
 import type { Response } from "express";
 import qr from "qr-image";
 import winston from "winston";
@@ -87,7 +87,8 @@ export class ReserveringController {
     await em.begin();
     try {
       const { tickets, ...data } = body;
-      const reservering = await em.findOneOrFail(Reservering, { id });
+      // lock: niet tegelijk met een job die deze reservering verwerkt
+      const reservering = await em.findOneOrFail(Reservering, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE });
       if (reservering.ingenomen) {
         fail(405, "reservering is al ingenomen");
       }
@@ -118,7 +119,8 @@ export class ReserveringController {
     const em = this.em.fork();
     await em.begin();
     try {
-      const reservering = await em.findOneOrFail(Reservering, { id });
+      // lock: niet tegelijk met een job die deze reservering verwerkt
+      const reservering = await em.findOneOrFail(Reservering, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE });
       if (reservering.ingenomen) {
         fail(405, "reservering is al ingenomen");
       }
