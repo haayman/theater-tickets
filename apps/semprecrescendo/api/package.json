@@ -16,7 +16,6 @@
     "dotenv": "catalog:"
   },
   "devDependencies": {
-    "@types/config": "catalog:",
     "@types/node": "catalog:",
     "nodemon": "catalog:",
     "typescript": "catalog:"

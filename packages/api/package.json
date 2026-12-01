@@ -47,7 +47,6 @@
   "devDependencies": {
     "@nestjs/testing": "catalog:",
     "@swc/core": "catalog:",
-    "@types/config": "catalog:",
     "@types/email-templates": "catalog:",
     "@types/express": "catalog:",
     "@types/node": "catalog:",
