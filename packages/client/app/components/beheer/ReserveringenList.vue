@@ -183,10 +183,10 @@ function addBreaks(string: string) {
   return string.replace(/([^\w])/g, "$&\u200B");
 }
 
-function remove(reservering: Reservering) {
+async function remove(reservering: Reservering) {
   try {
     if (confirm("Weet je zeker dat je deze reservering wilt verwijderen")) {
-      del(`/reservering/${reservering.id}`);
+      await del(`/reservering/${reservering.id}`);
       useNotifyBus.emit({ message: `Ticket ${reservering.email} verwijderd` });
       emit("refresh");
     }

@@ -1,5 +1,7 @@
 <template>
   <v-container>
+    <!-- de gebruiker kon niet worden geladen -->
+    <v-alert v-if="!user && refErrors['general']" type="error">{{ refErrors.general }}</v-alert>
     <v-card v-if="user" class="mx-auto">
       <v-form @submit.prevent="save">
         <v-card-title>Wijzig gebruiker</v-card-title>
@@ -44,13 +46,8 @@ const roleOptions = computed(() => RoleList.map((r) => ({ value: r.id, title: r.
 onMounted(async () => {
   try {
     user.value = new User(await get<User>(`/user/${route.params.id}`));
-  } catch (error: any) {
-    const errors = error.errors || {};
-
-    if (error.message) {
-      errors.general = error.message;
-    }
-    refErrors.value = errors;
+  } catch (error) {
+    refErrors.value = { general: parseError(error) };
   }
 });
 
@@ -59,13 +56,8 @@ async function save() {
   try {
     await put(`/user/${user.value.id}`, user.value.toJSON());
     router.push({ name: "beheer-gebruiker" });
-  } catch (error: any) {
-    const errors = error.errors || {};
-
-    if (error.message) {
-      errors.general = error.message;
-    }
-    refErrors.value = errors;
+  } catch (error) {
+    refErrors.value = { general: parseError(error) };
   }
 }
 </script>

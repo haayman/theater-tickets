@@ -8,7 +8,7 @@ import type { MountingOptions } from "@vue/test-utils";
 import * as filters from "../../app/utils/filters";
 import * as validation from "../../app/utils/validation";
 import * as parseErrorUtils from "../../app/utils/parseError";
-import { nuxtComponents } from "./nuxt";
+import { NuxtLink, nuxtComponents } from "./nuxt";
 import { uiStubs } from "./ui";
 
 type GlobalOptions = NonNullable<MountingOptions<unknown>["global"]>;
@@ -16,7 +16,7 @@ type GlobalOptions = NonNullable<MountingOptions<unknown>["global"]>;
 export function mountOptions({ groot = true } = {}): GlobalOptions {
   return {
     stubs: uiStubs,
-    components: nuxtComponents as GlobalOptions["components"],
+    components: { ...nuxtComponents, NuxtLink } as GlobalOptions["components"],
     mocks: {
       ...filters,
       ...validation,

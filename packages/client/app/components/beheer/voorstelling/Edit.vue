@@ -225,29 +225,17 @@ function deleteUitvoering(uitvoering: Uitvoering) {
 }
 
 async function save() {
-  const stayOnPage = !voorstelling.value.id;
   try {
     if (voorstelling.value.id) {
       await put(`/voorstelling/${voorstelling.value.id}`, voorstelling.value.serialize());
+      router.push({ name: "beheer-voorstelling" });
     } else {
-      await post(`/voorstelling/`, voorstelling.value.serialize());
+      // nieuw: verder op de bewerkpagina van de net aangemaakte voorstelling
+      const { id } = await post<{ id: number }>(`/voorstelling/`, voorstelling.value.serialize());
+      router.push({ name: "beheer-voorstelling-id", params: { id } });
     }
-    if (stayOnPage) {
-      router.push({
-        name: "beheer-voorstelling-id",
-        params: { id: voorstelling.value.id },
-      });
-    } else {
-      router.push({
-        name: "beheer-voorstelling",
-      });
-    }
-  } catch (error: any) {
-    const errors = error.errors || {};
-
-    if (error.message) {
-      errors.general = error.message;
-    }
+  } catch (error) {
+    errors.value = { general: parseError(error) };
   }
 }
 </script>

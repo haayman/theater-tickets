@@ -55,13 +55,8 @@ async function save() {
   try {
     await post(`/user/`, user.value.toJSON());
     router.push({ name: "beheer-gebruiker" });
-  } catch (error: any) {
-    const errors = error.errors || {};
-
-    if (error.message) {
-      errors.general = error.message;
-    }
-    refErrors.value = errors;
+  } catch (error) {
+    refErrors.value = { general: parseError(error) };
   }
 }
 </script>

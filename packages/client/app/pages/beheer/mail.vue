@@ -74,56 +74,11 @@ async function submit() {
     });
     result.value = data;
     // this.$notify("mail verstuurd");
-  } catch (e: any) {
-    error.value = e.message;
+  } catch (e) {
+    error.value = parseError(e);
   }
 }
 
-// export default {
-//   async asyncData({ app }) {
-//     const { data: uitvoeringen } = await app.$axios.get("/uitvoering");
-//     return { uitvoeringen: uitvoeringen.map((u) => new Uitvoering(u)) };
-//   },
-//   data() {
-//     return {
-//       uitvoeringIds: [],
-//       subject: process.browser ? localStorage.customMailSubject || "" : "",
-//       content: process.browser ? localStorage.customMailContent || defaultMessage : defaultMessage,
-//       test: true,
-//       error: "",
-//       result: "",
-//     };
-//   },
-//   computed: {
-//     valid() {
-//       return this.subject && this.content && this.uitvoeringIds.length;
-//     },
-//   },
-//   watch: {
-//     subject(value) {
-//       localStorage.setItem("customMailSubject", value);
-//     },
-//     content(value) {
-//       localStorage.setItem("customMailContent", value);
-//     },
-//   },
-//   methods: {
-//     async submit() {
-//       try {
-//         const result = await this.$axios.post("/mail", {
-//           uitvoeringIds: this.uitvoeringIds,
-//           subject: this.subject,
-//           content: this.content,
-//           test: this.test,
-//         });
-//         this.result = result.data;
-//         // this.$notify("mail verstuurd");
-//       } catch (error) {
-//         this.error = error;
-//       }
-//     },
-//   },
-// };
 </script>
 
 <style scoped>

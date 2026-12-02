@@ -7,7 +7,7 @@ import { defineComponent } from "vue";
 
 export const Field = defineComponent({
   name: "VTextField",
-  props: ["modelValue", "label", "rules", "type", "disabled", "errorMessages", "hint", "readonly"],
+  props: ["modelValue", "label", "rules", "type", "disabled", "errorMessages", "hint", "readonly", "prefix"],
   emits: ["update:modelValue", "blur"],
   template:
     '<label class="v-text-field">{{ label }}<input :value="modelValue" :type="type || \'text\'" :disabled="disabled" :readonly="readonly" @input="$emit(\'update:modelValue\', $event.target.value)"><span class="hint">{{ hint }}</span><span class="error">{{ errorMessages }}</span></label>',
@@ -33,12 +33,25 @@ export const Form = defineComponent({
   template: '<form @submit.prevent="$emit(\'submit\', $event)"><slot /></form>',
 });
 
+/** <v-checkbox>: met een array als v-model wordt `value` toegevoegd/verwijderd */
 export const Checkbox = defineComponent({
   name: "VCheckbox",
-  props: ["modelValue", "label", "rules"],
+  props: ["modelValue", "label", "rules", "value"],
   emits: ["update:modelValue"],
+  computed: {
+    aan(): boolean {
+      return Array.isArray(this.modelValue) ? this.modelValue.includes(this.value) : !!this.modelValue;
+    },
+  },
+  methods: {
+    wissel(checked: boolean) {
+      if (!Array.isArray(this.modelValue)) return this.$emit("update:modelValue", checked);
+      const zonder = this.modelValue.filter((v: unknown) => v !== this.value);
+      this.$emit("update:modelValue", checked ? [...zonder, this.value] : zonder);
+    },
+  },
   template:
-    '<label class="v-checkbox"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)">{{ label }}</label>',
+    '<label class="v-checkbox"><input type="checkbox" :checked="aan" @change="wissel($event.target.checked)">{{ label }}</label>',
 });
 
 /** <v-radio-group> + <v-radio>: echte radioknoppen met dezelfde v-model */
@@ -60,8 +73,44 @@ export const Radio = defineComponent({
     '<input type="radio" class="v-radio" :value="value" :disabled="disabled" :checked="radioGroup.modelValue === value" @change="radioGroup.$emit(\'update:modelValue\', value)">',
 });
 
+/** <v-select>: een <select> met de items ({ title, value } of gewone waarden) */
+export const Select = defineComponent({
+  name: "VSelect",
+  props: ["modelValue", "items", "label", "itemTitle", "itemValue"],
+  emits: ["update:modelValue"],
+  methods: {
+    waarde(item: unknown) {
+      return item && typeof item === "object" ? (item as { value: unknown }).value : item;
+    },
+    titel(item: unknown) {
+      return item && typeof item === "object" ? (item as { title: unknown }).title : item;
+    },
+  },
+  template:
+    '<select class="v-select" @change="$emit(\'update:modelValue\', waarde(items[$event.target.selectedIndex]))"><option v-for="item in items" :selected="waarde(item) === modelValue">{{ titel(item) }}</option></select>',
+});
+
+/**
+ * <v-data-table>: een tabel met per item een rij en per kolom de slot
+ * `item.<key>` (of de waarde). Zoeken, sorteren en pagineren doet de stub
+ * niet; dat is Vuetify-gedrag.
+ */
+export const DataTable = defineComponent({
+  name: "VDataTable",
+  props: ["headers", "items", "search"],
+  emits: ["click:row"],
+  template:
+    '<table class="v-data-table"><thead><tr><th v-for="h in headers">{{ h.title }}</th></tr></thead><tbody><tr v-for="item in items" class="rij" @click="$emit(\'click:row\', $event, { item })"><td v-for="h in headers" :class="\'kolom-\' + h.key"><slot :name="\'item.\' + h.key" :item="item">{{ item[h.key] }}</slot></td></tr></tbody></table>',
+});
+
+/** <v-icon>: een klikbaar <i> met de icoonnaam als tekst (attributen zoals icon/title blijven staan) */
+export const Icon = defineComponent({
+  name: "VIcon",
+  emits: ["click"],
+  template: '<i class="v-icon" @click="$emit(\'click\', $event)"><slot /></i>',
+});
+
 export const Slot = defineComponent({
-  inheritAttrs: false,
   template:
     '<div><slot /><slot name="prepend" /><slot name="title" /><slot name="text" /><slot name="actions" /><slot name="append" /></div>',
 });
@@ -80,13 +129,16 @@ export const uiStubs = {
   VCol: Slot,
   VForm: Form,
   VCheckbox: Checkbox,
+  VSwitch: Checkbox,
+  VSelect: Select,
   VRadioGroup: RadioGroup,
   VRadio: Radio,
   Transition: false,
   VDialog: Slot,
   VSpacer: true,
   VDivider: true,
-  VIcon: true,
+  VIcon: Icon,
+  VDataTable: DataTable,
   VProgressLinear: true,
   VTable: Slot,
 };

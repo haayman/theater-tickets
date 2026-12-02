@@ -86,6 +86,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   });
   vi.stubGlobal("defineNuxtRouteMiddleware", <T>(m: T) => m);
   vi.stubGlobal("definePageMeta", () => {});
+  vi.stubGlobal("onBeforeRouteLeave", vi.fn());
   vi.stubGlobal("useNotifyBus", useNotifyBus);
   vi.stubGlobal("$fetch", vi.fn());
 
