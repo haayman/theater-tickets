@@ -8,7 +8,7 @@
  */
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { addDays, subDays } from "date-fns";
-import { nuxtGlobals } from "./helpers/vue";
+import { nuxtGlobals, runtimeConfig } from "./helpers/vue";
 import { mountOptions } from "./helpers/mount";
 import NavBar from "~/components/NavBar.vue";
 import VoorstellingList from "~/components/voorstelling/VoorstellingList.vue";
@@ -69,9 +69,9 @@ const voorstellingData = {
 describe("navigatie", () => {
   const titels = (w: VueWrapper) => w.findAll("button").map((b) => b.text());
 
-  it("een bezoeker kan bestellen en inloggen", async () => {
+  it("een bezoeker ziet alleen de knop om in te loggen", async () => {
     const w = await mountPagina(NavBar);
-    expect(titels(w)).toEqual(["bestellen", "leden login"]);
+    expect(titels(w)).toEqual(["leden login"]);
   });
 
   it("een speler ziet ook reserveringen en logs", async () => {
@@ -215,7 +215,7 @@ describe("meldingen", () => {
 
   it("de standaardlayout toont de navigatie, de pagina en de meldingen", async () => {
     wrapper = mount(DefaultLayout, { slots: { default: "<p>pagina</p>" }, global: mountOptions() });
-    expect(wrapper.text()).toContain("bestellen");
+    expect(wrapper.text()).toContain("leden login");
     expect(wrapper.text()).toContain("pagina");
   });
 });
@@ -404,15 +404,44 @@ describe("beheerpagina's", () => {
 });
 
 describe("Vuetify-plugin", () => {
+  /**
+   * Draait de plugin voor een organisatie en geeft terug wat Vuetify meekrijgt
+   * en welke lettertypes in de <head> komen. Het thema komt uit het echte
+   * themabestand (app/assets/<client>.theme.ts).
+   */
+  async function runPlugin(client: string) {
+    const original = runtimeConfig.public.client;
+    runtimeConfig.public.client = client;
+    const useHead = vi.fn();
+    vi.stubGlobal("useHead", useHead);
+    try {
+      const { default: vuetifyPlugin } = await import("~/plugins/vuetify");
+      let beforeCreate: ((args: { vuetifyOptions: Record<string, unknown> }) => Promise<void>) | undefined;
+      await (vuetifyPlugin as unknown as (app: unknown) => Promise<void>)({
+        hook: (_name: string, callback: typeof beforeCreate) => (beforeCreate = callback),
+      });
+      const vuetifyOptions: Record<string, unknown> = {};
+      await beforeCreate!({ vuetifyOptions });
+      const fontLinks = useHead.mock.calls.flatMap(([head]) => head.link.map((link: { href: string }) => link.href));
+      return { vuetifyOptions, fontLinks };
+    } finally {
+      runtimeConfig.public.client = original;
+    }
+  }
+
   it("zet het md3-blueprint en het thema van de organisatie", async () => {
-    const { default: vuetifyPlugin } = await import("~/plugins/vuetify");
-    let voorAanmaken: ((args: { vuetifyOptions: Record<string, unknown> }) => Promise<void>) | undefined;
-    (vuetifyPlugin as unknown as (app: unknown) => void)({
-      hook: (_naam: string, fn: typeof voorAanmaken) => (voorAanmaken = fn),
-    });
-    const vuetifyOptions: Record<string, unknown> = {};
-    await voorAanmaken!({ vuetifyOptions });
+    const { vuetifyOptions } = await runPlugin("semprecrescendo");
     expect(vuetifyOptions.blueprint).toBeDefined();
     expect(vuetifyOptions.theme).toMatchObject({ defaultTheme: "light" });
+  });
+
+  it("laadt het eigen lettertype van een organisatie die er een heeft", async () => {
+    const { fontLinks } = await runPlugin("jatheater");
+    expect(fontLinks).toEqual([expect.stringContaining("Libre+Franklin")]);
+  });
+
+  it("laadt geen extra lettertype voor een organisatie zonder eigen lettertype", async () => {
+    const { fontLinks } = await runPlugin("semprecrescendo");
+    expect(fontLinks).toEqual([]);
   });
 });

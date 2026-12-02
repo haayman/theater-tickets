@@ -1,23 +1,26 @@
 <template>
-  <v-radio-group v-model="uitvoeringId" class="uitvoeringen" :rules="rules">
-    <v-container v-for="uitvoering in uitvoeringen" :key="uitvoering.id ?? undefined" classes="">
-      <v-row
-        class="d-flex align-center"
-        :class="classes(uitvoering.id)"
-        @click="uitvoeringId = uitvoering.id"
-      >
-        <v-col cols="2">
-          <v-radio :value="uitvoering.id" :disabled="!uitvoering.verkoopbaar" />
-        </v-col>
-        <v-col>
-          {{ weekdag(uitvoering.aanvang) }}
-          {{ formatDate(uitvoering.aanvang, "d LLLL HH:mm") }}
-        </v-col>
-        <v-col>
-          <uitvoering-status :uitvoering="uitvoering" />
-        </v-col>
-      </v-row>
-    </v-container>
+  <v-radio-group v-model="uitvoeringId" class="uitvoeringen" :rules="rules" hide-details="auto">
+    <div
+      v-for="uitvoering in uitvoeringen"
+      :key="uitvoering.id ?? undefined"
+      class="uitvoering-tile"
+      :class="classes(uitvoering)"
+      @click="uitvoering.verkoopbaar && (uitvoeringId = uitvoering.id)"
+    >
+      <v-radio :value="uitvoering.id" :disabled="!uitvoering.verkoopbaar" class="uitvoering-tile__radio" />
+      <div class="uitvoering-tile__date">
+        <span class="uitvoering-tile__weekday">{{ formatDate(uitvoering.aanvang, "EEEEEE") }}</span>
+        <span class="uitvoering-tile__day">{{ formatDate(uitvoering.aanvang, "d") }}</span>
+        <span class="uitvoering-tile__month">{{ formatDate(uitvoering.aanvang, "MMM") }}</span>
+      </div>
+      <div class="uitvoering-tile__info">
+        <div class="uitvoering-tile__time">
+          {{ formatDate(uitvoering.aanvang, "HH:mm") }} uur
+          <span v-if="uitvoering.extra_text" class="uitvoering-tile__extra">· {{ uitvoering.extra_text }}</span>
+        </div>
+        <uitvoering-status :uitvoering="uitvoering" class="uitvoering-tile__status" />
+      </div>
+    </div>
   </v-radio-group>
 </template>
 
@@ -42,12 +45,17 @@ const { get } = useAPI();
 
 const rules = [required];
 
-function weekdag(date: Date) {
-  return formatDate(date, "EEEE");
-}
+/** bij zoveel vrije plaatsen of minder: "bijna vol" */
+const ALMOST_FULL = 10;
 
-function classes(id: number | null) {
-  return id === uitvoeringId.value ? ["elevation-2"] : [];
+/** gekozen, niet meer te koop, of (bijna) vol: voor de vormgeving van de tegel */
+function classes(uitvoering: Uitvoering) {
+  return {
+    "uitvoering-tile--active": uitvoering.id === uitvoeringId.value,
+    "uitvoering-tile--disabled": !uitvoering.verkoopbaar,
+    "uitvoering-tile--full": !uitvoering.vrije_plaatsen,
+    "uitvoering-tile--few": uitvoering.vrije_plaatsen > 0 && uitvoering.vrije_plaatsen <= ALMOST_FULL,
+  };
 }
 
 async function updateUitvoeringen() {
@@ -73,11 +81,109 @@ useServerChanges().listen({
 });
 </script>
 <style lang="scss">
-.uitvoeringen {
-  cursor: pointer;
+.uitvoeringen .v-selection-control-group {
+  display: grid;
+  gap: 10px;
+}
 
-  .active {
-    background-color: #eee;
+.uitvoering-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 6px;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-small);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+
+  &:hover {
+    border-color: rgba(var(--v-theme-primary), 0.5);
   }
+
+  &--active {
+    border-color: rgb(var(--v-theme-primary));
+    background: var(--tt-tint);
+    box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary));
+  }
+
+  &--disabled {
+    cursor: default;
+    opacity: 0.55;
+
+    &:hover {
+      border-color: var(--tt-border);
+    }
+  }
+}
+
+.uitvoering-tile__radio {
+  flex: 0 0 auto;
+}
+
+/* datum als scheurkalenderblaadje */
+.uitvoering-tile__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 4px 0;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+  line-height: 1.1;
+}
+
+.uitvoering-tile__weekday,
+.uitvoering-tile__month {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.uitvoering-tile__day {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.uitvoering-tile__date {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
+/* de status kan lang zijn (wachtlijst, te koop, gesloten): mag over meer regels */
+.uitvoering-tile__info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.uitvoering-tile__time {
+  font-weight: 600;
+}
+
+.uitvoering-tile__extra {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.uitvoering-tile__status {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.uitvoering-tile--few .uitvoering-tile__status {
+  color: rgb(var(--v-theme-warning));
+  opacity: 1;
+}
+
+.uitvoering-tile--full .uitvoering-tile__status {
+  color: rgb(var(--v-theme-error));
+  opacity: 1;
 }
 </style>

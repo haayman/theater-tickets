@@ -11,11 +11,16 @@ defineProps<{
   prijs: Prijs;
 }>();
 </script>
+
 <style lang="scss">
 .prijs {
   .description {
-    font-size: large;
-    font-weight: bold;
+    font-weight: 600;
+  }
+
+  .prijs {
+    font-size: 0.875rem;
+    opacity: 0.7;
   }
 }
 </style>

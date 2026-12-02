@@ -1,10 +1,11 @@
 <template>
-  <div class="ticket-summary d-flex flex-column">
-    <div class="text-right money">{{ formatMoney(ticket.totaal) }}</div>
-    <div v-if="ticket.betaald" class="text-right">betaald {{ formatMoney(-ticket.betaald) }}</div>
-    <div v-if="ticket.betaald" class="text-right total">
-      {{ saldoTekst }}
-      <span class="money total">{{ formatMoney(Math.abs(ticket.tebetalen)) }}</span>
+  <div class="ticket-summary">
+    <div class="ticket-summary__total money">{{ formatMoney(ticket.totaal) }}</div>
+    <div v-if="ticket.betaald" class="ticket-summary__payment">
+      betaald {{ formatMoney(ticket.betaald) }}
+      <template v-if="ticket.tebetalen">
+        · {{ saldoTekst }} <span class="money">{{ formatMoney(Math.abs(ticket.tebetalen)) }}</span>
+      </template>
     </div>
   </div>
 </template>
@@ -15,21 +16,22 @@ const props = defineProps<{
   ticket: Ticket;
 }>();
 
-const saldoTekst = computed(() => (props.ticket.tebetalen >= 0 ? "" : "te ontvangen"));
+const saldoTekst = computed(() => (props.ticket.tebetalen >= 0 ? "te betalen" : "te ontvangen"));
 </script>
+
 <style lang="scss">
 .money {
-  font-weight: bold;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.ticket-summary {
-  div {
-    margin-bottom: 4px;
 
-    .total {
-      border-top: 1px solid grey;
-      padding-top: 4px;
-      display: inline-block;
-    }
-  }
+.ticket-summary__total {
+  text-align: right;
+}
+
+.ticket-summary__payment {
+  font-size: 0.85rem;
+  text-align: right;
+  opacity: 0.85;
 }
 </style>

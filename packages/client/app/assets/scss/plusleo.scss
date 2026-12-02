@@ -1,41 +1,53 @@
-body,
-.body,
-.theme--dark.v-main {
-  // color: #ccc;
-  color: #999 !important;
+/*
+ * plusleo: donker, geel (#ffb400), toneellicht als achtergrond. Gedempt zoals
+ * plusleo.nl: dichte grijze vlakken, lichtgrijze tekst, geel alleen als accent.
+ */
+:root {
+  // neutraal in plaats van geelbruin
+  --tt-tint: rgba(255, 255, 255, 0.05);
+  --tt-border: rgba(255, 255, 255, 0.1);
+}
+
+body {
   background-color: #000;
-  background-image: url("/stagelights.jpg") !important;
+  background-image: url("/stagelights.jpg");
   background-size: cover;
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
 
+/* de achtergrond van body laten doorschijnen */
 .v-application {
-  background: inherit !important;
+  background: transparent !important;
 }
 
-.theme--dark.v-card.v-sheet,
-.v-card .theme--dark.v-data-table {
-  background-color: #303030;
+.tt-panel,
+.v-card {
+  background: #333;
+  box-shadow: none !important;
 }
 
-.v-card .theme--dark.v-data-table {
-  border: #444 solid 1px;
+/* ook de informatie over de voorstelling in een vlak: tekst niet over het toneellicht */
+.voorstelling-info {
+  background: #333;
+  border-radius: var(--tt-radius);
+  padding: 24px;
 }
 
-@media print {
-  body,
-  .body {
-    color: #000;
+.tt-navbar {
+  background: #333 !important;
+  border-bottom: none !important;
+}
+
+/* knoppen zoals op plusleo.nl: donkergrijs met gele tekst */
+.v-btn.bg-primary {
+  background-color: #444 !important;
+  color: rgb(var(--v-theme-primary)) !important;
+  box-shadow: none;
+
+  &:hover {
+    background-color: #4d4d4d !important;
   }
-
-  .noprint {
-    display: none;
-  }
-}
-
-.card {
-  flex-direction: column;
 }
 
 h1,
@@ -46,70 +58,21 @@ h3 {
 
 a,
 .v-application a {
-  color: #fff;
+  color: rgb(var(--v-theme-primary));
   text-decoration: none;
-}
 
-.v-app-bar a {
-  color: #fff !important;
-}
-
-.v-application a:hover,
-a:hover {
-  color: #ffb400;
-  text-decoration: underline;
-}
-
-.v-application a:active,
-a:active {
-  text-decoration: none;
-}
-
-.v-card-title {
-  background-color: #444;
-}
-
-.v-card {
-  background-color: #303030;
-}
-/*--------------------------------------------------------------
-## Notebook
---------------------------------------------------------------*/
-@media only screen and (max-width: 1280px) {
-  html {
-    font-size: 95%;
+  &:hover {
+    text-decoration: underline;
   }
 }
 
-/*--------------------------------------------------------------
-## Netbook
---------------------------------------------------------------*/
-@media only screen and (max-width: 1024px) {
-  html {
-    font-size: 90%;
+@media print {
+  body {
+    color: #000;
+    background: none;
   }
-}
-/*--------------------------------------------------------------
-## iPad
---------------------------------------------------------------*/
-@media only screen and (max-width: 960px) {
-  html {
-    font-size: 85%;
-  }
-}
-/*--------------------------------------------------------------
-## iPad
---------------------------------------------------------------*/
-@media only screen and (max-width: 768px) {
-  html {
-    font-size: 80%;
-  }
-}
-/*--------------------------------------------------------------
-## iPad
---------------------------------------------------------------*/
-@media only screen and (max-width: 480px) {
-  html {
-    font-size: 75%;
+
+  .noprint {
+    display: none;
   }
 }

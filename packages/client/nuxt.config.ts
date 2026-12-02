@@ -28,11 +28,13 @@ const config = defineNuxtConfig({
       ],
       link: [
         { rel: "icon", type: "image/x-icon", href: process.env.APP_FAVICON || "/favicon.ico" },
+        // lettertype voor alle sites; een site kan in haar thema een eigen
+        // lettertype meegeven (fonts, zie plugins/vuetify.ts)
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
         {
-          // TODO: uit .env ofzo halen
           rel: "stylesheet",
-          type: "text/css",
-          href: "//fonts.googleapis.com/css?family=Open+Sans%3A400italic%2C400%2C600italic%2C600%2C700italic%2C700&ver=1.0.0",
+          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
         },
       ],
     },
@@ -74,6 +76,14 @@ const config = defineNuxtConfig({
       locale: { locale: "nl", fallback: "en" },
       localeMessages: ["nl", "en"],
       icons: { defaultSet: "mdi" },
+      // gedeelde vormgeving voor alle sites; kleuren komen uit het thema per site
+      defaults: {
+        VBtn: { class: "text-none" },
+        VTextField: { variant: "outlined", density: "comfortable" },
+        VTextarea: { variant: "outlined", density: "comfortable" },
+        VSelect: { variant: "outlined", density: "comfortable" },
+        VAlert: { variant: "tonal", rounded: "lg" },
+      },
     },
   },
 

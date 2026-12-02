@@ -1,17 +1,9 @@
 <template>
-  <v-row v-if="shouldBeDisplayed">
-    <v-col cols="8" md="5">
-      <Prijs :prijs="ticket.prijs" />
-    </v-col>
-
-    <v-col cols="4" md="3">
-      <ticket-amount v-model="aantal" :max="max" />
-    </v-col>
-
-    <v-col cold="12" md="4">
-      <ticket-saldo :ticket="ticket" />
-    </v-col>
-  </v-row>
+  <div v-if="shouldBeDisplayed" class="ticket-row">
+    <Prijs :prijs="ticket.prijs" class="ticket-row__prijs" />
+    <ticket-amount v-model="aantal" :max="max" class="ticket-row__amount" />
+    <ticket-saldo :ticket="ticket" class="ticket-row__saldo" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -68,3 +60,47 @@ const aantal = computed({
   },
 });
 </script>
+
+<style lang="scss">
+/*
+ * soort kaart en prijs | aantal | bedrag, met eronder (over de volle breedte)
+ * wat al betaald is. Vaste kolommen, zodat de knoppen op hun plek blijven als
+ * die regel verschijnt.
+ */
+.ticket-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 84px;
+  grid-template-areas:
+    "prijs amount total"
+    "payment payment payment";
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 0;
+
+  & + & {
+    border-top: 1px solid var(--tt-border);
+  }
+
+  .ticket-row__prijs {
+    grid-area: prijs;
+  }
+
+  .ticket-row__amount {
+    grid-area: amount;
+  }
+
+  // de onderdelen van het saldo direct in het raster
+  .ticket-summary {
+    display: contents;
+  }
+
+  .ticket-summary__total {
+    grid-area: total;
+  }
+
+  .ticket-summary__payment {
+    grid-area: payment;
+    margin-top: 4px;
+  }
+}
+</style>

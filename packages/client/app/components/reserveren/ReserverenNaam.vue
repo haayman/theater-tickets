@@ -1,28 +1,24 @@
 <template>
-  <v-card>
-    <v-card-text>
-      <v-alert v-if="displayErrors['general']" dense type="error">{{
-        displayErrors.general
-      }}</v-alert>
+  <div class="reserveren-naam">
+    <v-text-field
+      v-model="reservering.naam"
+      label="Naam"
+      autocomplete="name"
+      :rules="rules.naam"
+      validate-on-blur
+      required
+    />
 
-      <v-text-field
-        v-model="reservering.naam"
-        label="Naam"
-        :rules="rules.naam"
-        validate-on-blur
-        required
-      />
-
-      <v-text-field
-        v-model="reservering.email"
-        label="E-mail"
-        type="email"
-        :rules="rules.email"
-        validate-on-blur
-        required
-      />
-    </v-card-text>
-  </v-card>
+    <v-text-field
+      v-model="reservering.email"
+      label="E-mail"
+      type="email"
+      autocomplete="email"
+      :rules="rules.email"
+      validate-on-blur
+      required
+    />
+  </div>
 </template>
 <script setup lang="ts">
 import { useVModel } from "@vueuse/core";

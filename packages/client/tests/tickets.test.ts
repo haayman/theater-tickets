@@ -66,7 +66,13 @@ describe("TicketSaldo", () => {
     const regels = mount(TicketSaldo, { props: { ticket }, global })
       .findAll(".ticket-summary > div")
       .map((r) => tekst(r).trim());
-    expect(regels).toEqual(["€ 30,00", "betaald € -10,00", "€ 20,00"]);
+    expect(regels).toEqual(["€ 30,00", "betaald € 10,00 · te betalen € 20,00"]);
+  });
+
+  it("noemt bij een volledig betaalde regel geen restant", () => {
+    const ticket = new Ticket({ prijs: volwassene, aantal: 2, aantalBetaald: 2 });
+    const payment = mount(TicketSaldo, { props: { ticket }, global }).find(".ticket-summary__payment");
+    expect(tekst(payment).trim()).toBe("betaald € 20,00"); // 2 × €10
   });
 
   it("noemt een negatief restant 'te ontvangen'", () => {

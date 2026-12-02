@@ -1,5 +1,6 @@
 /** hulpfuncties in app/utils: weergave van bedragen en datums, en formulierregels */
 import { formatBytes, formatDate, formatMoney } from "~/utils/filters";
+import { formatDateList } from "~/utils/formatDateList";
 import { email, match, required } from "~/utils/validation";
 import { parseError } from "~/utils/parseError";
 
@@ -78,5 +79,38 @@ describe("parseError", () => {
 
   it("valt terug op de foutmelding zelf als de API niets meegeeft", () => {
     expect(parseError(new Error("Failed to fetch"))).toBe("Failed to fetch");
+  });
+});
+
+describe("formatDateList", () => {
+  /** een voorstelling om 20:00 op die dag (maand als getal, 1 = januari) */
+  const day = (year: number, month: number, date: number) => new Date(year, month - 1, date, 20, 0);
+
+  it("geeft niets zonder speeldagen", () => {
+    expect(formatDateList([])).toBe("");
+  });
+
+  it("toont één speeldag voluit, met weekdag", () => {
+    expect(formatDateList([day(2026, 12, 21)])).toBe("maandag 21 december 2026");
+  });
+
+  it("noemt twee voorstellingen op dezelfde dag als één dag", () => {
+    const middag = new Date(2026, 11, 21, 14, 30);
+    expect(formatDateList([middag, day(2026, 12, 21)])).toBe("maandag 21 december 2026");
+  });
+
+  it("somt dagen in dezelfde maand op, ook als ze niet aaneensluiten", () => {
+    expect(formatDateList([day(2026, 12, 30), day(2026, 12, 21), day(2026, 12, 22)])).toBe(
+      "21, 22 en 30 december 2026",
+    );
+  });
+
+  it("groepeert per maand en noemt het jaar alleen achter de laatste maand van dat jaar", () => {
+    expect(formatDateList([day(2026, 11, 28), day(2026, 12, 5), day(2026, 12, 6)])).toBe(
+      "28 november, 5 en 6 december 2026",
+    );
+    expect(formatDateList([day(2026, 12, 30), day(2027, 1, 2), day(2027, 1, 3)])).toBe(
+      "30 december 2026, 2 en 3 januari 2027",
+    );
   });
 });

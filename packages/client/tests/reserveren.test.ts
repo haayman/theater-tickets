@@ -49,12 +49,13 @@ function mountReserveren(r = new Reservering(), v = voorstelling()) {
 }
 
 /** naam en e-mail invullen en `aantal` kaarten van de eerste prijs kiezen */
-async function invullen(w: VueWrapper, aantal = 2) {
-  const [naam, email] = w.findAll(".v-text-field input");
+async function invullen(wrapper: VueWrapper, aantal = 2) {
+  // het verborgen veld is de controle op het aantal kaarten
+  const [naam, email] = wrapper.findAll(".v-text-field input:not([type=hidden])");
   await naam!.setValue("Anna");
   await email!.setValue("anna@mail.example");
-  for (let i = 0; i < aantal; i++) {
-    await w.find(".increment").trigger("click");
+  for (let klik = 0; klik < aantal; klik++) {
+    await wrapper.find(".increment").trigger("click");
   }
 }
 

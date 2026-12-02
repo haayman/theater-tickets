@@ -1,4 +1,10 @@
-/* semprecrescendo.css */
+/*
+ * Sempre Crescendo, naar semprecrescendo-diepenveen.nl: diepblauw met koper,
+ * vette schreefloze koppen, kalenderblaadjes in blauw, knoppen in koper.
+ */
+$koper: #b0862f;
+$diep-koper: #8c6626;
+$diep-blauw: #2c4069;
 
 :root {
   --loglist-even: white;
@@ -8,56 +14,45 @@
 
 h1,
 h2,
-h3,
-h4,
-h5,
-h6,
-#reply-title,
-#reply-title a {
-  font-family: "Playfair Display";
-  font-weight: 400;
-}
-
-/* Body Text */
-body,
-.page-404 h2,
-.comment-author {
-  font-family: "Open Sans";
-  font-size: 15px;
-  letter-spacing: 0px;
-}
-
-h1,
-h2,
 h3 {
-  color: black;
+  color: $diep-blauw;
+  font-weight: 800;
+}
+
+// kleine kopjes in koper, zoals "VOLGENDE CONCERT" op de website
+.tt-section-title {
+  color: $diep-koper;
+  opacity: 1;
+}
+
+// de bestelkaart met een koperen rand bovenaan
+.booking-card {
+  border-top: 3px solid $koper !important;
+}
+
+// kalenderblaadje zoals in de agenda van de website
+.uitvoering-tile__date {
+  background: $diep-blauw !important;
+  color: #fff !important;
+}
+
+// hoofdknop in koper, met de hoeken van de website
+.booking-card__footer .v-btn.bg-primary {
+  background-color: $diep-koper !important;
+  border-radius: 4px;
 }
 
 a,
 .v-application a {
-  // color: #ffffff;
+  color: rgb(var(--v-theme-primary));
   text-decoration: none;
-}
 
-.v-app-bar a {
-  color: black !important;
-
-  &.v-btn--active {
-    color: #4169e3 !important;
+  &:hover {
+    text-decoration: underline;
   }
 }
 
-a:hover,
-.v-application a:hover {
-  color: #4169e3;
-  text-decoration: underline;
-}
-
-.v-application a:active,
-a:active {
-  text-decoration: none;
-}
-
+/* ingebed in de website (iframe): geen eigen rondingen of achtergrond */
 .iframe .rounded-lg,
 .iframe .v-card {
   border-radius: 0px !important;

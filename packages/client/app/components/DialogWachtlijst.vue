@@ -1,38 +1,47 @@
 <template>
-  <v-dialog v-model="dialog" max-width="600px">
+  <v-dialog v-model="dialog" max-width="560px" scrollable>
     <template #activator>
-      <v-icon small @click.stop="dialog = !dialog"> mdi-help-circle-outline</v-icon>
+      <v-btn
+        variant="text"
+        size="small"
+        prepend-icon="mdi-help-circle-outline"
+        class="help-link"
+        @click.stop="dialog = true"
+      >
+        Hoe werkt de wachtlijst?
+      </v-btn>
     </template>
-    <v-card>
+    <v-card class="tt-dialog">
       <v-card-title>Hoe werkt de wachtlijst?</v-card-title>
 
       <v-card-text>
         <p>
-          Je komt op de wachtlijst als er voor de voorstelling die je wilt zien onvoldoende plaatsen
-          beschikbaar zijn.
+          Je komt op de wachtlijst als er voor de voorstelling die je wilt zien niet genoeg plaatsen
+          meer zijn.
         </p>
 
         <p>
-          Mocht het voorkomen dat iemand zijn/haar reservering nog wijzigt, waardoor er alsnog
-          voldoende plaatsen vrijkomen, dan krijg je daarvan automatisch bericht en wordt je
-          reservering definitief. Pas dan hoef je te betalen.
+          Wijzigt iemand anders de reservering, waardoor er alsnog genoeg plaatsen vrijkomen? Dan
+          krijg je daarvan automatisch bericht en wordt je reservering definitief. Pas dan hoef je te
+          betalen.
         </p>
 
         <p>
-          Let wel: je komt pas aan de beurt als het gewenste aantal kaarten vrijkomt. Als je
-          bijvoorbeeld 8 kaarten besteld hebt, maar er komen er 2 vrij, dan gaan mensen die 2 of
-          minder besteld hebben voor.
+          Je bent pas aan de beurt als het aantal kaarten dat je wilt vrijkomt. Heb je bijvoorbeeld 8
+          kaarten besteld en komen er 2 vrij, dan gaan mensen die 2 of minder kaarten besteld hebben
+          voor.
         </p>
 
         <p>
-          Als onvoldoende mensen annuleren, kun je naar de voorstelling komen en hopen dat er iemand
-          niet op komt dagen. De overgebleven plaatsen worden dan vergeven aan de mensen in de
-          wachtlijst, in de volgorde waarin ze in de lijst staan. 
+          Annuleren er niet genoeg mensen, dan kun je naar de voorstelling komen en hopen dat er
+          iemand niet komt opdagen. De plaatsen die over zijn gaan dan naar de mensen op de
+          wachtlijst, in de volgorde van de lijst.
         </p>
       </v-card-text>
 
       <v-card-actions>
-        <v-btn color="primary" @click="dialog = false">OK</v-btn>
+        <v-spacer />
+        <v-btn color="primary" variant="flat" @click="dialog = false">Begrepen</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

@@ -1,20 +1,32 @@
 <template>
   <nav>
-    <v-app-bar app>
-      <v-app-bar-nav-icon v-if="user && $vuetify.display.mobile" @click="drawer = !drawer" />
-      <nuxt-link :to="{ name: 'index' }" style="height: 100%">
-        <img :src="config.public.logo" style="height: 100%" >
-      </nuxt-link>
+    <v-app-bar app flat class="tt-navbar" height="72">
+      <div class="tt-navbar__inner">
+        <v-app-bar-nav-icon v-if="user && $vuetify.display.mobile" @click="drawer = !drawer" />
+        <nuxt-link :to="{ name: 'index' }" class="tt-navbar__logo">
+          <img v-if="config.public.logo" :src="config.public.logo" alt="logo" >
+        </nuxt-link>
 
-      <v-btn v-for="link in links" :key="link.title" :to="{ path: link.link }">
-        {{ link.title }}
-      </v-btn>
+        <template v-if="!(user && $vuetify.display.mobile)">
+          <v-btn
+            v-for="link in links"
+            :key="link.title"
+            :to="{ path: link.link }"
+            variant="text"
+            class="tt-navbar__link"
+          >
+            {{ link.title }}
+          </v-btn>
+        </template>
 
-      <v-spacer />
+        <v-spacer />
 
-      <v-btn v-if="user" @click="logout">log uit {{ userName }}</v-btn>
+        <v-btn v-if="user" variant="text" class="tt-navbar__link" @click="logout">
+          log uit {{ userName }}
+        </v-btn>
 
-      <v-btn v-else :to="{ name: 'login' }">leden login</v-btn>
+        <v-btn v-else :to="{ name: 'login' }" variant="outlined" class="tt-navbar__login">leden login</v-btn>
+      </div>
     </v-app-bar>
 
     <v-navigation-drawer v-if="user && $vuetify.display.mobile" v-model="drawer" app>
@@ -42,14 +54,15 @@ const userName = computed(() => {
 const drawer = ref(false);
 
 const links = computed(() => {
-  const links = [
-    {
+  const links: { title: string; link: string }[] = [];
+
+  // bezoekers komen via de website op de juiste voorstelling; alleen leden
+  // (bv. aan de kassa) hebben een link naar het overzicht nodig
+  if (user.value) {
+    links.push({
       title: "bestellen",
       link: "/voorstelling",
-    },
-  ];
-
-  if (user.value) {
+    });
     links.push({
       title: "reserveringen",
       link: "/beheer/reserveringen",
@@ -84,17 +97,53 @@ const links = computed(() => {
 </script>
 
 <style lang="scss">
-.v-app-bar {
-  .v-btn--round::before,
-  .v-btn--active {
-    background-color: transparent;
+.tt-navbar.v-app-bar {
+  background: rgb(var(--v-theme-surface));
+  border-bottom: 1px solid var(--tt-border);
+
+  .v-toolbar__content {
+    justify-content: center;
   }
 }
-.v-tool-bar {
-  &__brand {
-    font-size: 1.5rem;
-    font-weight: bold;
-    text-decoration: none;
+
+.tt-navbar__inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: var(--tt-page-width);
+  padding: 0 12px;
+}
+
+.tt-navbar__logo {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  margin-right: 16px;
+
+  img {
+    height: 100%;
+    width: auto;
   }
+}
+
+.tt-navbar__link.v-btn {
+  font-weight: 500;
+  opacity: 0.85;
+
+  // actieve pagina: een zachte tint van de huisstijlkleur
+  &.v-btn--active {
+    opacity: 1;
+    color: rgb(var(--v-theme-primary)) !important;
+
+    .v-btn__overlay {
+      background: rgb(var(--v-theme-primary));
+      opacity: 0.1;
+    }
+  }
+}
+
+.tt-navbar__login.v-btn {
+  border-color: var(--tt-border);
 }
 </style>

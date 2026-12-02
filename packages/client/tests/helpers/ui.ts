@@ -122,11 +122,18 @@ export const Slot = defineComponent({
     '<div><slot /><slot name="prepend" /><slot name="title" /><slot name="text" /><slot name="actions" /><slot name="append" /></div>',
 });
 
+/** <v-alert>: titel (prop) en inhoud */
+export const Alert = defineComponent({
+  name: "VAlert",
+  props: ["title", "type"],
+  template: '<div class="v-alert"><strong v-if="title">{{ title }}</strong><slot /></div>',
+});
+
 export const uiStubs = {
   VTextField: Field,
   VTextarea: Field,
   VBtn: Button,
-  VAlert: Slot,
+  VAlert: Alert,
   VCard: Slot,
   VCardActions: Slot,
   VCardTitle: Slot,
