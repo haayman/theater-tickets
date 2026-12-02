@@ -67,6 +67,7 @@
                 <td>
                   <span>{{ formatMoney(Math.abs(reservering.saldo)) }}</span>
 
+                  <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
                   <span v-if="reservering.saldo > 0" v-html="bijbetalingStatus" />
                   <v-btn
                     v-else-if="reservering.saldo < 0"
@@ -126,6 +127,7 @@
 <script setup lang="ts">
 import { Reservering } from "../models/Reservering";
 import type { IReservering } from "../models/Reservering";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 
 withDefaults(
   defineProps<{
@@ -145,7 +147,9 @@ const { isKassa, user } = useAuth();
 const showLogs = computed(() => user.value);
 const showPayments = computed(() => user.value);
 
-const bijbetalingStatus = computed(() => {
+const bijbetalingStatus = computed(() => SanitizedHTML.from(bijbetalingTekst()));
+
+function bijbetalingTekst() {
   if (!reservering.value) return "";
   const saldo = reservering.value?.saldo;
   if (saldo > 0) {
@@ -158,7 +162,7 @@ const bijbetalingStatus = computed(() => {
     return ` <a href="/reserveren/${reservering.value.id}/betalen">Graag nog overmaken</a>`;
   }
   return "";
-});
+}
 
 const wordtIngenomen = computed(
   () => reservering.value?.id && !reservering.value?.ingenomen && isKassa.value,

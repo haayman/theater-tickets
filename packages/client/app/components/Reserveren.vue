@@ -103,12 +103,14 @@
           </transition>
 
           <transition name="fade">
+            <!-- eslint-disable vue/no-v-html -- SanitizedHTML -->
             <v-alert
               v-if="bijbetalingStatus && !loading"
               class="mt-3"
               type="warning"
               v-html="bijbetalingStatus"
             />
+            <!-- eslint-enable vue/no-v-html -->
           </transition>
 
           <v-alert v-if="displayErrors['general']" type="error">{{
@@ -149,6 +151,7 @@ import type { Uitvoering } from "~/models";
 import { Ticket } from "~/models";
 import type { Reservering } from "~/models/Reservering";
 import type { Voorstelling } from "~/models/Voorstelling";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 
 const props = defineProps<{
   voorstelling: Voorstelling;
@@ -240,7 +243,9 @@ const submitText = computed(() => {
   }
 });
 
-const bijbetalingStatus = computed(() => {
+const bijbetalingStatus = computed(() => SanitizedHTML.from(bijbetalingTekst()));
+
+function bijbetalingTekst() {
   if (reservering.value?.id && !wachtlijst?.value) {
     const bedrag = totaalBedrag.value;
     if (bedrag < 0 && !reservering.value.teruggeefbaar) {
@@ -248,7 +253,7 @@ const bijbetalingStatus = computed(() => {
     }
   }
   return "";
-});
+}
 
 watch(
   uitvoering_id,

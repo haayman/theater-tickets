@@ -12,11 +12,13 @@
         @click="goto(log)"
       >
         <v-col md="2">{{ formatDate(log.created_at, "dd-MM-yyyy H:mm") }}</v-col>
+        <!-- eslint-disable vue/no-v-html -- SanitizedHTML -->
         <v-col
           v-if="log.reservering"
           md="4"
           v-html="emphasizeFilter(`${log.reservering.naam} ${log.reservering.email}`)"
         />
+        <!-- eslint-enable vue/no-v-html -->
         <v-col v-else md="4">(geannuleerd)</v-col>
         <v-col md="4">{{ log.message }}</v-col>
         <v-col md="1">
@@ -41,6 +43,7 @@
 <script setup lang="ts">
 import InfiniteLoading from "v3-infinite-loading";
 import { type ILog, Log } from "~/models";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 import "v3-infinite-loading/lib/style.css";
 
 const filter = ref("");
@@ -75,12 +78,14 @@ function decodeHtml(html: string) {
 }
 
 /** naam + e-mail als veilige html, met de zoektreffer vet */
-function emphasizeFilter(string: string) {
+function emphasizeFilter(string: string): SanitizedHTML {
   // eerst decoderen: oudere data kan html-entiteiten bevatten
   const veilig = escapeHtml(decodeHtml(string));
-  if (!filter.value) return veilig;
-  const regex = new RegExp(escapeRegExp(escapeHtml(filter.value)), "ig");
-  return veilig.replace(regex, "<b>$&</b>");
+  const html = filter.value
+    ? veilig.replace(new RegExp(escapeRegExp(escapeHtml(filter.value)), "ig"), "<b>$&</b>")
+    : veilig;
+  // al ge-escaped; SanitizedHTML laat daarbovenop alleen <b> toe
+  return SanitizedHTML.from(html, { allowedTags: ["b"], allowedAttributes: {} });
 }
 
 const load = async ($state: any) => {

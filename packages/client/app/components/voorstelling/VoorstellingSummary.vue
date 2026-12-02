@@ -12,17 +12,21 @@
       <div>
         <h3>{{ voorstelling.title }}</h3>
       </div>
+      <!-- eslint-disable vue/no-v-html -- SanitizedHTML -->
       <div
         v-if="voorstelling.description"
         class="description text-medium-emphasis mb-3"
         style="white-space: pre-wrap"
-        v-html="voorstelling.description"
+        v-html="voorstelling.descriptionHtml"
       />
+      <!-- eslint-enable vue/no-v-html -->
+      <!-- eslint-disable vue/no-v-html -- SanitizedHTML -->
       <div
         v-if="voorstelling.locatie"
         class="locatie text-medium-emphasis"
-        v-html="voorstelling.locatie"
+        v-html="voorstelling.locatieHtml"
       />
+      <!-- eslint-enable vue/no-v-html -->
 
       <div v-if="voorstelling.url">
         <a :href="voorstelling.url" target="_blank">Meer informatie</a>

@@ -6,21 +6,25 @@
           <v-col>
             <h1>{{ voorstelling.title }}</h1>
 
+            <!-- eslint-disable vue/no-v-html -- SanitizedHTML -->
             <p
               v-if="voorstelling.description"
               class="mt-3"
               style="white-space: pre-wrap"
-              v-html="voorstelling.description"
+              v-html="voorstelling.descriptionHtml"
             />
+            <!-- eslint-enable vue/no-v-html -->
 
             <template v-if="voorstelling.locatie">
               <h3 class="mt-3">Locatie</h3>
-              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.locatie" />
+              <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.locatieHtml" />
             </template>
 
             <template v-if="voorstelling.opmerkingen">
               <h3 class="mt-3">Opmerkingen</h3>
-              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.opmerkingen" />
+              <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.opmerkingenHtml" />
             </template>
 
             <p v-if="voorstelling.url" class="mt-3">

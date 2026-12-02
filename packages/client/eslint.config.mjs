@@ -21,7 +21,9 @@ export default createConfigForNuxt({
       "vue/multi-word-component-names": "off",
       "vue/no-unused-components": "warn",
       "vue/no-unused-vars": "warn",
-      "vue/no-v-html": "off",
+      // v-html alleen met SanitizedHTML (app/types/SanitizedHTML.ts), per plek
+      // toegestaan met: <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+      "vue/no-v-html": "error",
       "vue/no-v-text-v-html-on-component": "off",
 
       // Allow unused vars if they get followed by a var that is used

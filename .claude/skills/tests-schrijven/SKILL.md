@@ -110,6 +110,10 @@ Vitest met `@vitejs/plugin-vue`, standaard in Node. Componenttests beginnen met
   Gebruik echte Vuetify alleen als de test over Vuetify-gedrag gaat.
 - Modellen (`app/models`) en utils (`app/utils`) test je direct, zonder DOM.
 - Netwerk: nooit echte API-aanroepen; vervang `useAPI()`/`$fetch` aan de rand.
+- `v-html` alleen met `SanitizedHTML` (`app/types/SanitizedHTML.ts`, via
+  `SanitizedHTML.from()`); `vue/no-v-html` staat op error en wordt per plek
+  uitgezet met `-- SanitizedHTML`. Test bij een nieuwe plek in `tests/html.test.ts`
+  dat schadelijke HTML wordt opgeschoond.
 - Ruim op: `wrapper.unmount()`, `vi.unstubAllGlobals()`, `vi.useRealTimers()`,
   `localStorage.clear()`.
 - `tests/tsconfig.json` geeft de tests de Vitest-globals (`describe`, `it`, `expect`,

@@ -13,7 +13,8 @@
         disable-pagination
       >
         <template #item.description="{ item }">
-          <div v-html="item.description" />
+          <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+          <div v-html="item.descriptionHtml" />
         </template>
         <template #item.actions="{ item }">
           <nuxt-link :to="{ name: 'beheer-voorstelling-id', params: { id: item.id } }">
@@ -41,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Voorstelling } from "~/models";
+import { type IVoorstelling, Voorstelling } from "~/models";
 
 const { get, del } = useAPI();
 
@@ -58,13 +59,13 @@ const all = ref(false);
 const voorstellingen = ref<Voorstelling[]>([]);
 
 async function fetch() {
-  const data = await get<Voorstelling[]>("/voorstelling", {
+  const data = await get<IVoorstelling[]>("/voorstelling", {
     params: {
       include: ["prijzen", "uitvoeringen"],
       ...(all.value ? { all: true } : {}),
     },
   });
-  voorstellingen.value = data || [];
+  voorstellingen.value = (data || []).map((v) => new Voorstelling(v));
 }
 
 onMounted(async () => {

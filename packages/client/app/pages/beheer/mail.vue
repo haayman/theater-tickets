@@ -27,6 +27,7 @@
     <v-card v-if="result" class="mt-3">
       <v-card-title>Resultaat</v-card-title>
 
+      <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
       <v-card-text v-html="result" />
     </v-card>
 
@@ -37,6 +38,7 @@
 <script setup lang="ts">
 import { useStorage } from "@vueuse/core";
 import { type IUitvoering, Uitvoering } from "~/models/Uitvoering";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 
 definePageMeta({
   middleware: "admin",
@@ -55,7 +57,7 @@ const subject = useStorage("customMailSubject", "");
 const content = useStorage("customMailContent", defaultMessage);
 const test = ref(true);
 const error = ref("");
-const result = ref("");
+const result = ref<SanitizedHTML>();
 
 const valid = computed(() => subject.value && content.value && uitvoeringIds.value.length);
 
@@ -72,7 +74,8 @@ async function submit() {
       content: content.value,
       test: test.value,
     });
-    result.value = data;
+    // het voorbeeld bevat gegevens die bezoekers zelf invullen
+    result.value = SanitizedHTML.from(data);
     // this.$notify("mail verstuurd");
   } catch (e) {
     error.value = parseError(e);

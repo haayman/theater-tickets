@@ -1,5 +1,6 @@
 import { type IUitvoering, Uitvoering } from "./Uitvoering";
 import { type IPrijs, Prijs } from "./Prijs";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 
 export interface IVoorstelling {
   id?: number;
@@ -52,6 +53,19 @@ export class Voorstelling {
     this.thumbnail = thumbnail;
     this.uitvoeringen = uitvoeringen?.map((u) => new Uitvoering(u) as Uitvoering) || [];
     this.prijzen = prijzen?.map((p) => new Prijs(p)) || [];
+  }
+
+  /** omschrijving, locatie en opmerkingen bevatten HTML van de beheerder: alleen opgeschoond tonen */
+  get descriptionHtml(): SanitizedHTML {
+    return SanitizedHTML.from(this.description);
+  }
+
+  get locatieHtml(): SanitizedHTML {
+    return SanitizedHTML.from(this.locatie);
+  }
+
+  get opmerkingenHtml(): SanitizedHTML {
+    return SanitizedHTML.from(this.opmerkingen);
   }
 
   serialize() {
