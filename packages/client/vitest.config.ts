@@ -31,6 +31,8 @@ export default defineConfig({
       // alleen declaraties, statische bestanden en thema's (kleuren)
       exclude: ["**/*.d.ts", "app/types/**", "app/public/**", "app/models/index.ts", "app/assets/**"],
       reporter: ["text", "html", "json-summary"],
+      // ondergrens; verhoog hem als de dekking stijgt
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
     server: { deps: { inline: ["vuetify"] } },
   },

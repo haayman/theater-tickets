@@ -1,0 +1,343 @@
+// @vitest-environment jsdom
+/**
+ * Overige weergaven: navigatie, voorstellingen en uitvoeringen, meldingen,
+ * de doorstuurpagina's en de Vuetify-plugin.
+ *
+ * Echt: de componenten, pagina's, modellen, useAuth en de meldingenbus.
+ * Nep: Vuetify (stubs), useAPI (vaste antwoorden) en de router.
+ */
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { addDays, subDays } from "date-fns";
+import { nuxtGlobals } from "./helpers/vue";
+import { mountOptions } from "./helpers/mount";
+import NavBar from "~/components/NavBar.vue";
+import VoorstellingList from "~/components/voorstelling/VoorstellingList.vue";
+import VoorstellingSummary from "~/components/voorstelling/VoorstellingSummary.vue";
+import UitvoeringStatus from "~/components/UitvoeringStatus.vue";
+import UitvoeringenList from "~/components/beheer/UitvoeringenList.vue";
+import NotifcationRenderer from "~/components/NotifcationRenderer.vue";
+import DefaultLayout from "~/layouts/default.vue";
+import Start from "~/pages/index.vue";
+import VoorstellingPagina from "~/pages/voorstelling/[id].vue";
+import ReserveringWijzigen from "~/pages/reserveren/[id]/index.vue";
+import ReserverenStart from "~/pages/reserveren/index.vue";
+import Geslaagd from "~/pages/reserveren/[id]/geslaagd.vue";
+import Mislukt from "~/pages/reserveren/[id]/mislukt.vue";
+import NietGevonden from "~/pages/not-found.vue";
+import BeheerReserveringen from "~/pages/beheer/reserveringen.vue";
+import BeheerVoorstellingen from "~/pages/beheer/voorstelling/index.vue";
+import BeheerVoorstellingNieuw from "~/pages/beheer/voorstelling/create.vue";
+import BeheerVoorstellingWijzigen from "~/pages/beheer/voorstelling/[id].vue";
+import Queues from "~/pages/beheer/queues.vue";
+import { Uitvoering, Voorstelling } from "~/models";
+import { useNotifyBus } from "~/composables/useNotifyBus";
+
+let nuxt: ReturnType<typeof nuxtGlobals>;
+let wrapper: VueWrapper | undefined;
+
+beforeEach(() => {
+  localStorage.clear();
+  nuxt = nuxtGlobals({ route: { params: { id: "r1" }, query: {} } });
+});
+
+afterEach(() => {
+  wrapper?.unmount();
+  vi.useRealTimers();
+});
+
+const inloggen = (role: string, name = "Beheerder") =>
+  localStorage.setItem("user", JSON.stringify({ id: "u1", role, name }));
+
+async function mountPagina(pagina: unknown, props: Record<string, unknown> = {}, options = mountOptions()) {
+  wrapper = mount(pagina as never, { props: props as never, global: options });
+  await flushPromises();
+  return wrapper;
+}
+
+const binnenkort = addDays(new Date(), 30);
+
+/** voorstelling zoals de API hem geeft */
+const voorstellingData = {
+  id: 1,
+  title: "De Notenkraker",
+  description: "Kerstvoorstelling",
+  prijzen: [{ id: "1", description: "volwassenen", prijs: 10 }],
+  uitvoeringen: [{ id: 11, aanvang: binnenkort, aantal_plaatsen: 40, vrije_plaatsen: 10 }],
+};
+
+describe("navigatie", () => {
+  const titels = (w: VueWrapper) => w.findAll("button").map((b) => b.text());
+
+  it("een bezoeker kan bestellen en inloggen", async () => {
+    const w = await mountPagina(NavBar);
+    expect(titels(w)).toEqual(["bestellen", "leden login"]);
+  });
+
+  it("een speler ziet ook reserveringen en logs", async () => {
+    inloggen("speler", "Speler");
+    const w = await mountPagina(NavBar);
+    expect(titels(w)).toEqual(["bestellen", "reserveringen", "logs", "log uit Speler"]);
+  });
+
+  it("een beheerder ziet ook het beheer", async () => {
+    inloggen("admin");
+    const w = await mountPagina(NavBar);
+    expect(titels(w)).toEqual([
+      "bestellen",
+      "reserveringen",
+      "logs",
+      "voorstelling",
+      "gebruikers",
+      "e-mail",
+      "queues",
+      "log uit Beheerder",
+    ]);
+  });
+
+  it("logt uit", async () => {
+    inloggen("speler", "Speler");
+    const w = await mountPagina(NavBar);
+    await w.findAll("button").find((b) => b.text() === "log uit Speler")!.trigger("click");
+    await flushPromises();
+    expect(localStorage.getItem("user")).toBeNull();
+  });
+
+  it("toont op mobiel een menu voor ingelogde gebruikers", async () => {
+    inloggen("speler", "Speler");
+    const w = await mountPagina(NavBar, {}, mountOptions({ groot: false }));
+    expect(w.text()).toContain("log uit Speler");
+    expect(w.findAll("button").length).toBeGreaterThan(4);
+  });
+});
+
+describe("voorstellingen", () => {
+  it("UitvoeringStatus: vrije plaatsen of uitverkocht met wachtlijst", async () => {
+    const status = (uitvoering: InstanceType<typeof UitvoeringStatus>["$props"]["uitvoering"]) =>
+      mount(UitvoeringStatus, { props: { uitvoering }, global: mountOptions() }).text().replace(/\s+/g, " ");
+    expect(status({ vrije_plaatsen: 1, wachtlijst: 0, te_koop: 0, verkoopbaar: true })).toBe("1 vrije plaats");
+    expect(status({ vrije_plaatsen: 0, wachtlijst: 3, te_koop: 2, verkoopbaar: false })).toBe(
+      "Uitverkocht wachtlijst: 3, te koop: 2 (gesloten)",
+    );
+  });
+
+  it("VoorstellingSummary: telt de plaatsen van alle uitvoeringen op", async () => {
+    const voorstelling = new Voorstelling({
+      ...voorstellingData,
+      uitvoeringen: [
+        { id: 11, aanvang: binnenkort, vrije_plaatsen: 10 },
+        { id: 12, aanvang: addDays(binnenkort, 1), vrije_plaatsen: 5 },
+      ],
+    });
+    const w = await mountPagina(VoorstellingSummary, { voorstelling });
+    expect(w.text()).toContain("15 vrije plaatsen"); // 10 + 5
+    expect(w.text()).toContain("De Notenkraker");
+  });
+
+  it("VoorstellingList: opent een voorstelling als je erop klikt", async () => {
+    const w = await mountPagina(VoorstellingList, { voorstellingen: [new Voorstelling(voorstellingData)] });
+    await w.find(".voorstelling").trigger("click");
+    expect(nuxt.router.push).toHaveBeenCalledWith({ name: "voorstelling-id", params: { id: 1 } });
+  });
+
+  it("beheer: UitvoeringenList telt alle uitvoeringen op en navigeert per uitvoering", async () => {
+    const uitvoeringen = [
+      new Uitvoering({ id: 11, aanvang: binnenkort, gereserveerd: 12, vrije_plaatsen: 28 }),
+      new Uitvoering({ id: 12, aanvang: addDays(binnenkort, 1), gereserveerd: 30, vrije_plaatsen: 10 }),
+    ];
+    const w = await mountPagina(UitvoeringenList, { uitvoeringen, uitvoeringId: 12 });
+    expect(w.text()).toContain("42 gereserveerd"); // 12 + 30
+    await w.findAll("tr")[2]!.trigger("click");
+    expect(nuxt.router.push).toHaveBeenCalledWith({ name: "beheer-reserveringen", query: { uitvoering_id: 12 } });
+    expect(w.findAll("tr")[2]!.classes()).toContain("table-active");
+  });
+
+  it("een uitvoering in het verleden is niet meer te koop", () => {
+    expect(new Uitvoering({ aanvang: subDays(new Date(), 1) }).verkoopbaar).toBe(false);
+  });
+});
+
+describe("meldingen", () => {
+  it("toont een melding uit de meldingenbus, in de kleur van het type", async () => {
+    const w = await mountPagina(NotifcationRenderer);
+    useNotifyBus.emit({ message: "Ticket verwijderd", type: "error" });
+    await flushPromises();
+    expect(w.find(".v-snackbar").text()).toBe("Ticket verwijderd");
+    expect(w.find(".v-snackbar").attributes("data-color")).toBe("red-darken-1");
+  });
+
+  it("verdwijnt vanzelf na de wachttijd", async () => {
+    vi.useFakeTimers();
+    const w = await mountPagina(NotifcationRenderer);
+    useNotifyBus.emit({ message: "Opgeslagen", timeout: 1000 });
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1100); // 1000 ms + marge
+    expect(w.find(".v-snackbar").exists()).toBe(false);
+  });
+
+  it("de standaardlayout toont de navigatie, de pagina en de meldingen", async () => {
+    wrapper = mount(DefaultLayout, { slots: { default: "<p>pagina</p>" }, global: mountOptions() });
+    expect(wrapper.text()).toContain("bestellen");
+    expect(wrapper.text()).toContain("pagina");
+  });
+});
+
+describe("doorstuurpagina's", () => {
+  it("de startpagina stuurt een bezoeker naar de voorstellingen", async () => {
+    await mountPagina(Start);
+    expect(nuxt.router.replace).toHaveBeenCalledWith({ name: "voorstelling" });
+  });
+
+  it("de startpagina stuurt een ingelogde gebruiker naar de reserveringen", async () => {
+    inloggen("speler");
+    await mountPagina(Start);
+    expect(nuxt.router.replace).toHaveBeenCalledWith({ name: "beheer-reserveringen" });
+  });
+
+  it("reserveren gaat bij één voorstelling meteen naar die voorstelling", async () => {
+    nuxt.api.get.mockResolvedValue([voorstellingData]);
+    wrapper = mount({ components: { ReserverenStart }, template: "<Suspense><ReserverenStart /></Suspense>" }, { global: mountOptions() });
+    await flushPromises();
+    expect(nuxt.router.replace).toHaveBeenCalledWith({ name: "voorstelling-id", params: { id: 1 } });
+  });
+
+  it("niet gevonden biedt een nieuwe reservering aan", async () => {
+    const w = await mountPagina(NietGevonden);
+    expect(w.text()).toContain("Reservering is niet gevonden");
+  });
+});
+
+describe("pagina's met een reservering", () => {
+  const reservering = {
+    id: "r1",
+    naam: "Anna",
+    email: "anna@mail.example",
+    uitvoering: { id: 11, aanvang: binnenkort, voorstelling: { id: 1, title: "De Notenkraker" } },
+    tickets: [{ id: 1, prijs: { id: "1", description: "volwassenen", prijs: 10 }, aantal: 2 }],
+    payments: [],
+    logs: [],
+  };
+
+  it("een voorstelling openen toont het reserveringsformulier", async () => {
+    nuxt.api.get.mockResolvedValue(voorstellingData);
+    const w = await mountPagina(VoorstellingPagina);
+    expect(nuxt.api.get).toHaveBeenCalledWith("/voorstelling/r1", {
+      params: { include: ["uitvoeringen", "prijzen"] },
+    });
+    expect(w.text()).toContain("volwassenen");
+  });
+
+  it("een reservering wijzigen laadt de reservering en de voorstelling", async () => {
+    nuxt.api.get.mockResolvedValueOnce(reservering).mockResolvedValueOnce(voorstellingData);
+    const w = await mountPagina(ReserveringWijzigen);
+    expect(nuxt.api.get).toHaveBeenLastCalledWith("/voorstelling/1");
+    expect(w.text()).toContain("Alle kaarten annuleren");
+  });
+
+  it("een onbekende reservering gaat naar 'niet gevonden'", async () => {
+    nuxt.api.get.mockRejectedValue(new Error("404"));
+    await mountPagina(ReserveringWijzigen);
+    expect(nuxt.router.replace).toHaveBeenCalledWith({ name: "not-found", params: { id: "r1" } });
+  });
+
+  it("geslaagd bedankt en noemt het e-mailadres", async () => {
+    nuxt.api.get.mockResolvedValue(reservering);
+    const w = await mountPagina(Geslaagd);
+    expect(w.text()).toContain("Je krijgt een mail met de bevestiging naar anna@mail.example");
+  });
+
+  it("mislukt biedt opnieuw betalen aan", async () => {
+    nuxt.api.get.mockResolvedValue(reservering);
+    const w = await mountPagina(Mislukt);
+    expect(w.text()).toContain("De betaling is mislukt");
+  });
+});
+
+describe("beheerpagina's", () => {
+  beforeEach(() => inloggen("admin"));
+
+  it("reserveringen: laadt de reserveringen en scheidt de wachtlijst", async () => {
+    nuxt.api.get.mockImplementation(async (url: string) =>
+      url === "/reservering"
+        ? [
+            { id: "a", naam: "Anna", email: "a@mail.example", wachtlijst: false, tickets: [], aantal: 2 },
+            { id: "b", naam: "Bert", email: "b@mail.example", wachtlijst: true, tickets: [], aantal: 1 },
+          ]
+        : [],
+    );
+    const w = await mountPagina(BeheerReserveringen);
+    expect(nuxt.api.get).toHaveBeenCalledWith("/reservering", {
+      params: { include: ["tickets", "payments"], order: "-created_at" },
+    });
+    expect(w.text()).toContain("Gereserveerd");
+    expect(w.text()).toContain("Wachtlijst");
+  });
+
+  it("reserveringen: haalt de gegevens elke minuut opnieuw op", async () => {
+    vi.useFakeTimers();
+    nuxt.api.get.mockResolvedValue([]);
+    await mountPagina(BeheerReserveringen);
+    const voor = nuxt.api.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(nuxt.api.get.mock.calls.length).toBe(voor + 2); // reserveringen + uitvoeringen
+  });
+
+  it("voorstellingen: verwijdert een voorstelling na bevestiging", async () => {
+    vi.stubGlobal("confirm", () => true);
+    nuxt.api.get.mockResolvedValue([voorstellingData]);
+    nuxt.api.del.mockResolvedValue({});
+    const w = await mountPagina(BeheerVoorstellingen);
+    await w.find("a[href='#delete']").trigger("click");
+    await flushPromises();
+    expect(nuxt.api.del).toHaveBeenCalledWith("/voorstelling/1");
+    expect(w.findAll(".rij")).toHaveLength(0);
+  });
+
+  it("voorstellingen: toont met de schakelaar ook niet-actieve voorstellingen", async () => {
+    nuxt.api.get.mockResolvedValue([]);
+    const w = await mountPagina(BeheerVoorstellingen);
+    await w.find(".v-checkbox input").setValue(true);
+    await flushPromises();
+    expect(nuxt.api.get).toHaveBeenLastCalledWith("/voorstelling", {
+      params: { include: ["prijzen", "uitvoeringen"], all: true },
+    });
+  });
+
+  it("voorstelling wijzigen laadt de voorstelling in het formulier", async () => {
+    nuxt.api.get.mockResolvedValue(voorstellingData);
+    const w = await mountPagina(BeheerVoorstellingWijzigen);
+    expect(w.text()).toContain("Voorstelling");
+    expect(w.findAll("input").map((i) => (i.element as HTMLInputElement).value)).toContain("De Notenkraker");
+  });
+
+  it("voorstelling toevoegen begint met een leeg formulier", async () => {
+    const w = await mountPagina(BeheerVoorstellingNieuw);
+    expect(w.findAll("input").map((i) => (i.element as HTMLInputElement).value)).not.toContain("De Notenkraker");
+  });
+
+  it("queues: haalt een sessie op en toont bull-board in een iframe", async () => {
+    nuxt.api.post.mockResolvedValue({ url: "/api/queues" });
+    const w = await mountPagina(Queues);
+    expect(nuxt.api.post).toHaveBeenCalledWith("/auth/queues", {});
+    expect(w.find("iframe").attributes("src")).toBe("/api/queues");
+  });
+
+  it("queues: toont een melding als de sessie niet lukt", async () => {
+    nuxt.api.post.mockRejectedValue(new Error("Access denied"));
+    const w = await mountPagina(Queues);
+    expect(w.text()).toContain("Access denied");
+  });
+});
+
+describe("Vuetify-plugin", () => {
+  it("zet het md3-blueprint en het thema van de organisatie", async () => {
+    const { default: vuetifyPlugin } = await import("~/plugins/vuetify");
+    let voorAanmaken: ((args: { vuetifyOptions: Record<string, unknown> }) => Promise<void>) | undefined;
+    (vuetifyPlugin as unknown as (app: unknown) => void)({
+      hook: (_naam: string, fn: typeof voorAanmaken) => (voorAanmaken = fn),
+    });
+    const vuetifyOptions: Record<string, unknown> = {};
+    await voorAanmaken!({ vuetifyOptions });
+    expect(vuetifyOptions.blueprint).toBeDefined();
+    expect(vuetifyOptions.theme).toMatchObject({ defaultTheme: "light" });
+  });
+});

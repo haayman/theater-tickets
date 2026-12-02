@@ -110,6 +110,13 @@ export const Icon = defineComponent({
   template: '<i class="v-icon" @click="$emit(\'click\', $event)"><slot /></i>',
 });
 
+/** <v-snackbar>: alleen zichtbaar als v-model waar is; de kleur staat in data-color */
+export const Snackbar = defineComponent({
+  name: "VSnackbar",
+  props: ["modelValue", "color"],
+  template: '<div v-if="modelValue" class="v-snackbar" :data-color="color"><slot /></div>',
+});
+
 export const Slot = defineComponent({
   template:
     '<div><slot /><slot name="prepend" /><slot name="title" /><slot name="text" /><slot name="actions" /><slot name="append" /></div>',
@@ -141,4 +148,13 @@ export const uiStubs = {
   VDataTable: DataTable,
   VProgressLinear: true,
   VTable: Slot,
+  VApp: Slot,
+  VMain: Slot,
+  VAppBar: Slot,
+  VAppBarNavIcon: Button,
+  VNavigationDrawer: Slot,
+  VList: Slot,
+  VListItem: Button,
+  VListItemTitle: Slot,
+  VSnackbar: Snackbar,
 };

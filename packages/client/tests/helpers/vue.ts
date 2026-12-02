@@ -6,7 +6,7 @@
  * - useRuntimeConfig: dezelfde public-config als nuxt.config (api.base "/api")
  * - useRouter/useRoute: een router die alleen bijhoudt waarheen genavigeerd wordt
  * - useCookie: een ref per naam
- * - navigateTo: registreert de bestemming
+ * - navigateTo: registreert de bestemming (navigatedTo) en de opties (navigateOptions)
  * - $fetch: vi.fn(), standaard zonder antwoord
  * - useAPI: get/post/put/del als vi.fn(); geef per test een antwoord met
  *   bv. `api.get.mockResolvedValue(...)`
@@ -78,6 +78,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
     resolve: vi.fn((to: unknown) => ({ href: typeof to === "string" ? to : JSON.stringify(to) })),
   };
   const navigatedTo: unknown[] = [];
+  const navigateOptions: unknown[] = [];
   const cookies = new Map<string, Vue.Ref>();
 
   vi.stubGlobal("useRuntimeConfig", () => runtimeConfig);
@@ -87,11 +88,13 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
     if (!cookies.has(name)) cookies.set(name, Vue.ref(null));
     return cookies.get(name);
   });
-  vi.stubGlobal("navigateTo", (to: unknown) => {
+  vi.stubGlobal("navigateTo", (to: unknown, options?: unknown) => {
     navigatedTo.push(to);
+    navigateOptions.push(options);
     return to;
   });
   vi.stubGlobal("defineNuxtRouteMiddleware", <T>(m: T) => m);
+  vi.stubGlobal("defineNuxtPlugin", <T>(p: T) => p);
   vi.stubGlobal("definePageMeta", () => {});
   vi.stubGlobal("onBeforeRouteLeave", vi.fn());
   vi.stubGlobal("useNotifyBus", useNotifyBus);
@@ -105,7 +108,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
     vi.stubGlobal(name, fn);
   }
 
-  return { router, route, navigatedTo, cookies, api };
+  return { router, route, navigatedTo, navigateOptions, cookies, api };
 }
 
 /** voer een composable uit binnen een component (voor lifecycle/inject) */

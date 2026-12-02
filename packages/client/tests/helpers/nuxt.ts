@@ -13,7 +13,7 @@ export const defineNuxtRouteMiddleware = <T>(middleware: T) => middleware;
  */
 export const NuxtLink = defineComponent({
   name: "NuxtLink",
-  props: ["to", "custom"],
+  props: { to: { type: [String, Object], required: true }, custom: Boolean },
   setup(props, { slots }) {
     const href = typeof props.to === "string" ? props.to : JSON.stringify(props.to);
     const navigate = () => (globalThis as unknown as { useRouter(): { push(to: unknown): void } }).useRouter().push(props.to);
