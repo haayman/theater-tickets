@@ -1,0 +1,20 @@
+# theater-tickets
+
+pnpm-monorepo: `packages/api` (NestJS + MikroORM + BullMQ), `packages/client`
+(Nuxt-layer), en per organisatie een app in `apps/<naam>/{api,client}`.
+
+## Afspraken
+
+- **Namen in het Engels**: functies, methods, klassen, variabelen, types,
+  modules en bestanden. **Nederlands**: commentaar, testbeschrijvingen
+  (`describe`/`it`) en teksten voor gebruikers. Domeinentiteiten
+  (`Reservering`, `Uitvoering`, `Voorstelling`, …) houden hun Nederlandse naam.
+- **Geen variabelenamen van één letter**, ook niet in arrow functions
+  (`(change) => change.type`, niet `(c) => c.type`).
+- **Tests**: zie de skill `.claude/skills/tests-schrijven/SKILL.md` (commando's,
+  werkwijze, regressietest eerst bij een bugfix).
+- **Commits**: geen `Co-Authored-By`-regel of andere AI-attributie in commits of
+  PR-beschrijvingen. Alleen committen of pushen als daarom gevraagd is.
+- **Geheimen** (JWT-sleutel, wachtwoorden, Mollie-sleutels) staan in de
+  `.env` van de app, nooit in git.
+- Node-versie uit `.nvmrc`; Docker soms alleen via `sg docker -c '<commando>'`.
