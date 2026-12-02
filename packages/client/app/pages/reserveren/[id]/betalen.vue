@@ -11,7 +11,9 @@ onMounted(async () => {
   try {
     const { paymentUrl } = await post<{ paymentUrl?: string }>(`/reservering/${id}/newPayment`, {});
     if (paymentUrl) {
-      await navigateTo(paymentUrl, { external: true });
+      // replace: deze doorstuurpagina niet in de geschiedenis, anders stuurt
+      // "terug" vanuit Mollie meteen weer naar Mollie
+      await navigateTo(paymentUrl, { external: true, replace: true });
     } else {
       router.push({ name: "reserveren-id-betaald", params: { id } });
     }

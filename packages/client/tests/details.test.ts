@@ -112,6 +112,13 @@ describe("pagina betalen", () => {
     expect(nuxt.navigatedTo).toEqual(["https://www.mollie.com/checkout/abc"]);
   });
 
+  it("vervangt zichzelf in de geschiedenis: 'terug' vanuit Mollie vraagt niet opnieuw een betaling aan", async () => {
+    nuxt.api.post.mockResolvedValue({ paymentUrl: "https://www.mollie.com/checkout/abc" });
+    wrapper = mount(Betalen, { global: mountOptions() });
+    await flushPromises();
+    expect(nuxt.navigateOptions).toEqual([{ external: true, replace: true }]);
+  });
+
   it("gaat naar 'betaald' als er niets meer te betalen is", async () => {
     nuxt.api.post.mockResolvedValue({});
     wrapper = mount(Betalen, { global: mountOptions() });
