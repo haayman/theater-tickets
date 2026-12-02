@@ -272,6 +272,16 @@ describe("beheerpagina's", () => {
     expect(w.text()).toContain("Wachtlijst");
   });
 
+  it("reserveringen van één uitvoering: vraagt alleen die op, op naam gesorteerd", async () => {
+    nuxt = nuxtGlobals({ route: { params: {}, query: { uitvoering_id: "12" } } });
+    nuxt.api.get.mockResolvedValue([]);
+    await mountPagina(BeheerReserveringen);
+    const reserveringAanvragen = nuxt.api.get.mock.calls.filter(([url]) => url === "/reservering");
+    expect(reserveringAanvragen).toEqual([
+      ["/reservering", { params: { include: ["tickets", "payments"], order: "naam", uitvoering_id: 12 } }],
+    ]);
+  });
+
   it("reserveringen: haalt de gegevens elke minuut opnieuw op", async () => {
     vi.useFakeTimers();
     nuxt.api.get.mockResolvedValue([]);

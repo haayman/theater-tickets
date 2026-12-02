@@ -80,13 +80,11 @@ onBeforeUnmount(() => {
 });
 
 const route = useRoute();
-fetch();
 
+// immediate: haalt ook bij het openen op, meteen met het juiste filter
 watch(
   () => route.query.uitvoering_id,
-   
   (uitvoering_id) => {
-     
     uitvoeringId.value = uitvoering_id ? +uitvoering_id : null;
     fetch();
   },
