@@ -7,12 +7,17 @@ import { defineComponent, h } from "vue";
 export const defineNuxtPlugin = <T>(plugin: T) => plugin;
 export const defineNuxtRouteMiddleware = <T>(middleware: T) => middleware;
 
-/** <NuxtLink to="..."> als gewone link */
+/**
+ * <NuxtLink to="..."> als gewone link. Met `custom` krijgt de slot
+ * `navigate()`, die naar de (nep-)router van nuxtGlobals navigeert.
+ */
 export const NuxtLink = defineComponent({
   name: "NuxtLink",
-  props: ["to"],
+  props: ["to", "custom"],
   setup(props, { slots }) {
-    return () => h("a", { href: typeof props.to === "string" ? props.to : JSON.stringify(props.to) }, slots.default?.());
+    const href = typeof props.to === "string" ? props.to : JSON.stringify(props.to);
+    const navigate = () => (globalThis as unknown as { useRouter(): { push(to: unknown): void } }).useRouter().push(props.to);
+    return () => (props.custom ? slots.default?.({ navigate, href }) : h("a", { href }, slots.default?.()));
   },
 });
 

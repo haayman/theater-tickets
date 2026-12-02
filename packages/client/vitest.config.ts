@@ -28,8 +28,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["app/**/*.{ts,js,vue}"],
-      // alleen declaraties / statische bestanden
-      exclude: ["**/*.d.ts", "app/types/**", "app/public/**", "app/models/index.ts"],
+      // alleen declaraties, statische bestanden en thema's (kleuren)
+      exclude: ["**/*.d.ts", "app/types/**", "app/public/**", "app/models/index.ts", "app/assets/**"],
       reporter: ["text", "html", "json-summary"],
     },
     server: { deps: { inline: ["vuetify"] } },

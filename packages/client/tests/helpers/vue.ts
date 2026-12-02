@@ -15,7 +15,7 @@
 import * as Vue from "vue";
 import { mount } from "@vue/test-utils";
 import { vi, type Mock } from "vitest";
-import { useNotifyBus } from "../../app/composables/useNotifyBus";
+import { NOTIFY_EVENT_BUS_KEY, useNotifyBus } from "../../app/composables/useNotifyBus";
 import { useAuth } from "../../app/composables/useAuth";
 import * as filters from "../../app/utils/filters";
 import * as validation from "../../app/utils/validation";
@@ -44,6 +44,8 @@ export interface FakeRouter {
   push: Mock;
   replace: Mock;
   back: Mock;
+  /** route → { href }; standaard het pad als tekst */
+  resolve: Mock;
 }
 
 export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } as Record<string, unknown> } = {}) {
@@ -69,7 +71,12 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
     vi.stubGlobal(name, Vue[name]);
   }
 
-  const router: FakeRouter = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
+  const router: FakeRouter = {
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    resolve: vi.fn((to: unknown) => ({ href: typeof to === "string" ? to : JSON.stringify(to) })),
+  };
   const navigatedTo: unknown[] = [];
   const cookies = new Map<string, Vue.Ref>();
 
@@ -88,6 +95,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   vi.stubGlobal("definePageMeta", () => {});
   vi.stubGlobal("onBeforeRouteLeave", vi.fn());
   vi.stubGlobal("useNotifyBus", useNotifyBus);
+  vi.stubGlobal("NOTIFY_EVENT_BUS_KEY", NOTIFY_EVENT_BUS_KEY);
   vi.stubGlobal("$fetch", vi.fn());
 
   const api: FakeApi = { get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() };

@@ -50,20 +50,20 @@ const { get } = useAPI();
 
 const page = ref<number>(1);
 
-// watch(page, (value) => {
-//   router.replace({
-//     name: route.name as string,
-//     params: { page: value },
-//   });
-// });
+
+/** zoektekst letterlijk zoeken (tekens als ( en [ hebben geen speciale betekenis) */
+const escapeRegExp = (tekst: string) => tekst.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** tekst veilig in v-html: naam en e-mail vult een bezoeker zelf in */
+const escapeHtml = (tekst: string) =>
+  tekst.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const filtered = computed(() => {
   if (!filter.value) return logs.value;
-  const regex = new RegExp(filter.value, "i");
+  const regex = new RegExp(escapeRegExp(filter.value), "i");
   return logs.value.filter((log) => {
     const emailMatches = log.reservering?.email.match(regex);
     const nameMatches = log.reservering?.naam.match(regex);
-    // console.log(log.reservering, emailMatches, nameMatches);
     return emailMatches || nameMatches;
   });
 });
@@ -74,12 +74,13 @@ function decodeHtml(html: string) {
   return text.value;
 }
 
+/** naam + e-mail als veilige html, met de zoektreffer vet */
 function emphasizeFilter(string: string) {
-  const decoded = decodeHtml(string);
-  if (!filter.value) return decoded;
-  const regex = new RegExp(filter.value, "ig");
-  const emphasized = string.replace(regex, "<b>$&</b>");
-  return emphasized;
+  // eerst decoderen: oudere data kan html-entiteiten bevatten
+  const veilig = escapeHtml(decodeHtml(string));
+  if (!filter.value) return veilig;
+  const regex = new RegExp(escapeRegExp(escapeHtml(filter.value)), "ig");
+  return veilig.replace(regex, "<b>$&</b>");
 }
 
 const load = async ($state: any) => {
