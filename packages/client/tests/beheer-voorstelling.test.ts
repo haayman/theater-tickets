@@ -7,6 +7,7 @@
  * <select>), useAPI (vaste antwoorden), de router en window.confirm.
  */
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import type { Mock } from "vitest";
 import { reactive } from "vue";
 import { format } from "date-fns";
 import { nuxtGlobals } from "./helpers/vue";
@@ -132,6 +133,45 @@ describe("opslaan", () => {
 
     expect(wrapper.text()).toContain("heeft nog 2 reserveringen");
     expect(nuxt.router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("pagina verlaten", () => {
+  /** de route-guard die Edit registreert, aangeroepen zoals vue-router dat doet; geeft door wat next() kreeg */
+  function verlaten() {
+    const guard = (onBeforeRouteLeave as unknown as Mock).mock.calls[0]![0];
+    const next = vi.fn();
+    guard({}, {}, next);
+    return next.mock.calls[0];
+  }
+
+  it("mag zonder wijzigingen zonder vragen", () => {
+    const vraag = vi.fn();
+    vi.stubGlobal("confirm", vraag);
+    mountEdit();
+    expect(verlaten()).toEqual([]);
+    expect(vraag).not.toHaveBeenCalled();
+  });
+
+  it("vraagt na een wijziging om bevestiging en blijft als je annuleert", async () => {
+    vi.stubGlobal("confirm", () => false);
+    const { voorstelling } = mountEdit();
+    voorstelling.title = "De Notenkraker (herzien)";
+    await flushPromises();
+    expect(verlaten()).toEqual([false]);
+  });
+
+  it("mag na opslaan weer zonder vragen", async () => {
+    const vraag = vi.fn();
+    vi.stubGlobal("confirm", vraag);
+    nuxt.api.put.mockResolvedValue({});
+    const { wrapper, voorstelling } = mountEdit();
+    voorstelling.title = "De Notenkraker (herzien)";
+    await flushPromises();
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(verlaten()).toEqual([]);
+    expect(vraag).not.toHaveBeenCalled();
   });
 });
 

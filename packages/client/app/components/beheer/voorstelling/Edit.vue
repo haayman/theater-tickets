@@ -152,6 +152,14 @@ const uitvoering = ref<Uitvoering>(new Uitvoering({ voorstelling: props.voorstel
 const errors = ref<any>({});
 const dirty = ref(false);
 
+// elke wijziging aan dezelfde voorstelling telt als "niet opgeslagen";
+// een andere (nieuw geladen) voorstelling begint schoon
+watch(
+  () => props.voorstelling,
+  (nieuw, oud) => (dirty.value = nieuw === oud),
+  { deep: true },
+);
+
 const router = useRouter();
 const { put, post } = useAPI();
 
@@ -228,10 +236,12 @@ async function save() {
   try {
     if (voorstelling.value.id) {
       await put(`/voorstelling/${voorstelling.value.id}`, voorstelling.value.serialize());
+      dirty.value = false;
       router.push({ name: "beheer-voorstelling" });
     } else {
       // nieuw: verder op de bewerkpagina van de net aangemaakte voorstelling
       const { id } = await post<{ id: number }>(`/voorstelling/`, voorstelling.value.serialize());
+      dirty.value = false;
       router.push({ name: "beheer-voorstelling-id", params: { id } });
     }
   } catch (error) {
