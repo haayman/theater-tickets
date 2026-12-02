@@ -1,0 +1,30 @@
+import { Controller, Header, Query, Sse, type MessageEvent } from "@nestjs/common";
+import type { Observable } from "rxjs";
+import { ChangesService } from "./changes.service.js";
+
+@Controller("api/events")
+export class ChangesController {
+  constructor(private readonly changes: ChangesService) {}
+
+  /**
+   * GET /api/events: de wijzigingen als Server-Sent Events.
+   * GET /api/events?reservering=<id>: ook de wijzigingen aan die reservering.
+   *
+   * `@Sse()` maakt hier een SSE-route van. Nest:
+   * - antwoordt met `Content-Type: text/event-stream` en houdt de verbinding open;
+   * - abonneert zich op de Observable die deze methode teruggeeft, en schrijft
+   *   elke waarde als bericht in het antwoord (zie ChangesService.events);
+   * - zegt het abonnement op zodra de browser de verbinding sluit (tab dicht,
+   *   andere pagina, `eventSource.close()`), zodat er niets blijft hangen.
+   *
+   * Geen inlog nodig: er gaan alleen ids over de lijn, en de gegevens zelf haalt
+   * de frontend op via de gewone, beveiligde API.
+   */
+  @Sse()
+  // nginx en andere reverse proxies bufferen antwoorden standaard; dan komen de
+  // berichten pas aan als de buffer vol is. Deze header zet dat uit.
+  @Header("X-Accel-Buffering", "no")
+  events(@Query("reservering") reservering?: string): Observable<MessageEvent> {
+    return this.changes.events(reservering || undefined);
+  }
+}
