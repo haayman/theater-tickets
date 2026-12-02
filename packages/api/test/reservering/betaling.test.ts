@@ -61,6 +61,30 @@ describe("betalingen verwerken", () => {
     expect(onderwerpen()).toHaveLength(mailsNaEerste);
   });
 
+  describe("na een mislukte betaling", () => {
+    async function verlopenBetaling() {
+      const { reservering: res } = await createReservering(request(t.http), reservering(), "expired");
+      mockPayment("open"); // klaar voor een eventuele nieuwe betaling bij Mollie
+      return res.body.id as string;
+    }
+
+    it("bekijken maakt geen nieuwe betaling aan", async () => {
+      const id = await verlopenBetaling();
+
+      const res = await request(t.http).get(`/api/reservering/${id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.payments.map((p) => p.status)).toEqual(["expired"]);
+      expect(res.body.status).toBe("expired"); // zodat 'done' naar 'mislukt' gaat
+    });
+
+    it("'betalen' maakt een nieuwe betaling aan", async () => {
+      const id = await verlopenBetaling();
+
+      const betalen = await request(t.http).post(`/api/reservering/${id}/newPayment`);
+      expect(betalen.body.paymentUrl).toBeDefined();
+    });
+  });
+
   describe("zonder webhook (bv. op localhost)", () => {
     async function betaaldZonderWebhook() {
       mockPayment("paid"); // bij Mollie betaald, maar de webhook komt nooit aan

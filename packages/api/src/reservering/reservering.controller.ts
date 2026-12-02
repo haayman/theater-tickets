@@ -50,7 +50,7 @@ export class ReserveringController {
       fail(404, "niet gevonden");
     }
     await reservering.finishLoading();
-    await paymentNeeded(reservering);
+    // geen nieuwe betaling bij alleen bekijken: dat doet newPayment ("betalen")
     return reservering;
   }
 
