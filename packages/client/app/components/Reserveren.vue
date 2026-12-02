@@ -285,43 +285,73 @@ function validate() {
   return valid;
 }
 
+const serverChanges = useServerChanges();
+/** na een minuut zonder betaallink: opgeven */
+const PAYMENT_TIMEOUT = 60_000;
+
+/**
+ * Na versturen: naar de details (niets te betalen, of wachtlijst) of naar
+ * Mollie (zodra de betaallink er is). Kijkt meteen na, en daarna opnieuw bij
+ * elke melding van de server over deze reservering; geen polling.
+ */
 function getNextPage() {
-  if (!reservering.value) return;
-  let maxRetries = 100;
-  const id = reservering.value?.id;
+  if (!reservering.value?.id) return;
+  const id = reservering.value.id;
   const { get } = useAPI();
   const router = useRouter();
-  const timer = setInterval(async () => {
+  let checking = false;
+  let finished = false;
+
+  const finish = () => {
+    finished = true;
+    clearTimeout(timeout);
+    stopListening();
+  };
+
+  async function check() {
+    if (checking || finished) return;
+    checking = true;
     try {
-      const reservering = await get<Reservering>(`/reservering/${id}`, {
+      const actueel = await get<Reservering>(`/reservering/${id}`, {
         params: {
           include: ["tickets"],
         },
       });
-
-      if (reservering.wachtlijst || !(reservering.openstaandBedrag > 0)) {
-        clearInterval(timer);
+      if (finished) return;
+      if (actueel.wachtlijst || !(actueel.openstaandBedrag > 0)) {
+        finish();
         loading.value = false;
         if (user.value) {
           router.push({ name: "beheer-reserveringen" });
         } else {
-          router.push({
-            name: "reserveren-id-details",
-            params: { id },
-          });
+          router.push({ name: "reserveren-id-details", params: { id } });
         }
-        // message.value = "Reservering is opgeslagen";
-      } else if (reservering.paymentUrl) {
-        clearInterval(timer);
-        await navigateTo(reservering.paymentUrl, { external: true });
+      } else if (actueel.paymentUrl) {
+        finish();
+        await navigateTo(actueel.paymentUrl, { external: true });
       }
     } catch (e: any) {
       displayErrors.value.general = e.message;
+    } finally {
+      checking = false;
     }
-    if (!--maxRetries) {
-      clearInterval(timer);
-    }
-  }, 1000);
+  }
+
+  const timeout = setTimeout(() => {
+    finish();
+    loading.value = false;
+    displayErrors.value.general = "Het starten van de betaling duurt te lang. Probeer het later nog eens.";
+  }, PAYMENT_TIMEOUT);
+
+  // eerst luisteren, dan nakijken: zo kan er tussendoor geen melding verloren gaan
+  const stopListening = serverChanges.listen({
+    reservering: id,
+    onChange: (change) => {
+      if (change.type === "reservering") check();
+    },
+    onConnect: () => check(),
+  });
+  check();
 }
 
 async function onSubmit() {

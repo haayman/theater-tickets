@@ -10,16 +10,19 @@
  * - $fetch: vi.fn(), standaard zonder antwoord
  * - useAPI: get/post/put/del als vi.fn(); geef per test een antwoord met
  *   bv. `api.get.mockResolvedValue(...)`
- * Echt: useAuth (op localStorage) en de utils (formatMoney, required, …).
+ * Echt: useAuth (op localStorage), useServerChanges (met een nep-EventSource,
+ * te bedienen via `serverEvents`) en de utils (formatMoney, required, …).
  */
 import * as Vue from "vue";
 import { mount } from "@vue/test-utils";
 import { vi, type Mock } from "vitest";
 import { NOTIFY_EVENT_BUS_KEY, useNotifyBus } from "../../app/composables/useNotifyBus";
 import { useAuth } from "../../app/composables/useAuth";
+import { useServerChanges } from "../../app/composables/useServerChanges";
 import * as filters from "../../app/utils/filters";
 import * as validation from "../../app/utils/validation";
 import * as parseErrorUtils from "../../app/utils/parseError";
+import { fakeServerEvents } from "./eventSource";
 
 export const runtimeConfig = {
   public: {
@@ -104,11 +107,13 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   const api: FakeApi = { get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() };
   vi.stubGlobal("useAPI", () => api);
   vi.stubGlobal("useAuth", useAuth);
+  vi.stubGlobal("useServerChanges", useServerChanges);
+  const serverEvents = fakeServerEvents();
   for (const [name, fn] of Object.entries({ ...filters, ...validation, ...parseErrorUtils })) {
     vi.stubGlobal(name, fn);
   }
 
-  return { router, route, navigatedTo, navigateOptions, cookies, api };
+  return { router, route, navigatedTo, navigateOptions, cookies, api, serverEvents };
 }
 
 /** voer een composable uit binnen een component (voor lifecycle/inject) */

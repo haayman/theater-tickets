@@ -14,6 +14,7 @@ import NavBar from "~/components/NavBar.vue";
 import VoorstellingList from "~/components/voorstelling/VoorstellingList.vue";
 import VoorstellingSummary from "~/components/voorstelling/VoorstellingSummary.vue";
 import UitvoeringStatus from "~/components/UitvoeringStatus.vue";
+import Uitvoeringen from "~/components/Uitvoeringen.vue";
 import UitvoeringenList from "~/components/beheer/UitvoeringenList.vue";
 import NotifcationRenderer from "~/components/NotifcationRenderer.vue";
 import DefaultLayout from "~/layouts/default.vue";
@@ -151,6 +152,44 @@ describe("voorstellingen", () => {
     expect(w.findAll("tr")[2]!.classes()).toContain("table-active");
   });
 
+describe("uitvoeringen kiezen: vrije plaatsen bijwerken", () => {
+  /** de API geeft de voorstelling met één uitvoering en `vrij` vrije plaatsen */
+  const metVrijePlaatsen = (vrij: number) =>
+    nuxt.api.get.mockResolvedValue({
+      ...voorstellingData,
+      uitvoeringen: [{ id: 11, aanvang: binnenkort, aantal_plaatsen: 40, vrije_plaatsen: vrij }],
+    });
+
+  async function mountUitvoeringen() {
+    metVrijePlaatsen(10);
+    return mountPagina(Uitvoeringen, { voorstelling: new Voorstelling(voorstellingData), uitvoeringId: null });
+  }
+
+  it("werkt bij als de server een wijziging aan de uitvoering meldt", async () => {
+    const w = await mountUitvoeringen();
+    metVrijePlaatsen(3);
+    nuxt.serverEvents.send({ type: "uitvoering", id: 11 });
+    await flushPromises();
+    expect(w.text()).toContain("3 vrije plaatsen");
+  });
+
+  it("negeert wijzigingen aan uitvoeringen van een andere voorstelling", async () => {
+    const w = await mountUitvoeringen();
+    metVrijePlaatsen(3);
+    nuxt.serverEvents.send({ type: "uitvoering", id: 99 });
+    await flushPromises();
+    expect(w.text()).toContain("10 vrije plaatsen");
+  });
+
+  it("haalt na een onderbreking van de verbinding opnieuw op", async () => {
+    const w = await mountUitvoeringen();
+    metVrijePlaatsen(3);
+    nuxt.serverEvents.reconnect();
+    await flushPromises();
+    expect(w.text()).toContain("3 vrije plaatsen");
+  });
+});
+
   it("een uitvoering in het verleden is niet meer te koop", () => {
     expect(new Uitvoering({ aanvang: subDays(new Date(), 1) }).verkoopbaar).toBe(false);
   });
@@ -282,14 +321,40 @@ describe("beheerpagina's", () => {
     ]);
   });
 
-  it("reserveringen: haalt de gegevens elke minuut opnieuw op", async () => {
+  /** aantal keer dat de lijst met reserveringen is opgehaald */
+  const reserveringenOpgehaald = () => nuxt.api.get.mock.calls.filter(([url]) => url === "/reservering").length;
+
+  it("reserveringen: haalt één keer opnieuw op na een reeks wijzigingen van de server", async () => {
     vi.useFakeTimers();
     nuxt.api.get.mockResolvedValue([]);
     await mountPagina(BeheerReserveringen);
-    const voor = nuxt.api.get.mock.calls.length;
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(nuxt.api.get.mock.calls.length).toBe(voor + 2); // reserveringen + uitvoeringen
+    const voor = reserveringenOpgehaald();
+    // één actie geeft vaak meerdere meldingen kort na elkaar (verzoek + jobs)
+    nuxt.serverEvents.send({ type: "uitvoering", id: 11 });
+    nuxt.serverEvents.send({ type: "uitvoering", id: 11 });
+    await vi.advanceTimersByTimeAsync(300); // wacht tot het stil is
+    expect(reserveringenOpgehaald()).toBe(voor + 1);
   });
+
+  it("reserveringen: haalt na een onderbreking van de verbinding opnieuw op", async () => {
+    vi.useFakeTimers();
+    nuxt.api.get.mockResolvedValue([]);
+    await mountPagina(BeheerReserveringen);
+    const voor = reserveringenOpgehaald();
+    nuxt.serverEvents.reconnect();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(reserveringenOpgehaald()).toBe(voor + 1);
+  });
+
+  it("reserveringen: pollt niet meer", async () => {
+    vi.useFakeTimers();
+    nuxt.api.get.mockResolvedValue([]);
+    await mountPagina(BeheerReserveringen);
+    const voor = reserveringenOpgehaald();
+    await vi.advanceTimersByTimeAsync(5 * 60_000); // vijf minuten zonder meldingen
+    expect(reserveringenOpgehaald()).toBe(voor);
+  });
+
 
   it("voorstellingen: verwijdert een voorstelling na bevestiging", async () => {
     vi.stubGlobal("confirm", () => true);

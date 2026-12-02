@@ -57,14 +57,19 @@ async function updateUitvoeringen() {
 }
 
 updateUitvoeringen();
-const updater = setInterval(() => {
-  updateUitvoeringen();
-}, 10000); // elke 10 seconden
 
-onUnmounted(() => {
-  if (updater) {
-    clearInterval(updater);
-  }
+// vrije plaatsen bijwerken zodra de server meldt dat een van deze uitvoeringen
+// (of de voorstelling) gewijzigd is, en na een onderbreking van de verbinding
+useServerChanges().listen({
+  onChange(change) {
+    const ownUitvoering =
+      change.type === "uitvoering" && uitvoeringen.value.some((uitvoering) => uitvoering.id === change.id);
+    const ownVoorstelling = change.type === "voorstelling" && change.id === props.voorstelling.id;
+    if (ownUitvoering || ownVoorstelling) updateUitvoeringen();
+  },
+  onConnect(reconnected) {
+    if (reconnected) updateUitvoeringen();
+  },
 });
 </script>
 <style lang="scss">

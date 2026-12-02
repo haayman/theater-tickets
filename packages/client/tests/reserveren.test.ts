@@ -81,7 +81,6 @@ describe("Reserveren: nieuwe reservering", () => {
   });
 
   it("verstuurt de reservering en gaat na verwerking naar de details", async () => {
-    vi.useFakeTimers();
     nuxt.api.post.mockResolvedValue({ id: "r1" });
     // de API meldt bij het nakijken: niets meer open (bv. alleen vrijkaartjes)
     nuxt.api.get.mockResolvedValue({ id: "r1", wachtlijst: false, openstaandBedrag: 0 });
@@ -90,7 +89,6 @@ describe("Reserveren: nieuwe reservering", () => {
 
     await wrapper.find("form").trigger("submit");
     await flushPromises();
-    await vi.advanceTimersByTimeAsync(1000); // het formulier kijkt elke seconde na
 
     expect(nuxt.api.post).toHaveBeenCalledWith("/reservering", {
       naam: "Anna",
@@ -108,7 +106,6 @@ describe("Reserveren: nieuwe reservering", () => {
   });
 
   it("stuurt na versturen door naar de betaalpagina van Mollie", async () => {
-    vi.useFakeTimers();
     nuxt.api.post.mockResolvedValue({ id: "r1" });
     nuxt.api.get.mockResolvedValue({
       id: "r1",
@@ -121,9 +118,49 @@ describe("Reserveren: nieuwe reservering", () => {
 
     await wrapper.find("form").trigger("submit");
     await flushPromises();
-    await vi.advanceTimersByTimeAsync(1000);
 
     expect(nuxt.navigatedTo).toEqual(["https://www.mollie.com/checkout/abc"]);
+  });
+
+  describe("als de betaling nog niet klaar is", () => {
+    /** de API meldt bij het nakijken: nog te betalen, maar (nog) geen betaallink */
+    const nogNietKlaar = { id: "r1", wachtlijst: false, openstaandBedrag: 20 }; // 2 × €10
+    const klaar = { ...nogNietKlaar, paymentUrl: "https://www.mollie.com/checkout/abc" };
+
+    async function versturen() {
+      nuxt.api.post.mockResolvedValue({ id: "r1" });
+      nuxt.api.get.mockResolvedValue(nogNietKlaar);
+      const { wrapper } = mountReserveren();
+      await invullen(wrapper);
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+      return wrapper;
+    }
+
+    it("gaat naar Mollie zodra de server meldt dat de reservering is bijgewerkt", async () => {
+      await versturen();
+      nuxt.api.get.mockResolvedValue(klaar);
+      nuxt.serverEvents.send({ type: "reservering", id: "r1" });
+      await flushPromises();
+      expect(nuxt.navigatedTo).toEqual(["https://www.mollie.com/checkout/abc"]);
+    });
+
+    it("pollt niet", async () => {
+      vi.useFakeTimers();
+      await versturen();
+      const voor = nuxt.api.get.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(nuxt.api.get.mock.calls.length).toBe(voor);
+    });
+
+    it("geeft na een minuut zonder betaallink een foutmelding", async () => {
+      vi.useFakeTimers();
+      const wrapper = await versturen();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(wrapper.text()).toContain("Het starten van de betaling duurt te lang");
+      // en volgt de reservering niet meer (de algemene stroom van de uitvoeringen blijft)
+      expect([...nuxt.serverEvents.open].map((source) => source.reservering)).not.toContain("r1");
+    });
   });
 
   it("waarschuwt voor de wachtlijst als er te weinig plaatsen zijn", async () => {

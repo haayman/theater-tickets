@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { useDebounceFn } from "@vueuse/core";
 import type { IUitvoering } from "@/models/Uitvoering";
 import { Uitvoering } from "@/models/Uitvoering";
 import type { IReservering } from "@/models/Reservering";
@@ -71,12 +72,17 @@ async function fetch(setLoading = false) {
   loading.value = false;
 }
 
-const updater = setInterval(() => {
-  fetch(false); // geen spinner
-}, 60000); // elke minuut bijwerken
-
-onBeforeUnmount(() => {
-  clearInterval(updater);
+// bijwerken zodra de server een wijziging meldt (elke reservering hoort bij een
+// uitvoering), en na een onderbreking van de verbinding. Eén actie geeft vaak
+// meerdere meldingen kort na elkaar: wacht tot het 300 ms stil is, dan één keer.
+const refresh = useDebounceFn(() => fetch(false), 300); // geen spinner
+useServerChanges().listen({
+  onChange(change) {
+    if (change.type === "uitvoering") refresh();
+  },
+  onConnect(reconnected) {
+    if (reconnected) refresh();
+  },
 });
 
 const route = useRoute();
