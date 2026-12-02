@@ -158,9 +158,8 @@ function bijbetalingTekst() {
     } else {
       return "Het bedrag zal teruggestort worden zodra de kaarten opnieuw verkocht zijn";
     }
-  } else if (saldo < 0) {
-    return ` <a href="/reserveren/${reservering.value.id}/betalen">Graag nog overmaken</a>`;
   }
+  // bij een tekort toont het sjabloon de knop "Betalen"
   return "";
 }
 
