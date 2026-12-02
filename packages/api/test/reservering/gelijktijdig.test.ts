@@ -13,25 +13,25 @@ import { ReserveringUpdatedProcessor } from "../../src/queues/processors/reserve
 import { VerwerkRefundsProcessor } from "../../src/queues/processors/verwerk-refunds.processor.js";
 import type { Voorstelling } from "../../src/entities/index.js";
 
-let t: TestApp;
+let app: TestApp;
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  await beforeAllReserveringen(t);
-  voorstelling = await createVoorstelling(t.em);
+  app = await createTestApp();
+  await beforeAllReserveringen(app);
+  voorstelling = await createVoorstelling(app.em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 async function betaaldeReserveringOmTeRefunden() {
-  const { reservering } = await createReservering(request(t.http), {
+  const { reservering } = await createReservering(request(app.http), {
     naam: "bezoeker",
     email: "bezoeker@mail.example",
     uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -39,7 +39,7 @@ async function betaaldeReserveringOmTeRefunden() {
   });
   const id = reservering.body.id;
   // beide tickets moeten worden terugbetaald (positief saldo)
-  await t.em.getConnection().execute("update tickets set saldo = 10 where reservering_id = ?", [id]);
+  await app.em.getConnection().execute("update tickets set saldo = 10 where reservering_id = ?", [id]);
   nodemailerMock.mock.reset();
   refundRequests.length = 0;
   return id;
@@ -50,8 +50,8 @@ describe("gelijktijdige verwerking", () => {
     const id = await betaaldeReserveringOmTeRefunden();
 
     await Promise.all([
-      t.get(ReserveringUpdatedProcessor).process({ data: id }),
-      t.get(VerwerkRefundsProcessor).process(),
+      app.get(ReserveringUpdatedProcessor).process({ data: id }),
+      app.get(VerwerkRefundsProcessor).process(),
     ]);
 
     expect(refundRequests).toHaveLength(1);
@@ -63,7 +63,7 @@ describe("gelijktijdige verwerking", () => {
   it("geeft een vaste idempotency-key mee, zodat een retry niet dubbel terugbetaalt", async () => {
     const id = await betaaldeReserveringOmTeRefunden();
 
-    await t.get(VerwerkRefundsProcessor).process();
+    await app.get(VerwerkRefundsProcessor).process();
 
     expect(refundRequests).toHaveLength(1);
     expect(refundRequests[0].idempotencyKey).toMatch(/^refund:tr_\w+:\d+,\d+:20\.00$/);

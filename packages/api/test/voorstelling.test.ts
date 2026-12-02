@@ -9,17 +9,15 @@ import getAuthToken from "./getAuthToken.js";
 let authToken;
 let em: EntityManager;
 let voorstellingRepository: EntityRepository<Voorstelling>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  app = t.http;
+  app = await createTestApp();
   authToken = getAuthToken();
 });
 
 beforeEach(async () => {
-  em = t.em.fork();
+  em = app.em.fork();
   voorstellingRepository = em.getRepository(Voorstelling);
   const connection = em.getConnection();
   await connection.execute("delete from voorstellingen");
@@ -27,7 +25,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("/api/voorstelling", () => {
@@ -65,7 +63,7 @@ describe("/api/voorstelling", () => {
         console.log(ex);
         throw ex;
       }
-      const res = await request(app).get("/api/voorstelling");
+      const res = await request(app.http).get("/api/voorstelling");
       expect(res.status).toBe(200);
       expect(res.body.length).toBe(2);
       expect(res.body.some((u) => u.title === "title1")).toBeTruthy();
@@ -87,13 +85,13 @@ describe("/api/voorstelling", () => {
         await em.persist(voorstelling).flush();
 
         const id = voorstelling.id;
-        const res = await request(app).get("/api/voorstelling/" + id);
+        const res = await request(app.http).get("/api/voorstelling/" + id);
         expect(res.status).toBe(200);
         expect(res.body.id).toBe(id);
       });
 
       it("should return 404 not found", async () => {
-        const res = await request(app).get("/api/voorstelling/0");
+        const res = await request(app.http).get("/api/voorstelling/0");
         expect(res.status).toBe(404);
       });
     });
@@ -103,7 +101,7 @@ describe("/api/voorstelling", () => {
     // --------- validation errors -----
 
     it("should fail. No Access. return 401", async () => {
-      const res = await request(app).post("/api/voorstelling/").send({
+      const res = await request(app.http).post("/api/voorstelling/").send({
         title: "title1",
         description: "Description 1",
         active: true,
@@ -118,7 +116,7 @@ describe("/api/voorstelling", () => {
 
     it("should fail. Speler has no access. return 403", async () => {
       const speler = getAuthToken("speler");
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/voorstelling/")
         .set("Authorization", speler)
         .send({
@@ -135,7 +133,7 @@ describe("/api/voorstelling", () => {
     });
 
     it("should fail validation. missing description. return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/voorstelling/")
         .set("Authorization", authToken)
         .send({
@@ -152,7 +150,7 @@ describe("/api/voorstelling", () => {
     });
 
     it("should fail validation. missing prijs.description. return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/voorstelling/")
         .set("Authorization", authToken)
         .send({
@@ -174,7 +172,7 @@ describe("/api/voorstelling", () => {
     });
 
     it("should fail validation. uitvoering.aantal_plaatsen<1. return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/voorstelling/")
         .set("Authorization", authToken)
         .send({
@@ -197,7 +195,7 @@ describe("/api/voorstelling", () => {
     });
 
     it("should successfully post", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/voorstelling/")
         .set("Authorization", authToken)
         .send({
@@ -247,7 +245,7 @@ describe("/api/voorstelling", () => {
 
   describe("/PUT", () => {
     it("should update voorstelling, prijzen and uitvoeringen and process wachtlijst", async () => {
-      const post = await request(app)
+      const post = await request(app.http)
         .post("/api/voorstelling/")
         .set("Authorization", authToken)
         .send({
@@ -260,16 +258,16 @@ describe("/api/voorstelling", () => {
           ],
         });
       expect(post.status).toBe(200);
-      t.queues.reset();
+      app.queues.reset();
 
       // zoals de frontend: eerst ophalen (incl. berekende velden), dan aanpassen
-      const voorstelling = (await request(app).get("/api/voorstelling/" + post.body.id)).body;
+      const voorstelling = (await request(app.http).get("/api/voorstelling/" + post.body.id)).body;
       voorstelling.title = "nieuwe titel";
       voorstelling.prijzen[0].prijs = 12.5;
       voorstelling.prijzen.push({ description: "kinderen", prijs: 5 });
       voorstelling.uitvoeringen[0].aantal_plaatsen = 30;
 
-      const res = await request(app)
+      const res = await request(app.http)
         .put("/api/voorstelling/" + voorstelling.id)
         .set("Authorization", authToken)
         .send(voorstelling);
@@ -288,7 +286,7 @@ describe("/api/voorstelling", () => {
       expect(updated.uitvoeringen.getItems()[0].aantal_plaatsen).toBe(30);
 
       // er kunnen plaatsen vrijgekomen zijn: wachtlijst per uitvoering verwerken
-      expect(t.queues.jobsFor("verwerkWachtlijst")).toEqual([
+      expect(app.queues.jobsFor("verwerkWachtlijst")).toEqual([
         expect.objectContaining({ data: voorstelling.uitvoeringen[0].id }),
       ]);
     });
@@ -297,7 +295,7 @@ describe("/api/voorstelling", () => {
       let voorstelling: any;
 
       beforeEach(async () => {
-        const post = await request(app)
+        const post = await request(app.http)
           .post("/api/voorstelling/")
           .set("Authorization", authToken)
           .send({
@@ -313,7 +311,7 @@ describe("/api/voorstelling", () => {
               { aanvang: new Date(2030, 1, 2, 20), deur_open: new Date(2030, 1, 2, 19), aantal_plaatsen: 20 },
             ],
           });
-        voorstelling = (await request(app).get("/api/voorstelling/" + post.body.id)).body;
+        voorstelling = (await request(app.http).get("/api/voorstelling/" + post.body.id)).body;
 
         // reservering op de eerste uitvoering, met een ticket voor de eerste prijs
         const fork = em.fork();
@@ -327,7 +325,7 @@ describe("/api/voorstelling", () => {
       });
 
       const put = (data: any) =>
-        request(app).put("/api/voorstelling/" + data.id).set("Authorization", authToken).send(data);
+        request(app.http).put("/api/voorstelling/" + data.id).set("Authorization", authToken).send(data);
 
       it("weigert een uitvoering met reserveringen weg te halen", async () => {
         const res = await put({ ...voorstelling, uitvoeringen: [voorstelling.uitvoeringen[1]] });
@@ -363,7 +361,7 @@ describe("/api/voorstelling", () => {
     });
 
     it("should return 403 for non-admin", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .put("/api/voorstelling/1")
         .set("Authorization", getAuthToken("speler"))
         .send({});
@@ -380,7 +378,7 @@ describe("/api/voorstelling", () => {
       } as any);
       await em.persist(voorstelling).flush();
 
-      const res = await request(app)
+      const res = await request(app.http)
         .delete("/api/voorstelling/" + voorstelling.id)
         .set("Authorization", authToken);
       expect(res.status).toBe(200);
@@ -391,7 +389,7 @@ describe("/api/voorstelling", () => {
     });
 
     it("should return 404 when not found", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .delete("/api/voorstelling/0")
         .set("Authorization", authToken);
       expect(res.status).toBe(404);

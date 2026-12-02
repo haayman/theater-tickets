@@ -11,21 +11,21 @@ import { beforeAllReserveringen, beforeEachReserveringen } from "./initialize.js
 import { mockPayment } from "../mollie/mockPayment.js";
 import type { Voorstelling } from "../../src/entities/index.js";
 
-let t: TestApp;
+let app: TestApp;
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  await beforeAllReserveringen(t);
-  voorstelling = await createVoorstelling(t.em);
+  app = await createTestApp();
+  await beforeAllReserveringen(app);
+  voorstelling = await createVoorstelling(app.em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 const nieuweReservering = {
@@ -47,23 +47,23 @@ const onderwerpen = () => nodemailerMock.mock.getSentMail().map((m) => m.subject
 
 describe("betalingen verwerken", () => {
   it("een herhaalde webhook doet niets meer", async () => {
-    const { reservering: res } = await createReservering(request(t.http), reservering());
+    const { reservering: res } = await createReservering(request(app.http), reservering());
     const id = res.body.id;
     const paymentId = res.body.payments[0].payment_id;
-    expect(t.queues.jobsFor("verwerkTekoop")).toHaveLength(1);
+    expect(app.queues.jobsFor("verwerkTekoop")).toHaveLength(1);
     const mailsNaEerste = onderwerpen().length;
 
     // Mollie stuurt dezelfde webhook nog eens (retry, of na een refund)
-    const webhook = await request(t.http).post(`/api/payment/bank/${id}`).send({ id: paymentId });
+    const webhook = await request(app.http).post(`/api/payment/bank/${id}`).send({ id: paymentId });
     expect(webhook.status).toBe(200);
 
-    expect(t.queues.jobsFor("verwerkTekoop")).toHaveLength(1);
+    expect(app.queues.jobsFor("verwerkTekoop")).toHaveLength(1);
     expect(onderwerpen()).toHaveLength(mailsNaEerste);
   });
 
   describe("na een mislukte betaling", () => {
     async function verlopenBetaling() {
-      const { reservering: res } = await createReservering(request(t.http), reservering(), "expired");
+      const { reservering: res } = await createReservering(request(app.http), reservering(), "expired");
       mockPayment("open"); // klaar voor een eventuele nieuwe betaling bij Mollie
       return res.body.id as string;
     }
@@ -71,7 +71,7 @@ describe("betalingen verwerken", () => {
     it("bekijken maakt geen nieuwe betaling aan", async () => {
       const id = await verlopenBetaling();
 
-      const res = await request(t.http).get(`/api/reservering/${id}`);
+      const res = await request(app.http).get(`/api/reservering/${id}`);
       expect(res.status).toBe(200);
       expect(res.body.payments.map((p) => p.status)).toEqual(["expired"]);
       expect(res.body.status).toBe("expired"); // zodat 'done' naar 'mislukt' gaat
@@ -80,7 +80,7 @@ describe("betalingen verwerken", () => {
     it("'betalen' maakt een nieuwe betaling aan", async () => {
       const id = await verlopenBetaling();
 
-      const betalen = await request(t.http).post(`/api/reservering/${id}/newPayment`);
+      const betalen = await request(app.http).post(`/api/reservering/${id}/newPayment`);
       expect(betalen.body.paymentUrl).toBeDefined();
     });
   });
@@ -88,7 +88,7 @@ describe("betalingen verwerken", () => {
   describe("zonder webhook (bv. op localhost)", () => {
     async function betaaldZonderWebhook() {
       mockPayment("paid"); // bij Mollie betaald, maar de webhook komt nooit aan
-      const res = await request(t.http).post("/api/reservering").send(reservering());
+      const res = await request(app.http).post("/api/reservering").send(reservering());
       expect(res.status).toBe(200);
       nodemailerMock.mock.reset();
       return res.body.id as string;
@@ -97,7 +97,7 @@ describe("betalingen verwerken", () => {
     it("'opnieuw versturen' verwerkt eerst de betaling en stuurt de kaarten", async () => {
       const id = await betaaldZonderWebhook();
 
-      const res = await request(t.http).get(`/api/reservering/${id}/resend`);
+      const res = await request(app.http).get(`/api/reservering/${id}/resend`);
       expect(res.status).toBe(200);
 
       expect(onderwerpen()).toEqual(
@@ -109,7 +109,7 @@ describe("betalingen verwerken", () => {
     it("terug van Mollie: door naar 'done'", async () => {
       const id = await betaaldZonderWebhook();
 
-      const res = await request(t.http).get(`/api/payment/done/${id}`);
+      const res = await request(app.http).get(`/api/payment/done/${id}`);
       expect(res.status).toBe(302);
       expect(res.headers.location).toBe(`/reserveren/${id}/done`);
     });
@@ -117,10 +117,10 @@ describe("betalingen verwerken", () => {
     it("ophalen en 'betalen' zijn het daarna eens: betaald", async () => {
       const id = await betaaldZonderWebhook();
 
-      const get = await request(t.http).get(`/api/reservering/${id}`);
+      const get = await request(app.http).get(`/api/reservering/${id}`);
       expect(get.body.openstaandBedrag).toBe(0);
 
-      const betalen = await request(t.http).post(`/api/reservering/${id}/newPayment`);
+      const betalen = await request(app.http).post(`/api/reservering/${id}/newPayment`);
       expect(betalen.body).toEqual({});
     });
   });

@@ -5,27 +5,27 @@ import { User } from "../src/entities/User.js";
 import { Voorstelling } from "../src/entities/Voorstelling.js";
 import { Reservering } from "../src/entities/Reservering.js";
 
-let t: TestApp;
+let app: TestApp;
 let admin: User;
 let adminToken: string;
 
 beforeAll(async () => {
-  t = await createTestApp();
+  app = await createTestApp();
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 beforeEach(async () => {
-  const connection = t.em.getConnection();
+  const connection = app.em.getConnection();
   await connection.execute("delete from users");
   await connection.execute("delete from tickets");
   await connection.execute("delete from reserveringen");
   await connection.execute("delete from voorstellingen");
   nodemailerMock.mock.reset();
 
-  const em = t.em.fork();
+  const em = app.em.fork();
   admin = em.create(User, {
     username: "admin",
     name: "Beheerder",
@@ -39,7 +39,7 @@ beforeEach(async () => {
 
 describe("POST /api/user/forgotten", () => {
   it("stuurt een mail met een link om het wachtwoord te wijzigen", async () => {
-    const res = await request(t.http).post("/api/user/forgotten").send({ username: "admin" });
+    const res = await request(app.http).post("/api/user/forgotten").send({ username: "admin" });
     expect(res.status).toBe(200);
     expect(res.text).toBe("mail verstuurd");
 
@@ -50,7 +50,7 @@ describe("POST /api/user/forgotten", () => {
   });
 
   it("geeft 404 bij een onbekende gebruiker", async () => {
-    const res = await request(t.http).post("/api/user/forgotten").send({ username: "onbekend" });
+    const res = await request(app.http).post("/api/user/forgotten").send({ username: "onbekend" });
     expect(res.status).toBe(404);
     expect(nodemailerMock.mock.getSentMail()).toHaveLength(0);
   });
@@ -58,7 +58,7 @@ describe("POST /api/user/forgotten", () => {
 
 describe("POST /api/mail", () => {
   it("test: stuurt alleen naar de ingelogde gebruiker en geeft de mail terug", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/mail")
       .set("Authorization", adminToken)
       .send({ subject: "Belangrijk", content: "Beste <%= naam %>,\nhet regent", test: true });
@@ -73,7 +73,7 @@ describe("POST /api/mail", () => {
   });
 
   it("stuurt iedereen met een reservering voor de uitvoeringen een mail", async () => {
-    const em = t.em.fork();
+    const em = app.em.fork();
     const voorstelling = em.create(Voorstelling, {
       title: "title1",
       description: "d",
@@ -89,7 +89,7 @@ describe("POST /api/mail", () => {
     }
     await em.flush();
 
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/mail")
       .set("Authorization", adminToken)
       .send({ subject: "Aanvang later", content: "Beste <%= naam %>", uitvoeringIds: [uitvoering.id] });
@@ -101,7 +101,7 @@ describe("POST /api/mail", () => {
   });
 
   it("is alleen voor beheerders", async () => {
-    const res = await request(t.http).post("/api/mail").send({ subject: "x", content: "y", test: true });
+    const res = await request(app.http).post("/api/mail").send({ subject: "x", content: "y", test: true });
     expect(res.status).toBe(401);
   });
 });

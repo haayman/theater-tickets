@@ -9,21 +9,19 @@ import faker from "community-faker";
 let authToken;
 let em: EntityManager;
 let userRepository: EntityRepository<User>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 beforeAll(async () => {
   authToken = getAuthToken();
-  t = await createTestApp();
-  app = t.http;
+  app = await createTestApp();
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 beforeEach(async () => {
-  em = t.em.fork();
+  em = app.em.fork();
   userRepository = em.getRepository(User);
   const connection = em.getConnection();
   await connection.execute("delete from users");
@@ -58,7 +56,7 @@ describe("/api/user", () => {
       } catch (ex) {
         console.log(ex);
       }
-      const res = await request(app)
+      const res = await request(app.http)
         .get("/api/user")
         .set("Authorization", authToken);
       expect(res.status).toBe(200);
@@ -81,7 +79,7 @@ describe("/api/user", () => {
         await em.persist(user).flush();
 
         const id = user.id;
-        const res = await request(app)
+        const res = await request(app.http)
           .get("/api/user/" + id)
           .set("Authorization", authToken);
         expect(res.status).toBe(200);
@@ -89,7 +87,7 @@ describe("/api/user", () => {
       });
 
       it("should return 404 not found", async () => {
-        const res = await request(app)
+        const res = await request(app.http)
           .get("/api/user/0")
           .set("Authorization", authToken); // valid objectid
         expect(res.status).toBe(404);
@@ -100,7 +98,7 @@ describe("/api/user", () => {
     // --------- validation errors -----
 
     it("should fail validation. password missing return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -114,7 +112,7 @@ describe("/api/user", () => {
     });
 
     it("should fail validation. name missing return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -127,7 +125,7 @@ describe("/api/user", () => {
       expect(res.status).toBe(400);
     });
     it("should fail validation. username missing return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -141,7 +139,7 @@ describe("/api/user", () => {
     });
 
     it("should fail validation. email missing return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -155,7 +153,7 @@ describe("/api/user", () => {
     });
 
     it("should fail validation. password missing return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -169,7 +167,7 @@ describe("/api/user", () => {
     });
 
     it("should fail validation. missing role. return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -183,7 +181,7 @@ describe("/api/user", () => {
     });
 
     it("should fail validation. invalid role. return 400", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -197,7 +195,7 @@ describe("/api/user", () => {
     });
 
     it("User already exists. return 400", async () => {
-      await request(app)
+      await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -207,7 +205,7 @@ describe("/api/user", () => {
           password: faker.internet.password(),
           role: "speler",
         });
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({
@@ -222,7 +220,7 @@ describe("/api/user", () => {
     });
 
     it("should successfully post", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
         .send({

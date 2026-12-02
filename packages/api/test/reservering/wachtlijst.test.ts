@@ -18,26 +18,24 @@ import faker from "community-faker";
 
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  app = t.http;
-  em = t.em;
-  await beforeAllReserveringen(t);
+  app = await createTestApp();
+  em = app.em;
+  await beforeAllReserveringen(app);
   reserveringRepository = em.getRepository(Reservering);
   voorstelling = await createVoorstelling(em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("/reservering", () => {
@@ -52,7 +50,7 @@ describe("/reservering", () => {
     //    - r2: je bent van wachtlijst mail
     //    - r2: saldo negatief
     //    - r2: betaal
-    let res = await createReservering(request(app), {
+    let res = await createReservering(request(app.http), {
       naam: faker.name.findName(),
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -67,7 +65,7 @@ describe("/reservering", () => {
     const reserveringId1 = res.reservering.body.id;
     expect(res.reservering.body.wachtlijst).toBe(false);
 
-    res = await createReservering(request(app), {
+    res = await createReservering(request(app.http), {
       naam: "In wachtlijst",
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -83,7 +81,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset(); // not interested in these mails
 
     // geef 1 kaartje vrij
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId1,
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
       tickets: [
@@ -115,7 +113,7 @@ describe("/reservering", () => {
         2) r2: bestel 1 kaart => wachtlijst
         3) r1: vervang 2 kaarten door 2 vrijkaarten. r2 mag níet uit de wachtlijst
       */
-    let res = await createReservering(request(app), {
+    let res = await createReservering(request(app.http), {
       naam: faker.name.findName(),
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -129,7 +127,7 @@ describe("/reservering", () => {
 
     const reserveringId1 = res.reservering.body.id;
 
-    res = await createReservering(request(app), {
+    res = await createReservering(request(app.http), {
       naam: "In wachtlijst",
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -145,7 +143,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset(); // not interested in these mails
 
     // omzetten naar vrijkaarten
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId1,
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
       tickets: [
@@ -182,7 +180,7 @@ describe("/reservering", () => {
     //    - r2: saldo negatief
     //    - r2: betaal
     //    - r1: mail geld teruggestort
-    let res = await createReservering(request(app), {
+    let res = await createReservering(request(app.http), {
       naam: faker.name.findName(),
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -197,7 +195,7 @@ describe("/reservering", () => {
     const reserveringId1 = res.reservering.body.id;
     expect(res.reservering.body.wachtlijst).toBe(false);
 
-    res = await createReservering(request(app), {
+    res = await createReservering(request(app.http), {
       naam: "In wachtlijst",
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -213,7 +211,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset(); // not interested in these mails
 
     // geef 1 kaartje vrij
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId1,
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
       tickets: [
@@ -249,7 +247,7 @@ describe("/reservering", () => {
       */
 
     // stap 1: koop en betaal kaarten
-    let res: any = await createReservering(request(app), {
+    let res: any = await createReservering(request(app.http), {
       naam: faker.name.findName(),
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -263,7 +261,7 @@ describe("/reservering", () => {
     const reservering = res.reservering.body;
 
     // zorg dat het uitverkocht wordt
-    await createReservering(request(app), {
+    await createReservering(request(app.http), {
       naam: faker.name.findName(),
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -276,7 +274,7 @@ describe("/reservering", () => {
     });
 
     // verhoog het aantal: wachtlijst
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reservering.id,
       tickets: [
         {

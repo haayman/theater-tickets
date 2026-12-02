@@ -19,32 +19,30 @@ import nodemailerMock from "nodemailer-mock";
 
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  app = t.http;
-  em = t.em;
-  await beforeAllReserveringen(t);
+  app = await createTestApp();
+  em = app.em;
+  await beforeAllReserveringen(app);
   reserveringRepository = em.getRepository(Reservering);
   voorstelling = await createVoorstelling(em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("/reservering", () => {
   describe("/post", () => {
     it("succesvolle reservering", async () => {
-      const { reservering } = await createReservering(request(app), {
+      const { reservering } = await createReservering(request(app.http), {
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -60,7 +58,7 @@ describe("/reservering", () => {
       expect(sentMail.length).toBe(1);
       expect(sentMail[0].subject).toMatch(/Kaarten voor 2x/);
 
-      expect(t.queues.jobsFor("reserveringCreated")).toEqual([
+      expect(app.queues.jobsFor("reserveringCreated")).toEqual([
         expect.objectContaining({ data: reservering.body.id }),
       ]);
     });
@@ -71,7 +69,7 @@ describe("/reservering", () => {
 
       mockPayment("open");
 
-      const res = await request(app)
+      const res = await request(app.http)
         .post("/api/reservering")
         .send({
           naam: "Test",
@@ -96,7 +94,7 @@ describe("/reservering", () => {
     });
 
     it("should be wachtlijst", async () => {
-      await createReservering(request(app), {
+      await createReservering(request(app.http), {
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -117,7 +115,7 @@ describe("/reservering", () => {
       });
       nodemailerMock.mock.reset();
 
-      const { reservering } = await createReservering(request(app), {
+      const { reservering } = await createReservering(request(app.http), {
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -151,7 +149,7 @@ describe("/reservering", () => {
      * should throw an error because 3 tickets will never be available
      */
     it("should not allow too many tickets", async () => {
-      const reservering = await request(app).post("/api/reservering").send({
+      const reservering = await request(app.http).post("/api/reservering").send({
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,

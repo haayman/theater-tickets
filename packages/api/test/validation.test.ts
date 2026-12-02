@@ -6,23 +6,23 @@ import { createVoorstelling, REFUNDABLE, VOLWASSENE, VRIJKAART } from "./reserve
 import { beforeAllReserveringen, beforeEachReserveringen } from "./reservering/initialize.js";
 import { User, Voorstelling } from "../src/entities/index.js";
 
-let t: TestApp;
+let app: TestApp;
 let voorstelling: Voorstelling;
 const admin = () => getAuthToken("admin");
 
 beforeAll(async () => {
-  t = await createTestApp();
-  await beforeAllReserveringen(t);
-  await t.em.getConnection().execute("delete from users");
-  voorstelling = await createVoorstelling(t.em);
+  app = await createTestApp();
+  await beforeAllReserveringen(app);
+  await app.em.getConnection().execute("delete from users");
+  voorstelling = await createVoorstelling(app.em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("reservering", () => {
@@ -34,7 +34,7 @@ describe("reservering", () => {
   });
 
   it("geeft alle fouten als leesbare tekst", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/reservering")
       .send({ ...geldig(), naam: "", email: "geen-adres", tickets: [{ prijs: {}, aantal: -1 }] });
 
@@ -50,7 +50,7 @@ describe("reservering", () => {
   });
 
   it("negeert velden die de client niet mag zetten", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/reservering")
       .set("Authorization", admin())
       .send({ ...geldig(), wachtlijst: true, status: "paid", ingenomen: new Date() });
@@ -61,7 +61,7 @@ describe("reservering", () => {
   });
 
   it("weigert een prijs van een andere voorstelling", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/reservering")
       .send({ ...geldig(), tickets: [{ prijs: { id: 999999 }, aantal: 1 }] });
 
@@ -72,7 +72,7 @@ describe("reservering", () => {
 
 describe("voorstelling", () => {
   it("zet getallen uit formuliervelden om", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/voorstelling")
       .set("Authorization", admin())
       .send({
@@ -83,7 +83,7 @@ describe("voorstelling", () => {
       });
 
     expect(res.status).toBe(200);
-    const opgeslagen = await t.em
+    const opgeslagen = await app.em
       .fork()
       .findOneOrFail(Voorstelling, { id: res.body.id }, { populate: ["prijzen", "uitvoeringen"], filters: false });
     expect(opgeslagen.prijzen.getItems()[0].prijs).toBe(7.5);
@@ -94,7 +94,7 @@ describe("voorstelling", () => {
 
 describe("gebruiker", () => {
   it("via de wachtwoord-vergeten-link kun je je rol niet wijzigen", async () => {
-    const em = t.em.fork();
+    const em = app.em.fork();
     const user = em.create(User, {
       username: "speler1",
       name: "Speler",
@@ -104,12 +104,12 @@ describe("gebruiker", () => {
     });
     await em.flush();
 
-    const res = await request(t.http)
+    const res = await request(app.http)
       .put(`/api/user/${user.id}?hash=${user.getHash()}`)
       .send({ password: "nieuw", role: "admin" });
 
     expect(res.status).toBe(200);
-    const na = await t.em.fork().findOneOrFail(User, { id: user.id });
+    const na = await app.em.fork().findOneOrFail(User, { id: user.id });
     expect(na.role).toBe("speler");
     expect(await na.checkPassword("nieuw")).toBe(true);
   });
@@ -117,7 +117,7 @@ describe("gebruiker", () => {
 
 describe("mail", () => {
   it("een echte verzending vraagt om minstens één uitvoering", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/mail")
       .set("Authorization", admin())
       .send({ subject: "s", content: "c", uitvoeringIds: [] });

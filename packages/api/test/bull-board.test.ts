@@ -4,34 +4,34 @@ import { createTestApp, type TestApp } from "./testApp.js";
 import getAuthToken from "./getAuthToken.js";
 
 
-let t: TestApp;
+let app: TestApp;
 
 beforeAll(async () => {
   // bull-board hoort bij de echte queues
-  t = await createTestApp({ echteQueues: true });
+  app = await createTestApp({ echteQueues: true });
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 
 describe("bull-board", () => {
   it("is zonder sessie niet te openen", async () => {
-    expect((await request(t.http).get("/api/queues")).status).toBe(401);
+    expect((await request(app.http).get("/api/queues")).status).toBe(401);
   });
 
   async function sessieCookie() {
-    const res = await request(t.http).post("/api/auth/queues").set("Authorization", getAuthToken("admin"));
+    const res = await request(app.http).post("/api/auth/queues").set("Authorization", getAuthToken("admin"));
     expect(res.status).toBe(200);
     const cookie = [res.headers["set-cookie"]].flat().find((c: string) => c.startsWith("queues_token="));
     return cookie as string;
   }
 
   it("alleen een admin krijgt een sessie", async () => {
-    expect((await request(t.http).post("/api/auth/queues")).status).toBe(401);
+    expect((await request(app.http).post("/api/auth/queues")).status).toBe(401);
     expect(
-      (await request(t.http).post("/api/auth/queues").set("Authorization", getAuthToken("speler"))).status,
+      (await request(app.http).post("/api/auth/queues").set("Authorization", getAuthToken("speler"))).status,
     ).toBe(403);
   });
 
@@ -44,13 +44,13 @@ describe("bull-board", () => {
 
   it("met de cookie is het overzicht te openen", async () => {
     const cookie = (await sessieCookie()).split(";")[0];
-    expect((await request(t.http).get("/api/queues").set("Cookie", cookie)).status).toBe(200);
-    expect((await request(t.http).get("/api/queues/api/queues").set("Cookie", cookie)).status).toBe(200);
+    expect((await request(app.http).get("/api/queues").set("Cookie", cookie)).status).toBe(200);
+    expect((await request(app.http).get("/api/queues/api/queues").set("Cookie", cookie)).status).toBe(200);
   });
 
   it("een gewoon inlogtoken als cookie is niet genoeg", async () => {
     const token = getAuthToken("admin").replace("Bearer ", "");
-    const res = await request(t.http).get("/api/queues").set("Cookie", `queues_token=${token}`);
+    const res = await request(app.http).get("/api/queues").set("Cookie", `queues_token=${token}`);
     expect(res.status).toBe(401);
   });
 });

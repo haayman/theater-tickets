@@ -11,10 +11,10 @@ import { createVoorstelling, REFUNDABLE, VRIJKAART } from "./reservering/createV
 import { QUEUE_NAMES } from "../src/queues/queue-names.js";
 import type { Voorstelling } from "../src/entities/index.js";
 
-let t: TestApp;
+let app: TestApp;
 let voorstelling: Voorstelling;
 
-const queue = (name: (typeof QUEUE_NAMES)[number]) => t.get<Queue>(getQueueToken(name) as any);
+const queue = (name: (typeof QUEUE_NAMES)[number]) => app.get<Queue>(getQueueToken(name) as any);
 
 /** wacht tot `check` waar is (de workers draaien asynchroon) */
 async function waitFor(check: () => Promise<boolean> | boolean, timeout = 10_000) {
@@ -26,7 +26,7 @@ async function waitFor(check: () => Promise<boolean> | boolean, timeout = 10_000
 }
 
 beforeAll(async () => {
-  t = await createTestApp({ echteQueues: true });
+  app = await createTestApp({ echteQueues: true });
   // alleen de jobs opruimen (niet obliterate: dat wist ook de instellingen die de app
   // bij het opstarten zet, zoals de globale concurrency)
   for (const name of QUEUE_NAMES) {
@@ -35,15 +35,15 @@ beforeAll(async () => {
       await queue(name).clean(0, 10_000, type);
     }
   }
-  const connection = t.em.getConnection();
+  const connection = app.em.getConnection();
   await connection.execute("delete from tickets");
   await connection.execute("delete from reserveringen");
   await connection.execute("delete from voorstellingen");
-  voorstelling = await createVoorstelling(t.em);
+  voorstelling = await createVoorstelling(app.em);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 beforeEach(() => {
@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe("echte queues", () => {
   it("nieuwe reservering: worker verstuurt de kaarten", async () => {
-    const res = await request(t.http)
+    const res = await request(app.http)
       .post("/api/reservering")
       .send({
         naam: "bezoeker",
@@ -67,7 +67,7 @@ describe("echte queues", () => {
   });
 
   it("webhook voor een onbekende reservering: job mislukt zonder retries", async () => {
-    const res = await request(t.http).post("/api/payment/bank/bestaat-niet").send({ id: "tr_x" });
+    const res = await request(app.http).post("/api/payment/bank/bestaat-niet").send({ id: "tr_x" });
     expect(res.status).toBe(200);
 
     await waitFor(async () => (await queue("paymentReceived").getFailedCount()) === 1);

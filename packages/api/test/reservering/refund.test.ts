@@ -19,26 +19,24 @@ import nodemailerMock from "nodemailer-mock";
 
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  app = t.http;
-  em = t.em;
-  await beforeAllReserveringen(t);
+  app = await createTestApp();
+  em = app.em;
+  await beforeAllReserveringen(app);
   reserveringRepository = em.getRepository(Reservering);
   voorstelling = await createVoorstelling(em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("/reservering", () => {
@@ -47,7 +45,7 @@ describe("/reservering", () => {
     it("should completely refund if set to 0", async () => {
       const uitvoeringId = voorstelling.uitvoeringen[REFUNDABLE].id;
 
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "noshow",
         email: "noshow@mail.example",
         uitvoering: uitvoeringId,
@@ -64,7 +62,7 @@ describe("/reservering", () => {
       nodemailerMock.mock.reset();
 
       // zet aantal op 0
-      res = await request(app)
+      res = await request(app.http)
         .put("/api/reservering/" + reserveringId)
         .send({
           id: reserveringId,
@@ -78,7 +76,7 @@ describe("/reservering", () => {
         });
 
       let sentMail = nodemailerMock.mock.getSentMail();
-      res = await request(app).get(
+      res = await request(app.http).get(
         `/api/reservering/${reserveringId}?include[]=logs&include[]=tickets`
       );
 
@@ -91,7 +89,7 @@ describe("/reservering", () => {
     it("should refund 1 ticket ", async () => {
       const uitvoeringId = voorstelling.uitvoeringen[REFUNDABLE].id;
 
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "noshow",
         email: "noshow@mail.example",
         uitvoering: uitvoeringId,
@@ -108,7 +106,7 @@ describe("/reservering", () => {
       nodemailerMock.mock.reset();
 
       // zet aantal op 1
-      res = await request(app)
+      res = await request(app.http)
         .put("/api/reservering/" + reserveringId1)
         .send({
           id: reserveringId1,
@@ -133,7 +131,7 @@ describe("/reservering", () => {
     it("should not refund vrijkaartje ", async () => {
       const uitvoeringId = voorstelling.uitvoeringen[REFUNDABLE].id;
 
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "friend",
         email: "friend@mail.example",
         uitvoering: uitvoeringId,
@@ -150,7 +148,7 @@ describe("/reservering", () => {
       nodemailerMock.mock.reset();
 
       // zet aantal op 1
-      res = await request(app)
+      res = await request(app.http)
         .put("/api/reservering/" + reserveringId1)
         .send({
           id: reserveringId1,
@@ -178,7 +176,7 @@ describe("/reservering", () => {
     it("should completely refund if deleted", async () => {
       const uitvoeringId = voorstelling.uitvoeringen[REFUNDABLE].id;
 
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "noshow",
         email: "noshow@mail.example",
         uitvoering: uitvoeringId,
@@ -194,7 +192,7 @@ describe("/reservering", () => {
 
       nodemailerMock.mock.reset();
 
-      res = await request(app).del("/api/reservering/" + reserveringId1);
+      res = await request(app.http).del("/api/reservering/" + reserveringId1);
 
       let sentMail = nodemailerMock.mock.getSentMail();
       // expect(
@@ -215,7 +213,7 @@ describe("/reservering", () => {
       */
       const uitvoeringId = voorstelling.uitvoeringen[REFUNDABLE].id;
 
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "ouder",
         email: "ouder@mail.example",
         uitvoering: uitvoeringId,
@@ -231,7 +229,7 @@ describe("/reservering", () => {
       const reserveringId = res.reservering.body.id;
 
       // wijzig prijs van 1 van de kaarten
-      res = await updateReservering(request(app), {
+      res = await updateReservering(request(app.http), {
         id: reserveringId,
         uitvoering: uitvoeringId,
         tickets: [
@@ -246,7 +244,7 @@ describe("/reservering", () => {
         ],
       });
 
-      res = await request(app).get(`/api/reservering/${reserveringId}`);
+      res = await request(app.http).get(`/api/reservering/${reserveringId}`);
 
       let sentMail = nodemailerMock.mock.getSentMail();
       const diff =
@@ -276,7 +274,7 @@ describe("/reservering", () => {
         - € 2.50 bijbetalen, geen refund van kind
       */
       const uitvoeringId = voorstelling.uitvoeringen[NON_REFUNDABLE].id;
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "Test",
         email: "arjen.haayman+test@gmail.com",
         uitvoering: uitvoeringId,
@@ -296,7 +294,7 @@ describe("/reservering", () => {
 
       const reserveringId = res.reservering.body.id;
       // maak er 2 volwassenen van
-      res = await updateReservering(request(app), {
+      res = await updateReservering(request(app.http), {
         id: reserveringId,
         uitvoering: uitvoeringId,
         tickets: [
@@ -312,7 +310,7 @@ describe("/reservering", () => {
       });
 
       let sentMail = nodemailerMock.mock.getSentMail();
-      res = await request(app).get(
+      res = await request(app.http).get(
         `/api/reservering/${reserveringId}?include[]=logs&include[]=tickets`
       );
 
@@ -335,7 +333,7 @@ describe("/reservering", () => {
       3) zet reservering weer op 2 => tekoop = false, nieuwe mail met tickets
       */
     const uitvoeringId = voorstelling.uitvoeringen[NON_REFUNDABLE].id;
-    let res: any = await createReservering(request(app), {
+    let res: any = await createReservering(request(app.http), {
       naam: "Test",
       email: "arjen.haayman+test@gmail.com",
       uitvoering: voorstelling.uitvoeringen[NON_REFUNDABLE].id,
@@ -357,7 +355,7 @@ describe("/reservering", () => {
 
     const reserveringId = res.reservering.body.id;
     // zet 1 kaart te koop
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId,
       uitvoering: uitvoeringId,
       tickets: [
@@ -371,7 +369,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset();
 
     // zet reservering weer op 2 => tekoop = false, nieuwe mail met tickets
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId,
       uitvoering: uitvoeringId,
       tickets: [
@@ -393,7 +391,7 @@ describe("/reservering", () => {
       3) koop beide weer terug
       */
     const uitvoeringId = voorstelling.uitvoeringen[NON_REFUNDABLE].id;
-    let res: any = await createReservering(request(app), {
+    let res: any = await createReservering(request(app.http), {
       naam: "Test",
       email: "arjen.haayman+test@gmail.com",
       uitvoering: uitvoeringId,
@@ -414,7 +412,7 @@ describe("/reservering", () => {
     });
     const reserveringId = res.reservering.body.id;
     // zet beide kaarten te koop
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId,
       uitvoering: uitvoeringId,
       tickets: [
@@ -432,7 +430,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset();
 
     // zet reservering weer op 2 => tekoop = false, nieuwe mail met tickets
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId,
       uitvoering: uitvoeringId,
       tickets: [
@@ -447,7 +445,7 @@ describe("/reservering", () => {
       ],
     });
 
-    res = await request(app).get(`/api/reservering/${reserveringId}`);
+    res = await request(app.http).get(`/api/reservering/${reserveringId}`);
 
     const { tickets } = res.body;
 
@@ -470,7 +468,7 @@ describe("/reservering", () => {
 
     // stap 1: koop en betaal kaarten
     let res: any = await createReservering(
-      request(app),
+      request(app.http),
       {
         naam: faker.name.findName(),
         email: faker.internet.email(),
@@ -487,7 +485,7 @@ describe("/reservering", () => {
     const reserveringId = res.reservering.body.id;
 
     // ga op de wachtlijst staan
-    await createReservering(request(app), {
+    await createReservering(request(app.http), {
       naam: faker.name.findName(),
       email: faker.internet.email(),
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -502,7 +500,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset(); // not interested in these mails
 
     // geef 1 kaartje vrij
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId,
       uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
       tickets: [

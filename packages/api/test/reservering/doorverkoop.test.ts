@@ -18,26 +18,24 @@ import nodemailerMock from "nodemailer-mock";
 
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  app = t.http;
-  em = t.em;
-  await beforeAllReserveringen(t);
+  app = await createTestApp();
+  em = app.em;
+  await beforeAllReserveringen(app);
   reserveringRepository = em.getRepository(Reservering);
   voorstelling = await createVoorstelling(em);
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("/reservering", () => {
@@ -59,7 +57,7 @@ describe("/reservering", () => {
       // over 10 dagen
       const uitvoeringId = voorstelling.uitvoeringen[NON_REFUNDABLE].id;
 
-      let res = await createReservering(request(app), {
+      let res = await createReservering(request(app.http), {
         naam: "verkoper",
         email: "verkoper@mail.example",
         uitvoering: uitvoeringId,
@@ -77,7 +75,7 @@ describe("/reservering", () => {
       nodemailerMock.mock.reset();
 
       // geef 2 kaartjes vrij
-      res = await updateReservering(request(app), {
+      res = await updateReservering(request(app.http), {
         id: reserveringId1,
         uitvoering: uitvoeringId,
         tickets: [
@@ -95,7 +93,7 @@ describe("/reservering", () => {
       nodemailerMock.mock.reset();
 
       // nu koopt iemand een kaartje op dezelfde avond
-      res = await createReservering(request(app), {
+      res = await createReservering(request(app.http), {
         naam: "koper1",
         email: "test2@mail.example",
         uitvoering: uitvoeringId,
@@ -117,7 +115,7 @@ describe("/reservering", () => {
       nodemailerMock.mock.reset();
 
       // nu koopt iemand een kaartje op een andere avond
-      res = await createReservering(request(app), {
+      res = await createReservering(request(app.http), {
         naam: "koper2",
         email: "test3@mail.example",
         uitvoering: voorstelling.uitvoeringen[REFUNDABLE].id,
@@ -148,7 +146,7 @@ describe("/reservering", () => {
       // over 10 dagen
       const uitvoeringId = voorstelling.uitvoeringen[NON_REFUNDABLE].id;
 
-      let res: any = await createReservering(request(app), {
+      let res: any = await createReservering(request(app.http), {
         naam: "verkoper",
         email: "verkoper@mail.example",
         uitvoering: uitvoeringId,
@@ -163,7 +161,7 @@ describe("/reservering", () => {
       const reserveringId1 = res.reservering.body.id;
       expect(res.reservering.body.wachtlijst).toBe(false);
 
-      res = await createReservering(request(app), {
+      res = await createReservering(request(app.http), {
         naam: "In wachtlijst",
         email: "koper1@gmail.com",
         uitvoering: uitvoeringId,
@@ -177,7 +175,7 @@ describe("/reservering", () => {
       expect(res.reservering.body.wachtlijst).toBe(true);
       const reserveringId2 = res.reservering.body.id;
 
-      res = await createReservering(request(app), {
+      res = await createReservering(request(app.http), {
         naam: "In wachtlijst",
         email: "koper2@gmail.com",
         uitvoering: uitvoeringId,
@@ -194,7 +192,7 @@ describe("/reservering", () => {
 
       nodemailerMock.mock.reset();
 
-      res = await request(app).del("/api/reservering/" + reserveringId1);
+      res = await request(app.http).del("/api/reservering/" + reserveringId1);
 
       let sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(3);
@@ -202,11 +200,11 @@ describe("/reservering", () => {
         2
       );
 
-      res = await request(app).get("/api/reservering/" + reserveringId2);
+      res = await request(app.http).get("/api/reservering/" + reserveringId2);
       expect(res.body.openstaandBedrag).toBe(10);
 
       // betaal door zelfde bestellingen nog een keer te doen
-      await updateReservering(request(app), {
+      await updateReservering(request(app.http), {
         id: reserveringId2,
         uitvoering: uitvoeringId,
         tickets: [
@@ -216,7 +214,7 @@ describe("/reservering", () => {
           },
         ],
       });
-      await updateReservering(request(app), {
+      await updateReservering(request(app.http), {
         id: reserveringId3,
         uitvoering: uitvoeringId,
         tickets: [
@@ -227,7 +225,7 @@ describe("/reservering", () => {
         ],
       });
 
-      res = await request(app).get("/api/uitvoering/" + uitvoeringId);
+      res = await request(app.http).get("/api/uitvoering/" + uitvoeringId);
       expect(res.body.wachtlijst).toBe(0);
       expect(res.body.te_koop).toBe(0);
       expect(res.body.aantal_plaatsen).toBe(2);
@@ -243,7 +241,7 @@ describe("/reservering", () => {
       */
     const uitvoeringId = voorstelling.uitvoeringen[NON_REFUNDABLE].id;
 
-    let res: any = await createReservering(request(app), {
+    let res: any = await createReservering(request(app.http), {
       naam: "noshow",
       email: "noshow@mail.example",
       uitvoering: uitvoeringId,
@@ -260,7 +258,7 @@ describe("/reservering", () => {
     nodemailerMock.mock.reset();
 
     // verkoop 1 volwassene
-    res = await updateReservering(request(app), {
+    res = await updateReservering(request(app.http), {
       id: reserveringId1,
       uitvoering: uitvoeringId,
       tickets: [
@@ -273,7 +271,7 @@ describe("/reservering", () => {
 
     let sentMail = nodemailerMock.mock.getSentMail();
 
-    await createReservering(request(app), {
+    await createReservering(request(app.http), {
       naam: "kind",
       email: "kind@mail.example",
       uitvoering: uitvoeringId,
@@ -291,7 +289,7 @@ describe("/reservering", () => {
       sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
     ).toBeFalsy();
 
-    res = await request(app).get("/api/uitvoering/" + uitvoeringId);
+    res = await request(app.http).get("/api/uitvoering/" + uitvoeringId);
     expect(res.body.wachtlijst).toBe(0);
 
     // kaart is niet verkocht

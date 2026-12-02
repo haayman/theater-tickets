@@ -13,16 +13,14 @@ import { createTestApp, TestApp } from "../testApp.js";
 let authToken;
 let em: EntityManager;
 let reserveringRepository: EntityRepository<Reservering>;
-let t: TestApp;
-let app;
+let app: TestApp;
 
 let voorstelling: Voorstelling;
 
 beforeAll(async () => {
-  t = await createTestApp();
-  app = t.http;
-  em = t.em;
-  await beforeAllReserveringen(t);
+  app = await createTestApp();
+  em = app.em;
+  await beforeAllReserveringen(app);
   reserveringRepository = em.getRepository(Reservering);
   voorstelling = await createVoorstelling(em);
   authToken = getAuthToken();
@@ -30,11 +28,11 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await beforeEachReserveringen(t);
+  await beforeEachReserveringen(app);
 });
 
 afterAll(async () => {
-  await t.close();
+  await app.close();
 });
 
 describe("/reservering", () => {
@@ -70,7 +68,7 @@ describe("/reservering", () => {
     });
 
     it("should return alle reserveringen", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .get("/api/reservering")
         .set("Authorization", authToken);
       expect(res.status).toBe(200);
@@ -80,7 +78,7 @@ describe("/reservering", () => {
     });
 
     it("should return not authorized", async () => {
-      const res = await request(app).get("/api/reservering");
+      const res = await request(app.http).get("/api/reservering");
       expect(res.status).toBe(401);
     });
   });
@@ -95,7 +93,7 @@ describe("/reservering", () => {
       await em.persist(reservering).flush();
 
       const id = reservering.id;
-      const res = await request(app)
+      const res = await request(app.http)
         .get("/api/reservering/" + id)
         .set("Authorization", authToken);
       expect(res.status).toBe(200);
@@ -103,7 +101,7 @@ describe("/reservering", () => {
     });
 
     it("should return 404 not found", async () => {
-      const res = await request(app)
+      const res = await request(app.http)
         .get("/api/reservering/1")
         .set("Authorization", authToken);
       expect(res.status).toBe(404);

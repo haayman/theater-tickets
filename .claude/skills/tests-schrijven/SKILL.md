@@ -71,12 +71,12 @@ laadt `database/schema.sql`, de procedure en de triggers.
 
 - **`createTestApp()`** (`test/testApp.ts`) is de enige plek die weet hoe de app
   opstart; tests gebruiken alleen `{ http, em, queues, get, close }`.
-  - `request(t.http)` voor HTTP, `t.em.fork()` voor data klaarzetten/controleren,
-    `t.get(Klasse)` voor een provider (bv. een processor).
-  - Altijd `await t.close()` in `afterAll`.
+  - `request(app.http)` voor HTTP, `app.em.fork()` voor data klaarzetten/controleren,
+    `app.get(Klasse)` voor een provider (bv. een processor).
+  - Altijd `await app.close()` in `afterAll`.
 - **Queues**: standaard nep-queues (`test/fakeQueues.ts`) die jobs direct uitvoeren
-  met de echte processors. Controleer met `t.queues.jobsFor("naam")` en
-  `t.queues.failed()`. Met `t.queues.handmatig()` + `await t.queues.drain()` test je
+  met de echte processors. Controleer met `app.queues.jobsFor("naam")` en
+  `app.queues.failed()`. Met `app.queues.handmatig()` + `await app.queues.drain()` test je
   de toestand vlak na een request. `createTestApp({ echteQueues: true })` gebruikt
   echte BullMQ-workers (zie `test/echte-queues.test.ts`); wacht dan met een
   `waitFor`-lus.
