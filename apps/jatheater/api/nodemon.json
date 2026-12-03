@@ -1,0 +1,14 @@
+{
+  "watch": [
+    "server.ts",
+    "config/",
+    "../../../packages/api/dist/"
+  ],
+  "ext": "ts,js,json,cjs",
+  "ignore": [
+    "node_modules/",
+    "dist/"
+  ],
+  "exec": "tsc && node --inspect --trace-deprecation dist/server.js",
+  "delay": 1500
+}

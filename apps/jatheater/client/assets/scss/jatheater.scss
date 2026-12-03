@@ -1,0 +1,40 @@
+/*
+ * Ja!Theater, naar jatheater.nl: Libre Franklin, witte koppen in vette
+ * hoofdletters, rustig grijs; oranje als accent (knoppen, links, datums).
+ */
+:root {
+  --tt-font-body: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --tt-tint: rgba(255, 255, 255, 0.05);
+  --tt-border: rgba(255, 255, 255, 0.1);
+}
+
+h1,
+h2,
+h3 {
+  color: #fff;
+  font-weight: 800;
+}
+
+h1,
+h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.tt-section-title {
+  color: #ddd;
+}
+
+.tt-navbar {
+  background: #262626 !important;
+}
+
+a,
+.v-application a {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

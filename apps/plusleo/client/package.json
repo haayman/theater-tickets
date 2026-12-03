@@ -1,0 +1,18 @@
+{
+  "name": "@plusleo/client",
+  "version": "1.0.0",
+  "description": "PlusLeo ticket client",
+  "author": "Arjen Haayman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --host",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview"
+  },
+  "dependencies": {
+    "@theater-tickets/client": "workspace:*",
+    "nuxt": "catalog:"
+  }
+}
