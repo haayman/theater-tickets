@@ -1,6 +1,6 @@
 <template>
-  <div :class="{ 'booking-page': !user }">
-    <voorstelling-header v-if="!user" :voorstelling="voorstelling" class="booking-page__info" />
+  <div class="booking-page">
+    <voorstelling-header :voorstelling="voorstelling" class="booking-page__info" />
 
     <div v-if="reservering" class="booking-page__aside">
       <v-form
@@ -376,7 +376,7 @@ async function annuleren() {
 </script>
 
 <style lang="scss" scoped>
-/* bezoekers: informatie links, bestellen rechts (blijft in beeld bij scrollen) */
+/* informatie links, bestellen rechts (blijft in beeld bij scrollen) */
 .booking-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
@@ -398,12 +398,6 @@ async function annuleren() {
   .booking-page .booking-page__aside {
     position: static;
   }
-}
-
-/* beheer (ingelogd): alleen de kaart, gecentreerd */
-div:not(.booking-page) > .booking-page__aside {
-  max-width: 640px;
-  margin: 0 auto;
 }
 
 .booking-card {

@@ -75,6 +75,17 @@ describe("Reserveren: nieuwe reservering", () => {
     expect(reservering.uitvoering_id).toBe(11);
   });
 
+  it("toont bezoekers de informatie over de voorstelling naast het bestelformulier", () => {
+    const { wrapper } = mountReserveren();
+    expect(wrapper.find(".voorstelling-info h1").text()).toBe("De Notenkraker");
+  });
+
+  it("toont ook ingelogde gebruikers de informatie over de voorstelling", () => {
+    localStorage.setItem("user", JSON.stringify({ id: "u1", role: "speler", name: "Speler" }));
+    const { wrapper } = mountReserveren();
+    expect(wrapper.find(".voorstelling-info h1").text()).toBe("De Notenkraker");
+  });
+
   it("vraagt bij één uitvoering niet om een datum te kiezen", () => {
     const { wrapper } = mountReserveren();
     const kopjes = wrapper.findAll(".tt-section-title").map((kopje) => kopje.text());

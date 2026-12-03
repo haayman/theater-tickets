@@ -17,23 +17,11 @@
     </header>
 
     <section v-if="voorstelling.description" class="voorstelling-info__section">
-      <!-- eslint-disable vue/no-v-html -- SanitizedHTML -->
-      <div
+      <ExpandableText
+        :html="voorstelling.descriptionHtml"
+        collapsed-height="11em"
         class="voorstelling-info__description"
-        :class="{ 'voorstelling-info__description--collapsed': collapsible && !expanded }"
-        v-html="voorstelling.descriptionHtml"
       />
-      <!-- eslint-enable vue/no-v-html -->
-      <v-btn
-        v-if="collapsible"
-        variant="text"
-        density="comfortable"
-        class="voorstelling-info__toggle"
-        :append-icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? "Minder tonen" : "Lees meer" }}
-      </v-btn>
     </section>
 
     <div v-if="voorstelling.locatie || voorstelling.opmerkingen" class="voorstelling-info__practical">
@@ -77,15 +65,6 @@ const props = defineProps<{
   voorstelling: Voorstelling;
 }>();
 
-/** ingeklapt tonen boven deze lengte (tekens zonder opmaak) */
-const COLLAPSE_LENGTH = 500;
-
-const expanded = ref(false);
-
-const collapsible = computed(
-  () => (props.voorstelling.description || "").replace(/<[^>]*>/g, "").length > COLLAPSE_LENGTH,
-);
-
 /** de speeldagen, bv. "21, 22 en 30 december 2026" */
 const dates = computed(() =>
   formatDateList(props.voorstelling.uitvoeringen.map((uitvoering) => uitvoering.aanvang)),
@@ -126,23 +105,11 @@ const dates = computed(() =>
   margin-bottom: 24px;
 }
 
-.voorstelling-info__description {
+.voorstelling-info__description :deep(.expandable__content) {
   white-space: pre-wrap;
   font-size: 1rem;
   line-height: 1.7;
   max-width: 68ch;
-
-  // ingeklapt: de eerste regels, onderaan vervaagd
-  &--collapsed {
-    max-height: 11em;
-    overflow: hidden;
-    mask-image: linear-gradient(to bottom, black 60%, transparent);
-  }
-}
-
-.voorstelling-info__toggle {
-  margin-left: -12px;
-  margin-top: 4px;
 }
 
 // auto-fill: één vak (alleen locatie of alleen opmerkingen) blijft half zo breed

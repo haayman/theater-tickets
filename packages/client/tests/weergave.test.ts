@@ -15,6 +15,8 @@ import VoorstellingList from "~/components/voorstelling/VoorstellingList.vue";
 import VoorstellingSummary from "~/components/voorstelling/VoorstellingSummary.vue";
 import UitvoeringStatus from "~/components/UitvoeringStatus.vue";
 import Uitvoeringen from "~/components/Uitvoeringen.vue";
+import ExpandableText from "~/components/ExpandableText.vue";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 import UitvoeringenList from "~/components/beheer/UitvoeringenList.vue";
 import NotifcationRenderer from "~/components/NotifcationRenderer.vue";
 import DefaultLayout from "~/layouts/default.vue";
@@ -151,6 +153,55 @@ describe("voorstellingen", () => {
     expect(nuxt.router.push).toHaveBeenCalledWith({ name: "beheer-reserveringen", query: { uitvoering_id: 12 } });
     expect(w.findAll("tr")[2]!.classes()).toContain("table-active");
   });
+
+describe("uitklapbare tekst", () => {
+  /**
+   * jsdom rekent geen hoogtes uit: zet de hoogte van de hele tekst (scrollHeight)
+   * en wat er ingeklapt zichtbaar is (clientHeight) vast
+   */
+  function tekstHoogte(scrollHeight: number, clientHeight: number) {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(scrollHeight);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(clientHeight);
+  }
+
+  const mountTekst = () =>
+    mountPagina(ExpandableText, { html: SanitizedHTML.from("<p>Een lange tekst</p>"), collapsedHeight: "4.5em" });
+  const knopTekst = (w: VueWrapper) => w.find(".expandable__toggle").text();
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("toont geen 'Lees meer' als de tekst past", async () => {
+    tekstHoogte(80, 80);
+    const w = await mountTekst();
+    expect(w.find(".expandable__toggle").exists()).toBe(false);
+    expect(w.text()).toContain("Een lange tekst");
+  });
+
+  it("begint ingeklapt als de tekst niet past", async () => {
+    tekstHoogte(500, 72);
+    const w = await mountTekst();
+    expect(knopTekst(w)).toBe("Lees meer");
+    expect(w.find(".expandable__content").classes()).toContain("expandable__content--collapsed");
+  });
+
+  it("klapt uit tot de hoogte van de tekst en weer in", async () => {
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 0;
+    });
+    tekstHoogte(500, 72);
+    const w = await mountTekst();
+    const inhoud = w.find(".expandable__content");
+
+    await w.find(".expandable__toggle").trigger("click");
+    expect(knopTekst(w)).toBe("Minder tonen");
+    expect((inhoud.element as HTMLElement).style.maxHeight).toBe("500px");
+
+    await w.find(".expandable__toggle").trigger("click");
+    expect(knopTekst(w)).toBe("Lees meer");
+    expect((inhoud.element as HTMLElement).style.maxHeight).toBe("4.5em");
+  });
+});
 
 describe("uitvoeringen kiezen: één of meer", () => {
   const tweedeUitvoering = { id: 12, aanvang: addDays(binnenkort, 1), aantal_plaatsen: 40, vrije_plaatsen: 40 };

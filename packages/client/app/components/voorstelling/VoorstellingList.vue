@@ -1,13 +1,12 @@
 <template>
-  <v-container>
+  <div class="voorstelling-grid">
     <VoorstellingSummary
-      v-for="(voorstelling, index) in voorstellingen"
-      :key="index"
+      v-for="voorstelling in voorstellingen"
+      :key="voorstelling.id ?? undefined"
       :voorstelling="voorstelling"
-      class="voorstelling-summary p-3"
-      @click="toVoorstelling(voorstelling.id)"
+      @open="toVoorstelling(voorstelling.id)"
     />
-  </v-container>
+  </div>
 </template>
 <script setup lang="ts">
 import type { Voorstelling } from "~/models";
@@ -23,7 +22,9 @@ function toVoorstelling(id: number | null) {
 }
 </script>
 <style lang="scss">
-.voorstelling-summary {
-  cursor: pointer;
+.voorstelling-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
 }
 </style>
