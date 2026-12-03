@@ -45,6 +45,14 @@ function reservering() {
 
 const onderwerpen = () => nodemailerMock.mock.getSentMail().map((m) => m.subject);
 
+/** de berichten in het logboek van een reservering, oudste eerst */
+async function logberichten(id: string) {
+  const rows = await app.em
+    .getConnection()
+    .execute("select message from logs where reservering_id = ? order by id", [id]);
+  return rows.map((row: { message: string }) => row.message);
+}
+
 describe("betalingen verwerken", () => {
   it("een herhaalde webhook doet niets meer", async () => {
     const { reservering: res } = await createReservering(request(app.http), reservering());
@@ -59,6 +67,19 @@ describe("betalingen verwerken", () => {
 
     expect(app.queues.jobsFor("verwerkTekoop")).toHaveLength(1);
     expect(onderwerpen()).toHaveLength(mailsNaEerste);
+  });
+
+  describe("in het logboek", () => {
+    it("staat een betaalde betaling in het Nederlands", async () => {
+      const { reservering: res } = await createReservering(request(app.http), reservering(), "paid");
+      // 2 volwassenen à €10
+      expect(await logberichten(res.body.id)).toContain("Betaald: 2x volwassenen: €20.00");
+    });
+
+    it("staat een verlopen betaling in het Nederlands", async () => {
+      const { reservering: res } = await createReservering(request(app.http), reservering(), "expired");
+      expect(await logberichten(res.body.id)).toContain("Betaling verlopen: 2x volwassenen: €20.00");
+    });
   });
 
   describe("na een mislukte betaling", () => {

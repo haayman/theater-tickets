@@ -20,6 +20,21 @@ import type { JobQueue } from "../queues/queue-names.js";
  * `betaalstatus`. Mollie roept de webhook vaker aan (retries, en ook bij een
  * refund of chargeback); dat mag niet tot dubbele verkoop of mails leiden.
  */
+/** de status van een Mollie-betaling als begin van een logregel, bv. "Betaald" */
+const PAYMENT_STATUS_TEXT: Record<string, string> = {
+  paid: "Betaald",
+  open: "Betaling open",
+  pending: "Betaling in behandeling",
+  authorized: "Betaling goedgekeurd",
+  expired: "Betaling verlopen",
+  canceled: "Betaling geannuleerd",
+  failed: "Betaling mislukt",
+};
+
+export function paymentStatusText(status: string) {
+  return PAYMENT_STATUS_TEXT[status] ?? `Betaling ${status}`;
+}
+
 @Injectable()
 export class BetalingVerwerker {
   constructor(
@@ -63,7 +78,7 @@ export class BetalingVerwerker {
           ticket.saldo = 0;
         }
       }
-      Log.addMessage(reservering, `Status ${Ticket.description(tickets)}: ${status}`);
+      Log.addMessage(reservering, `${paymentStatusText(status)}: ${Ticket.description(tickets, ", ")}`);
 
       if (status === "paid") {
         afterCommit(() => this.verwerkTekoop.add("verwerkTekoop", molliePayment.amount));
