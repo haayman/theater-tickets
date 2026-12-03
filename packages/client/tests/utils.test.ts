@@ -3,6 +3,7 @@ import { formatBytes, formatDate, formatMoney } from "~/utils/filters";
 import { formatDateList } from "~/utils/formatDateList";
 import { email, match, required } from "~/utils/validation";
 import { parseError } from "~/utils/parseError";
+import { plainTextToHtml } from "~/utils/plainTextToHtml";
 
 describe("formatMoney", () => {
   it("toont een bedrag in euro's, Nederlandse notatie", () => {
@@ -112,5 +113,19 @@ describe("formatDateList", () => {
     expect(formatDateList([day(2026, 12, 30), day(2027, 1, 2), day(2027, 1, 3)])).toBe(
       "30 december 2026, 2 en 3 januari 2027",
     );
+  });
+});
+
+describe("plainTextToHtml (oude teksten in de rich-text-editor)", () => {
+  // gewone tekst wordt alinea's; wat al HTML is blijft ongemoeid
+  it.each([
+    { tekst: "Eén regel", html: "<p>Eén regel</p>" },
+    { tekst: "Alinea een\n\nAlinea twee", html: "<p>Alinea een</p><p>Alinea twee</p>" },
+    { tekst: "Regel een\nRegel twee", html: "<p>Regel een<br>Regel twee</p>" },
+    { tekst: "Kaarten < €10 & gratis", html: "<p>Kaarten &lt; €10 &amp; gratis</p>" },
+    { tekst: "<p>Al <b>HTML</b></p>", html: "<p>Al <b>HTML</b></p>" },
+    { tekst: "", html: "" },
+  ])("'$tekst' wordt '$html'", ({ tekst, html }) => {
+    expect(plainTextToHtml(tekst)).toBe(html);
   });
 });

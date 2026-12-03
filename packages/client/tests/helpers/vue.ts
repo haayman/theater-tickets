@@ -21,6 +21,7 @@ import { useAuth } from "../../app/composables/useAuth";
 import { useServerChanges } from "../../app/composables/useServerChanges";
 import * as filters from "../../app/utils/filters";
 import * as dateListUtils from "../../app/utils/formatDateList";
+import * as plainTextUtils from "../../app/utils/plainTextToHtml";
 import * as validation from "../../app/utils/validation";
 import * as parseErrorUtils from "../../app/utils/parseError";
 import { fakeServerEvents } from "./eventSource";
@@ -110,7 +111,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   vi.stubGlobal("useAuth", useAuth);
   vi.stubGlobal("useServerChanges", useServerChanges);
   const serverEvents = fakeServerEvents();
-  for (const [name, fn] of Object.entries({ ...filters, ...dateListUtils, ...validation, ...parseErrorUtils })) {
+  for (const [name, fn] of Object.entries({ ...filters, ...dateListUtils, ...plainTextUtils, ...validation, ...parseErrorUtils })) {
     vi.stubGlobal(name, fn);
   }
 

@@ -91,7 +91,7 @@ describe("HTML van de beheerder", () => {
     nuxt.api.get.mockResolvedValue([voorstellingData]);
     const w = await mountPagina(BeheerVoorstellingen);
     expect(uitvoerbaar(w)).toEqual([]);
-    expect(w.find(".kolom-description b").text()).toBe("Kerst");
+    expect(w.find(".voorstelling-row__description b").text()).toBe("Kerst");
   });
 });
 

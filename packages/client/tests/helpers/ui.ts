@@ -163,6 +163,26 @@ export const InfiniteScroll = defineComponent({
   </div>`,
 });
 
+/** <v-date-input>: een datumveld (jjjj-mm-dd) dat een Date (lokale middernacht) doorgeeft */
+export const DateInput = defineComponent({
+  name: "VDateInput",
+  props: ["modelValue", "label", "hint"],
+  emits: ["update:modelValue"],
+  methods: {
+    iso(date: Date | null) {
+      if (!date) return "";
+      const pad = (value: number) => String(value).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    },
+    change(value: string) {
+      const [year, month, day] = value.split("-").map(Number);
+      this.$emit("update:modelValue", new Date(year!, month! - 1, day!));
+    },
+  },
+  template:
+    '<label class="v-date-input">{{ label }}<input type="date" :value="iso(modelValue)" @change="change($event.target.value)"><span class="hint">{{ hint }}</span></label>',
+});
+
 export const uiStubs = {
   VTextField: Field,
   VTextarea: Field,
@@ -200,4 +220,5 @@ export const uiStubs = {
   VSnackbar: Snackbar,
   VTooltip: Tooltip,
   VInfiniteScroll: InfiniteScroll,
+  VDateInput: DateInput,
 };

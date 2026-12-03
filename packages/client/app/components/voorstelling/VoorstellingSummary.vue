@@ -9,8 +9,8 @@
   >
     <div class="voorstelling__poster">
       <img
-        v-if="voorstelling.poster || voorstelling.thumbnail"
-        :src="voorstelling.poster || voorstelling.thumbnail"
+        v-if="voorstelling.poster"
+        :src="voorstelling.poster"
         :alt="`poster ${voorstelling.title}`"
       >
       <v-icon v-else icon="mdi-drama-masks" size="48" class="voorstelling__placeholder" />

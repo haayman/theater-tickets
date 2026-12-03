@@ -18,6 +18,8 @@ const config = defineNuxtConfig({
     head: {
       //      titleTemplate: "%s - " + process.env.APP_TITLE,
       title: process.env.APP_TITLE || "Theater tickets",
+      // de site is Nederlands (voorlezen, afbreken, datumvelden)
+      htmlAttrs: { lang: "nl" },
       meta: [
         { charset: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -82,6 +84,7 @@ const config = defineNuxtConfig({
         VTextField: { variant: "outlined", density: "comfortable" },
         VTextarea: { variant: "outlined", density: "comfortable" },
         VSelect: { variant: "outlined", density: "comfortable" },
+        VDateInput: { variant: "outlined", density: "comfortable" },
         VAlert: { variant: "tonal", rounded: "lg" },
         // vlakken met een rustige rand in plaats van een schaduw (zie main.scss)
         VCard: { variant: "flat", class: "tt-panel" },

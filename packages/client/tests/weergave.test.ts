@@ -448,10 +448,57 @@ describe("beheerpagina's", () => {
     nuxt.api.get.mockResolvedValue([voorstellingData]);
     nuxt.api.del.mockResolvedValue({});
     const w = await mountPagina(BeheerVoorstellingen);
-    await w.find("a[href='#delete']").trigger("click");
+    await w.find("[aria-label='Verwijderen']").trigger("click");
     await flushPromises();
     expect(nuxt.api.del).toHaveBeenCalledWith("/voorstelling/1");
-    expect(w.findAll(".rij")).toHaveLength(0);
+    expect(w.findAll(".voorstelling-row")).toHaveLength(0);
+  });
+
+  it("voorstellingen: meldt het als verwijderen niet mag en houdt de voorstelling", async () => {
+    vi.stubGlobal("confirm", () => true);
+    const meldingen: string[] = [];
+    const luister = (melding: unknown) => meldingen.push((melding as { message: string }).message);
+    useNotifyBus.on(luister);
+    nuxt.api.get.mockResolvedValue([voorstellingData]);
+    nuxt.api.del.mockRejectedValue(Object.assign(new Error("400"), { data: "Er zijn nog reserveringen" }));
+    const w = await mountPagina(BeheerVoorstellingen);
+    await w.find("[aria-label='Verwijderen']").trigger("click");
+    await flushPromises();
+    useNotifyBus.off(luister);
+    expect(meldingen).toEqual(["Verwijderen lukte niet: Er zijn nog reserveringen"]);
+    expect(w.findAll(".voorstelling-row")).toHaveLength(1);
+  });
+
+  it("voorstellingen: toont per voorstelling de speeldata, uitvoeringen en bezetting", async () => {
+    const aanvang = new Date(2030, 1, 1, 20, 0);
+    nuxt.api.get.mockResolvedValue([
+      {
+        ...voorstellingData,
+        uitvoeringen: [
+          { id: 11, aanvang, aantal_plaatsen: 40, gereserveerd: 12 },
+          { id: 12, aanvang: addDays(aanvang, 1), aantal_plaatsen: 40, gereserveerd: 30 },
+        ],
+      },
+    ]);
+    const w = await mountPagina(BeheerVoorstellingen);
+    const gegevens = w.findAll(".voorstelling-row__meta span").map((deel) => deel.text());
+    // 12 + 30 van 40 + 40
+    expect(gegevens).toEqual(["1 en 2 februari 2030", "2 uitvoeringen", "42 van 80 plaatsen gereserveerd"]);
+  });
+
+  it("voorstellingen: markeert een niet-actieve voorstelling", async () => {
+    nuxt.api.get.mockResolvedValue([{ ...voorstellingData, active: false }, { ...voorstellingData, id: 2, active: true }]);
+    const w = await mountPagina(BeheerVoorstellingen);
+    const rijen = w.findAll(".voorstelling-row");
+    expect(rijen[0]!.text()).toContain("Niet actief");
+    expect(rijen[1]!.text()).not.toContain("Niet actief");
+  });
+
+  it("voorstellingen: opent de voorstelling als je op de rij klikt", async () => {
+    nuxt.api.get.mockResolvedValue([voorstellingData]);
+    const w = await mountPagina(BeheerVoorstellingen);
+    await w.find(".voorstelling-row").trigger("click");
+    expect(nuxt.router.push).toHaveBeenCalledWith({ name: "beheer-voorstelling-id", params: { id: 1 } });
   });
 
   it("voorstellingen: toont met de schakelaar ook niet-actieve voorstellingen", async () => {
@@ -469,6 +516,12 @@ describe("beheerpagina's", () => {
     const w = await mountPagina(BeheerVoorstellingWijzigen);
     expect(w.text()).toContain("Voorstelling");
     expect(w.findAll("input").map((i) => (i.element as HTMLInputElement).value)).toContain("De Notenkraker");
+  });
+
+  it("een nieuwe voorstelling staat standaard op actief", async () => {
+    const w = await mountPagina(BeheerVoorstellingNieuw);
+    const actief = w.findAll(".v-checkbox").find((veld) => veld.text().includes("Actief"))!;
+    expect((actief.find("input").element as HTMLInputElement).checked).toBe(true);
   });
 
   it("voorstelling toevoegen begint met een leeg formulier", async () => {
