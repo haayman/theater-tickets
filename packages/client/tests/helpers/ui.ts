@@ -136,6 +136,33 @@ export const Tooltip = defineComponent({
   template: '<span><slot name="activator" :props="{}" /><span class="tooltip">{{ text }}</span></span>',
 });
 
+/**
+ * <v-infinite-scroll>: in de browser vraagt hij "laad meer" zodra het einde in
+ * beeld komt. De nep vraagt het één keer bij het tonen en daarna bij een klik
+ * op "Meer laden"; met done() geeft het component door of er meer is (ok),
+ * alles binnen is (empty) of het misging (error). Toont dan de slots empty of
+ * error, met de knop "Opnieuw" via de slot-props.
+ */
+export const InfiniteScroll = defineComponent({
+  name: "VInfiniteScroll",
+  emits: ["load"],
+  data: () => ({ status: "ok" }),
+  mounted() {
+    this.loadMore();
+  },
+  methods: {
+    loadMore() {
+      this.status = "loading";
+      this.$emit("load", { side: "end", done: (status: string) => (this.status = status) });
+    },
+  },
+  template: `<div><slot />
+    <slot v-if="status === 'empty'" name="empty" />
+    <slot v-else-if="status === 'error'" name="error" :props="{ onClick: loadMore }" />
+    <button v-else-if="status === 'ok'" class="load-more" @click="loadMore">Meer laden</button>
+  </div>`,
+});
+
 export const uiStubs = {
   VTextField: Field,
   VTextarea: Field,
@@ -172,4 +199,5 @@ export const uiStubs = {
   VListItemTitle: Slot,
   VSnackbar: Snackbar,
   VTooltip: Tooltip,
+  VInfiniteScroll: InfiniteScroll,
 };
