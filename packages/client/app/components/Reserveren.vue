@@ -21,7 +21,7 @@
         </v-alert>
 
         <section class="booking-card__section">
-          <h3 class="tt-section-title">Kies een datum</h3>
+          <h3 class="tt-section-title">{{ voorstelling.uitvoeringen.length === 1 ? "Datum" : "Kies een datum" }}</h3>
           <ReserverenUitvoeringen
             :reservering="reservering"
             :voorstelling="voorstelling"

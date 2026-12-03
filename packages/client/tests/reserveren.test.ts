@@ -75,6 +75,13 @@ describe("Reserveren: nieuwe reservering", () => {
     expect(reservering.uitvoering_id).toBe(11);
   });
 
+  it("vraagt bij één uitvoering niet om een datum te kiezen", () => {
+    const { wrapper } = mountReserveren();
+    const kopjes = wrapper.findAll(".tt-section-title").map((kopje) => kopje.text());
+    expect(kopjes).toContain("Datum");
+    expect(kopjes).not.toContain("Kies een datum");
+  });
+
   it("vraagt om te betalen als er plaats genoeg is", async () => {
     const { wrapper } = mountReserveren();
     await invullen(wrapper);

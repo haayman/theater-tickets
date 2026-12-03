@@ -5,9 +5,14 @@
       :key="uitvoering.id ?? undefined"
       class="uitvoering-tile"
       :class="classes(uitvoering)"
-      @click="uitvoering.verkoopbaar && (uitvoeringId = uitvoering.id)"
+      @click="!single && uitvoering.verkoopbaar && (uitvoeringId = uitvoering.id)"
     >
-      <v-radio :value="uitvoering.id" :disabled="!uitvoering.verkoopbaar" class="uitvoering-tile__radio" />
+      <v-radio
+        v-if="!single"
+        :value="uitvoering.id"
+        :disabled="!uitvoering.verkoopbaar"
+        class="uitvoering-tile__radio"
+      />
       <div class="uitvoering-tile__date">
         <span class="uitvoering-tile__weekday">{{ formatDate(uitvoering.aanvang, "EEEEEE") }}</span>
         <span class="uitvoering-tile__day">{{ formatDate(uitvoering.aanvang, "d") }}</span>
@@ -48,9 +53,13 @@ const rules = [required];
 /** bij zoveel vrije plaatsen of minder: "bijna vol" */
 const ALMOST_FULL = 10;
 
+/** bij één uitvoering valt er niets te kiezen: alleen tonen, zonder keuzerondje */
+const single = computed(() => uitvoeringen.value.length === 1);
+
 /** gekozen, niet meer te koop, of (bijna) vol: voor de vormgeving van de tegel */
 function classes(uitvoering: Uitvoering) {
   return {
+    "uitvoering-tile--single": single.value,
     "uitvoering-tile--active": uitvoering.id === uitvoeringId.value,
     "uitvoering-tile--disabled": !uitvoering.verkoopbaar,
     "uitvoering-tile--full": !uitvoering.vrije_plaatsen,
@@ -106,6 +115,16 @@ useServerChanges().listen({
     border-color: rgb(var(--v-theme-primary));
     background: var(--tt-tint);
     box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary));
+  }
+
+  // de enige uitvoering: informatie, geen keuze
+  &--single,
+  &--single:hover {
+    cursor: default;
+    padding-left: 14px;
+    border-color: var(--tt-border);
+    background: none;
+    box-shadow: none;
   }
 
   &--disabled {

@@ -152,6 +152,25 @@ describe("voorstellingen", () => {
     expect(w.findAll("tr")[2]!.classes()).toContain("table-active");
   });
 
+describe("uitvoeringen kiezen: één of meer", () => {
+  const tweedeUitvoering = { id: 12, aanvang: addDays(binnenkort, 1), aantal_plaatsen: 40, vrije_plaatsen: 40 };
+
+  it("toont bij één uitvoering geen keuzerondje, wel de datum en de status", async () => {
+    nuxt.api.get.mockResolvedValue(voorstellingData);
+    const w = await mountPagina(Uitvoeringen, { voorstelling: new Voorstelling(voorstellingData), uitvoeringId: 11 });
+    expect(w.findAll(".uitvoering-tile")).toHaveLength(1);
+    expect(w.findAll(".v-radio")).toHaveLength(0);
+    expect(w.text()).toContain("10 vrije plaatsen");
+  });
+
+  it("toont bij meer uitvoeringen een keuzerondje per uitvoering", async () => {
+    const data = { ...voorstellingData, uitvoeringen: [...voorstellingData.uitvoeringen, tweedeUitvoering] };
+    nuxt.api.get.mockResolvedValue(data);
+    const w = await mountPagina(Uitvoeringen, { voorstelling: new Voorstelling(data), uitvoeringId: null });
+    expect(w.findAll(".v-radio")).toHaveLength(2);
+  });
+});
+
 describe("uitvoeringen kiezen: vrije plaatsen bijwerken", () => {
   /** de API geeft de voorstelling met één uitvoering en `vrij` vrije plaatsen */
   const metVrijePlaatsen = (vrij: number) =>
