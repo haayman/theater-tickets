@@ -388,6 +388,41 @@ describe("/api/voorstelling", () => {
       expect(found).toBeNull();
     });
 
+    it("weigert een voorstelling met reserveringen te verwijderen", async () => {
+      const post = await request(app.http)
+        .post("/api/voorstelling/")
+        .set("Authorization", authToken)
+        .send({
+          title: "Met publiek",
+          description: "Er zijn al kaarten besteld",
+          active: true,
+          prijzen: [{ description: "volwassenen", prijs: 10 }],
+          uitvoeringen: [
+            { aanvang: new Date(2030, 1, 1, 20), deur_open: new Date(2030, 1, 1, 19), aantal_plaatsen: 20 },
+          ],
+        });
+      const voorstelling = (await request(app.http).get("/api/voorstelling/" + post.body.id)).body;
+      const fork = em.fork();
+      fork.create(Reservering, {
+        naam: "bezoeker",
+        email: "bezoeker@mail.example",
+        uitvoering: voorstelling.uitvoeringen[0].id,
+        tickets: [{ prijs: voorstelling.prijzen[0].id }],
+      } as any);
+      await fork.flush();
+
+      const res = await request(app.http)
+        .delete("/api/voorstelling/" + voorstelling.id)
+        .set("Authorization", authToken);
+      expect(res.status).toBe(400);
+      expect(res.text).toBe("Met publiek heeft nog 1 reservering");
+
+      // alles is er nog
+      const check = em.fork();
+      expect(await check.findOne(Voorstelling, { id: voorstelling.id }, { filters: false })).not.toBeNull();
+      expect(await check.count(Reservering, {})).toBe(1);
+    });
+
     it("should return 404 when not found", async () => {
       const res = await request(app.http)
         .delete("/api/voorstelling/0")

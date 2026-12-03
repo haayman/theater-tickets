@@ -113,6 +113,7 @@ export class VoorstellingController {
     }
   }
 
+  /** alleen zonder reserveringen (ook niet op de wachtlijst) */
   @Delete(":id")
   @Auth("admin")
   async remove(@Param("id") id: string) {
@@ -122,13 +123,14 @@ export class VoorstellingController {
       fail(404, "niet gevonden");
     }
 
-    const connection = this.em.getConnection();
-    await connection.execute(
-      "delete from logs where reservering_id in (select id from reserveringen where uitvoering_id in (select id from uitvoeringen where voorstelling_id = ?))",
-      [voorstelling.id],
-    );
+    // met reserveringen niet: die zouden zonder mail of refund verdwijnen
+    const aantal = await this.em.count(Reservering, { uitvoering: { voorstelling } });
+    if (aantal) {
+      fail(400, `${voorstelling.title} heeft nog ${aantal} reservering${aantal == 1 ? "" : "en"}`);
+    }
+
     await this.em.remove(voorstelling).flush();
-    await connection.execute("delete from logs where reservering_id IS NULL");
+    await this.em.getConnection().execute("delete from logs where reservering_id IS NULL");
 
     return { status: "OK" };
   }
