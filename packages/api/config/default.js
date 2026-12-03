@@ -49,8 +49,9 @@ module.exports = {
     port: 3000,
   },
 
-  // alleen tijdens ontwikkelen: Mollie (redirect en webhook) via een localtunnel naar
-  // de frontend op localhost; die stuurt /api door naar de API
+  // alleen tijdens ontwikkelen: de Mollie-webhook via een localtunnel naar de
+  // frontend op localhost (die stuurt /api door naar de API); de redirect na
+  // betalen gaat gewoon naar server.url
   useLocaltunnel: false,
   localtunnel: {
     port: 3000, // poort van `nuxt dev`

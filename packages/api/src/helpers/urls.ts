@@ -4,8 +4,10 @@ let tunnelUrl: string | undefined;
 
 /**
  * Tijdens ontwikkelen (zie tunnel.ts): de tunnel wijst naar de frontend, die
- * /api doorstuurt naar de API. Het tunneladres vervangt dan zowel server.url
- * (redirect na betalen, links in mails) als server.bank (webhook).
+ * /api doorstuurt naar de API. Het tunneladres vervangt alleen server.bank
+ * (de webhook, die Mollie zelf aanroept). De browser van de gebruiker (redirect
+ * na betalen, links in mails) blijft op server.url: loca.lt vraagt browsers om
+ * een wachtwoord en is te onbetrouwbaar voor gewoon gebruik.
  */
 export function setTunnelUrl(url: string | undefined) {
   tunnelUrl = url;
@@ -13,7 +15,7 @@ export function setTunnelUrl(url: string | undefined) {
 
 /** basis-URL van de frontend (redirects, links in mails) */
 export function getRoot(): string {
-  return tunnelUrl ?? config.get("server.url");
+  return config.get("server.url");
 }
 
 export const getBetalingUrl = (id: string) => `${getRoot()}/reserveren/${id}/betalen`;
