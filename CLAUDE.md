@@ -11,6 +11,8 @@ pnpm-monorepo: `packages/api` (NestJS + MikroORM + BullMQ), `packages/client`
   (`Reservering`, `Uitvoering`, `Voorstelling`, …) houden hun Nederlandse naam.
 - **Geen variabelenamen van één letter**, ook niet in arrow functions
   (`(change) => change.type`, niet `(c) => c.type`).
+- **Props met standaardwaarden** via destructuring, nooit `withDefaults`:
+  `const { label, minHeight = "4em" } = defineProps<{ label: string; minHeight?: string }>()`.
 - **Tests**: zie de skill `.claude/skills/tests-schrijven/SKILL.md` (commando's,
   werkwijze, regressietest eerst bij een bugfix).
 - **Commits**: geen `Co-Authored-By`-regel of andere AI-attributie in commits of

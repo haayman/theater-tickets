@@ -129,16 +129,9 @@ import { Reservering } from "../models/Reservering";
 import type { IReservering } from "../models/Reservering";
 import { SanitizedHTML } from "~/types/SanitizedHTML";
 
-withDefaults(
-  defineProps<{
-    showQr?: boolean;
-    title?: string;
-  }>(),
-  {
-    showQr: true,
-    title: "Reservering",
-  },
-);
+const { showQr = true } = defineProps<{
+  showQr?: boolean;
+}>();
 
 const reservering = ref<Reservering | null>(null);
 
