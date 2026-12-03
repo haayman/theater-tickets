@@ -83,6 +83,8 @@ const config = defineNuxtConfig({
         VTextarea: { variant: "outlined", density: "comfortable" },
         VSelect: { variant: "outlined", density: "comfortable" },
         VAlert: { variant: "tonal", rounded: "lg" },
+        // vlakken met een rustige rand in plaats van een schaduw (zie main.scss)
+        VCard: { variant: "flat", class: "tt-panel" },
       },
     },
   },

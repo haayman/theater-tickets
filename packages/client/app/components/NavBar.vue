@@ -8,22 +8,24 @@
         </nuxt-link>
 
         <template v-if="!(user && $vuetify.display.mobile)">
-          <v-btn
-            v-for="link in links"
-            :key="link.title"
-            :to="{ path: link.link }"
-            variant="text"
-            class="tt-navbar__link"
-          >
-            {{ link.title }}
-          </v-btn>
+          <template v-for="(link, index) in links" :key="link.title">
+            <!-- scheiding tussen het dagelijkse werk en het beheer -->
+            <span v-if="link.admin && !links[index - 1]?.admin" class="tt-navbar__divider" />
+            <v-btn :to="{ path: link.link }" variant="text" class="tt-navbar__link">
+              {{ link.title }}
+            </v-btn>
+          </template>
         </template>
 
         <v-spacer />
 
-        <v-btn v-if="user" variant="text" class="tt-navbar__link" @click="logout">
-          log uit {{ userName }}
-        </v-btn>
+        <template v-if="user">
+          <span class="tt-navbar__user">
+            <v-icon size="small">mdi-account-circle-outline</v-icon>
+            {{ userName }}
+          </span>
+          <v-btn variant="text" class="tt-navbar__link" @click="logout">Uitloggen</v-btn>
+        </template>
 
         <v-btn v-else :to="{ name: 'login' }" variant="outlined" class="tt-navbar__login">leden login</v-btn>
       </div>
@@ -34,8 +36,9 @@
         <v-list-item v-for="link in links" :key="link.title" :to="{ path: link.link }">
           <v-list-item-title>{{ link.title }}</v-list-item-title>
         </v-list-item>
-        <v-list-item @click="logout">
-          <v-list-item-title>log uit {{ userName }}</v-list-item-title>
+        <v-divider class="my-2" />
+        <v-list-item prepend-icon="mdi-logout" @click="logout">
+          <v-list-item-title>Uitloggen ({{ userName }})</v-list-item-title>
         </v-list-item>
       </v-list>
     </v-navigation-drawer>
@@ -53,43 +56,33 @@ const userName = computed(() => {
 
 const drawer = ref(false);
 
+interface NavLink {
+  title: string;
+  link: string;
+  /** alleen voor beheerders (apart gegroepeerd) */
+  admin?: boolean;
+}
+
 const links = computed(() => {
-  const links: { title: string; link: string }[] = [];
+  const links: NavLink[] = [];
 
   // bezoekers komen via de website op de juiste voorstelling; alleen leden
   // (bv. aan de kassa) hebben een link naar het overzicht nodig
   if (user.value) {
-    links.push({
-      title: "bestellen",
-      link: "/voorstelling",
-    });
-    links.push({
-      title: "reserveringen",
-      link: "/beheer/reserveringen",
-    });
-    links.push({
-      title: "logs",
-      link: "/beheer/logs",
-    });
+    links.push(
+      { title: "Bestellen", link: "/voorstelling" },
+      { title: "Reserveringen", link: "/beheer/reserveringen" },
+      { title: "Logs", link: "/beheer/logs" },
+    );
   }
 
   if (isAdministrator.value) {
-    links.push({
-      title: "voorstelling",
-      link: "/beheer/voorstelling/",
-    });
-    links.push({
-      title: "gebruikers",
-      link: "/beheer/gebruiker",
-    });
-    links.push({
-      title: "e-mail",
-      link: "/beheer/mail",
-    });
-    links.push({
-      title: "queues",
-      link: "/beheer/queues",
-    });
+    links.push(
+      { title: "Voorstellingen", link: "/beheer/voorstelling/", admin: true },
+      { title: "Gebruikers", link: "/beheer/gebruiker", admin: true },
+      { title: "E-mail", link: "/beheer/mail", admin: true },
+      { title: "Queues", link: "/beheer/queues", admin: true },
+    );
   }
 
   return links;
@@ -141,6 +134,22 @@ const links = computed(() => {
       opacity: 0.1;
     }
   }
+}
+
+.tt-navbar__divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 8px;
+  background: var(--tt-border);
+}
+
+.tt-navbar__user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  opacity: 0.7;
+  margin-right: 4px;
 }
 
 .tt-navbar__login.v-btn {

@@ -79,28 +79,29 @@ describe("navigatie", () => {
   it("een speler ziet ook reserveringen en logs", async () => {
     inloggen("speler", "Speler");
     const w = await mountPagina(NavBar);
-    expect(titels(w)).toEqual(["bestellen", "reserveringen", "logs", "log uit Speler"]);
+    expect(titels(w)).toEqual(["Bestellen", "Reserveringen", "Logs", "Uitloggen"]);
+    expect(w.text()).toContain("Speler");
   });
 
   it("een beheerder ziet ook het beheer", async () => {
     inloggen("admin");
     const w = await mountPagina(NavBar);
     expect(titels(w)).toEqual([
-      "bestellen",
-      "reserveringen",
-      "logs",
-      "voorstelling",
-      "gebruikers",
-      "e-mail",
-      "queues",
-      "log uit Beheerder",
+      "Bestellen",
+      "Reserveringen",
+      "Logs",
+      "Voorstellingen",
+      "Gebruikers",
+      "E-mail",
+      "Queues",
+      "Uitloggen",
     ]);
   });
 
   it("logt uit", async () => {
     inloggen("speler", "Speler");
     const w = await mountPagina(NavBar);
-    await w.findAll("button").find((b) => b.text() === "log uit Speler")!.trigger("click");
+    await w.findAll("button").find((b) => b.text() === "Uitloggen")!.trigger("click");
     await flushPromises();
     expect(localStorage.getItem("user")).toBeNull();
   });
@@ -108,7 +109,7 @@ describe("navigatie", () => {
   it("toont op mobiel een menu voor ingelogde gebruikers", async () => {
     inloggen("speler", "Speler");
     const w = await mountPagina(NavBar, {}, mountOptions({ groot: false }));
-    expect(w.text()).toContain("log uit Speler");
+    expect(w.text()).toContain("Uitloggen (Speler)");
     expect(w.findAll("button").length).toBeGreaterThan(4);
   });
 });
@@ -149,9 +150,25 @@ describe("voorstellingen", () => {
     ];
     const w = await mountPagina(UitvoeringenList, { uitvoeringen, uitvoeringId: 12 });
     expect(w.text()).toContain("42 gereserveerd"); // 12 + 30
-    await w.findAll("tr")[2]!.trigger("click");
+    // eerst "alle voorstellingen", dan de uitvoeringen
+    const blokken = w.findAll(".uitvoering-block");
+    await blokken[2]!.trigger("click");
     expect(nuxt.router.push).toHaveBeenCalledWith({ name: "beheer-reserveringen", query: { uitvoering_id: 12 } });
-    expect(w.findAll("tr")[2]!.classes()).toContain("table-active");
+    expect(blokken[2]!.classes()).toContain("uitvoering-block--active");
+  });
+
+  it("beheer: UitvoeringenList toont de aantallen als losse onderdelen", async () => {
+    const uitvoeringen = [
+      new Uitvoering({ id: 11, aanvang: binnenkort, gereserveerd: 40, vrije_plaatsen: 0, wachtlijst: 2, te_koop: 1 }),
+    ];
+    const w = await mountPagina(UitvoeringenList, { uitvoeringen, uitvoeringId: 11 });
+    const onderdelen = w.findAll(".uitvoering-block")[1]!.findAll(".uitvoering-block__count");
+    expect(onderdelen.map((onderdeel) => onderdeel.text())).toEqual([
+      "40 gereserveerd",
+      "Uitverkocht",
+      "2 op wachtlijst",
+      "1 te koop",
+    ]);
   });
 
 describe("uitklapbare tekst", () => {

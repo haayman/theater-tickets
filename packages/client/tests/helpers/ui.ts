@@ -129,6 +129,13 @@ export const Alert = defineComponent({
   template: '<div class="v-alert"><strong v-if="title">{{ title }}</strong><slot /></div>',
 });
 
+/** <v-tooltip>: de activator (met lege props) en de tekst in een .tooltip */
+export const Tooltip = defineComponent({
+  name: "VTooltip",
+  props: ["text", "location"],
+  template: '<span><slot name="activator" :props="{}" /><span class="tooltip">{{ text }}</span></span>',
+});
+
 export const uiStubs = {
   VTextField: Field,
   VTextarea: Field,
@@ -164,4 +171,5 @@ export const uiStubs = {
   VListItem: Button,
   VListItemTitle: Slot,
   VSnackbar: Snackbar,
+  VTooltip: Tooltip,
 };

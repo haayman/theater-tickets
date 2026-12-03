@@ -1,15 +1,15 @@
 <template>
   <div>
-    <v-card v-if="uitvoeringen">
-      <BeheerUitvoeringenList
-        :uitvoeringen="uitvoeringen"
-        :uitvoering-id="uitvoeringId"
-        @refresh="fetch()"
-      />
-    </v-card>
+    <PageHeader title="Reserveringen" subtitle="Kies een uitvoering om alleen die reserveringen te zien." />
+
+    <BeheerUitvoeringenList
+      v-if="uitvoeringen.length"
+      :uitvoeringen="uitvoeringen"
+      :uitvoering-id="uitvoeringId"
+      @refresh="fetch()"
+    />
 
     <BeheerReserveringenList
-      class="mt-3"
       :loading="loading"
       :reserveringen="gereserveerd"
       :uitvoering-id="uitvoeringId"
@@ -20,13 +20,14 @@
 
     <BeheerReserveringenList
       v-if="wachtlijst.length"
-      class="mt-3"
       :loading="loading"
       :reserveringen="wachtlijst"
       :uitvoering-id="uitvoeringId"
     >
       Wachtlijst
     </BeheerReserveringenList>
+
+    <p v-if="!loading && !reserveringen.length" class="reserveringen-leeg">Nog geen reserveringen.</p>
   </div>
 </template>
 
@@ -99,3 +100,11 @@ watch(
   },
 );
 </script>
+
+<style scoped>
+.reserveringen-leeg {
+  padding: 32px;
+  text-align: center;
+  opacity: 0.7;
+}
+</style>

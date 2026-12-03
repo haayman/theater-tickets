@@ -52,11 +52,11 @@ function mountLijst(reserveringen: Reservering[], uitvoeringId: number | null = 
   return wrapper;
 }
 
-/** klik op het icoon met deze titel in de rij van reservering `id` */
-async function klikIcoon(w: VueWrapper, id: string, titel: string) {
+/** klik op de knop met dit label (aria-label, de tooltip) in de rij van reservering `id` */
+async function klikIcoon(w: VueWrapper, id: string, label: string) {
   // de lijst zet onzichtbare afbreekpunten (\u200B) in naam en e-mail
   const rij = w.findAll(".rij").find((r) => r.text().replaceAll("\u200B", "").includes(`${id}@mail`))!;
-  await rij.find(`[title='${titel}']`).trigger("click");
+  await rij.find(`[aria-label='${label}']`).trigger("click");
   await flushPromises();
 }
 
@@ -85,17 +85,26 @@ describe("overzicht", () => {
 });
 
 describe("acties van de beheerder", () => {
+  it("toont bij de knoppen een tooltip in plaats van de kale browsertitel", () => {
+    const w = mountLijst([reservering("a")]);
+    expect(w.findAll(".kolom-actions [title]")).toHaveLength(0);
+    expect(w.findAll(".kolom-actions .tooltip").map((tooltip) => tooltip.text())).toEqual([
+      "Ticket opnieuw versturen",
+      "Verwijderen",
+    ]);
+  });
+
   it("verstuurt de kaarten opnieuw", async () => {
     nuxt.api.get.mockResolvedValue("OK");
     const w = mountLijst([reservering("a")]);
-    await klikIcoon(w, "a", "ticket opnieuw versturen");
+    await klikIcoon(w, "a", "Ticket opnieuw versturen");
     expect(nuxt.api.get).toHaveBeenCalledWith("/reservering/a/resend");
     expect(meldingen.map((m) => m.message)).toEqual(["Ticket a@mail.example verzonden"]);
   });
 
   it("biedt een betalingsherinnering alleen aan bij een openstaand bedrag", () => {
     const w = mountLijst([reservering("a", { openstaandBedrag: 20 }), reservering("b")]);
-    const herinneringen = w.findAll("[title='betalingsverzoek versturen']");
+    const herinneringen = w.findAll("[aria-label='Betalingsverzoek versturen']");
     expect(herinneringen).toHaveLength(1);
   });
 
@@ -103,7 +112,7 @@ describe("acties van de beheerder", () => {
     vi.stubGlobal("confirm", () => true);
     nuxt.api.del.mockResolvedValue({});
     const w = mountLijst([reservering("a")]);
-    await klikIcoon(w, "a", "verwijderen");
+    await klikIcoon(w, "a", "Verwijderen");
     expect(nuxt.api.del).toHaveBeenCalledWith("/reservering/a");
     expect(meldingen.map((m) => m.message)).toEqual(["Ticket a@mail.example verwijderd"]);
     expect(w.emitted("refresh")).toHaveLength(1);
@@ -113,7 +122,7 @@ describe("acties van de beheerder", () => {
     vi.stubGlobal("confirm", () => true);
     nuxt.api.del.mockRejectedValue(new Error("reservering is al ingenomen"));
     const w = mountLijst([reservering("a")]);
-    await klikIcoon(w, "a", "verwijderen");
+    await klikIcoon(w, "a", "Verwijderen");
     expect(meldingen).toEqual([
       { message: "Fout bij verwijderen ticket a@mail.example: Error: reservering is al ingenomen", type: "error" },
     ]);
@@ -123,6 +132,6 @@ describe("acties van de beheerder", () => {
   it("een speler ziet geen beheeracties", () => {
     localStorage.setItem("user", JSON.stringify({ id: "u2", role: "speler" }));
     const w = mountLijst([reservering("a", { openstaandBedrag: 20 })]);
-    expect(w.findAll(".v-icon[title]")).toHaveLength(0);
+    expect(w.findAll(".kolom-actions [aria-label]")).toHaveLength(0);
   });
 });

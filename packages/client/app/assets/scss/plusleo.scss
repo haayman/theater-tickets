@@ -65,14 +65,3 @@ a,
     text-decoration: underline;
   }
 }
-
-@media print {
-  body {
-    color: #000;
-    background: none;
-  }
-
-  .noprint {
-    display: none;
-  }
-}
