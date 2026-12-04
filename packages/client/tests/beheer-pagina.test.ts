@@ -146,28 +146,178 @@ describe("gebruikers: wijzigen", () => {
 });
 
 describe("mail aan bezoekers", () => {
-  const uitvoeringen = [{ id: 11, aanvang: "2030-02-01T19:00:00Z", gereserveerd: 12, voorstelling: { title: "De Notenkraker" } }];
+  const notenkraker = { id: 1, title: "De Notenkraker", poster: "https://img.example/notenkraker.jpg" };
+  const uitvoeringen = [
+    { id: 11, aanvang: "2030-02-01T19:00:00Z", gereserveerd: 12, voorstelling: notenkraker },
+    { id: 12, aanvang: "2030-02-02T19:00:00Z", gereserveerd: 3, voorstelling: notenkraker },
+    { id: 21, aanvang: "2030-03-01T19:00:00Z", gereserveerd: 5, voorstelling: { id: 2, title: "Lear Niet" } },
+  ];
+  const fields = [
+    { key: "naam", label: "Naam", group: "Bezoeker" },
+    { key: "link_wijzigen", label: "Bestelling wijzigen", group: "Links" },
+    { key: "voorstelling", label: "Voorstelling", group: "Voorstelling" },
+    { key: "afbeelding", label: "Afbeelding", group: "Voorstelling", kind: "image" },
+  ];
+
+  /** de API: de uitvoeringen en de velden die in een mail kunnen */
+  beforeEach(() => {
+    nuxt.api.get.mockImplementation(async (url: string) => (url === "/mail/fields" ? fields : uitvoeringen));
+  });
+
+  /** de editor van de inhoud (TipTap) */
+  const editorOf = (w: VueWrapper) => w.findComponent({ name: "EditorContent" }).props("editor");
 
   it("verstuurt een testmail en toont het resultaat", async () => {
-    nuxt.api.get.mockResolvedValue(uitvoeringen);
     nuxt.api.post.mockResolvedValue("<p>Hallo Beheerder</p>");
     const w = await mountPagina(Mail);
 
-    await w.find(".v-checkbox input").setValue(true); // de uitvoering kiezen
+    await w.find(".mail-uitvoering input").setValue(true); // de uitvoering kiezen
     await invullen(w, { Onderwerp: "Aanvang later" });
     await w.find("form").trigger("submit");
     await flushPromises();
 
-    expect(nuxt.api.post).toHaveBeenCalledWith("/mail", expect.objectContaining({ uitvoeringIds: [11], test: true }));
-    expect(w.text()).toContain("Hallo Beheerder");
+    expect(nuxt.api.post).toHaveBeenCalledWith(
+      "/mail",
+      expect.objectContaining({ uitvoeringIds: [11], test: true, previewOnly: false }),
+    );
+    // het voorbeeld staat in een iframe, met de eigen opmaak van de mail
+    expect(w.find("iframe").attributes("srcdoc")).toContain("Hallo Beheerder");
+  });
+
+  it("de inhoud gaat als html naar de API, met de velden als blokjes", async () => {
+    nuxt.api.post.mockResolvedValue("<p>Hallo Beheerder</p>");
+    const w = await mountPagina(Mail);
+    await w.find(".mail-uitvoering input").setValue(true);
+    await invullen(w, { Onderwerp: "Aanvang later" });
+    await w.find("form").trigger("submit");
+    await flushPromises();
+
+    const { content } = nuxt.api.post.mock.calls[0]![1];
+    expect(content).toContain('Hallo <span data-field="naam">Naam</span>,<br><br>Wil je');
+  });
+
+  it("de standaardtekst begint met de afbeelding, rechts naast de tekst", async () => {
+    const w = await mountPagina(Mail);
+    await w.find(".mail-uitvoering input").setValue(true);
+    await flushPromises();
+    expect(w.find(".tiptap .rich-text-field__image").attributes("src")).toBe(notenkraker.poster);
+    expect(w.find(".tiptap .rich-text-field__image").classes()).toContain("rich-text-field__image--right");
+  });
+
+  /** het vinkje met dit label */
+  const checkbox = (w: VueWrapper, label: string) => w.findAll(".v-checkbox").find((box) => box.text() === label);
+
+  it("zonder 'Ook naar mij mailen' vraagt hij alleen een voorbeeld, met een knop die dat zegt", async () => {
+    nuxt.api.post.mockResolvedValue("<p>Hallo Beheerder</p>");
+    const w = await mountPagina(Mail);
+    await w.find(".mail-uitvoering input").setValue(true);
+    await invullen(w, { Onderwerp: "Aanvang later" });
+    await checkbox(w, "Ook naar mij mailen")!.find("input").setValue(false);
+    expect(w.find("button[type=submit]").text()).toBe("Voorbeeld tonen");
+
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(nuxt.api.post).toHaveBeenCalledWith("/mail", expect.objectContaining({ test: true, previewOnly: true }));
+    expect(w.find("iframe").attributes("srcdoc")).toContain("Hallo Beheerder");
+  });
+
+  it("'Ook naar mij mailen' is er alleen bij een test", async () => {
+    const w = await mountPagina(Mail);
+    expect(checkbox(w, "Ook naar mij mailen")).toBeDefined();
+    await checkbox(w, "Test verzending")!.find("input").setValue(false);
+    expect(checkbox(w, "Ook naar mij mailen")).toBeUndefined();
+  });
+
+  it("Veld invoegen biedt de velden van de API aan: Bezoeker en Links open, de rest ingeklapt", async () => {
+    const w = await mountPagina(Mail);
+    const menu = w.findAll(".menu .rich-text__group, .menu button").map((item) => item.text());
+    expect(menu).toEqual(["Bezoeker", "Naam", "Links", "Bestelling wijzigen", "Voorstelling"]);
+  });
+
+  describe("de afbeelding hoort bij de voorstelling van de gekozen uitvoeringen", () => {
+    /** kies de uitvoeringen met deze id's (de volgorde van de lijst hierboven) */
+    async function kies(w: VueWrapper, ...ids: number[]) {
+      const inputs = w.findAll(".mail-uitvoering input");
+      for (const id of ids) await inputs[uitvoeringen.findIndex((uitvoering) => uitvoering.id === id)]!.setValue(true);
+    }
+    /** klap de groep Voorstelling uit (als hij nog dicht is) en kies Afbeelding */
+    async function voegAfbeeldingIn(w: VueWrapper) {
+      const button = (label: string) => w.findAll(".menu button").find((item) => item.text() === label);
+      if (!button("Afbeelding")) await button("Voorstelling")!.trigger("click");
+      await button("Afbeelding")!.trigger("click");
+    }
+
+    it("zonder gekozen uitvoering zegt invoegen dat je er eerst een moet kiezen", async () => {
+      const w = await mountPagina(Mail);
+      await voegAfbeeldingIn(w);
+      expect(w.find("[role=alert]").text()).toContain("Kies eerst een uitvoering");
+    });
+
+    it("bij uitvoeringen van twee voorstellingen zegt invoegen dat het niet duidelijk is welke", async () => {
+      const w = await mountPagina(Mail);
+      await kies(w, 11, 21);
+      await voegAfbeeldingIn(w);
+      expect(w.find("[role=alert]").text()).toContain("verschillende voorstellingen");
+    });
+
+    it("bij een voorstelling zonder afbeelding zegt invoegen dat", async () => {
+      const w = await mountPagina(Mail);
+      await kies(w, 21);
+      await voegAfbeeldingIn(w);
+      expect(w.find("[role=alert]").text()).toContain("Lear Niet heeft geen afbeelding");
+    });
+
+    it("bij uitvoeringen van één voorstelling staat de afbeelding in de editor", async () => {
+      const w = await mountPagina(Mail);
+      await kies(w, 11, 12);
+      editorOf(w).commands.focus("end");
+      await voegAfbeeldingIn(w);
+      await flushPromises();
+      expect(w.find(".tiptap .rich-text-field__image").attributes("src")).toBe(notenkraker.poster);
+    });
+
+    it("staat de afbeelding er al, en is de voorstelling niet duidelijk: melding bij Versturen, niets verstuurd", async () => {
+      localStorage.setItem("customMailHtml", '<p><span data-field="afbeelding">Afbeelding</span>Hallo</p>');
+      const w = await mountPagina(Mail);
+      await invullen(w, { Onderwerp: "Aanvang later" });
+      await kies(w, 11, 21);
+      await w.find("form").trigger("submit");
+      await flushPromises();
+      expect(w.text()).toContain("verschillende voorstellingen");
+      expect(nuxt.api.post).not.toHaveBeenCalled();
+    });
+  });
+
+  it("een lege inhoud zegt na klikken dat hij verplicht is, en verstuurt niets", async () => {
+    const w = await mountPagina(Mail);
+    await invullen(w, { Onderwerp: "Aanvang later" });
+    editorOf(w).commands.clearContent(true);
+    await flushPromises();
+
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.text()).toContain("Dit veld is verplicht");
+    expect(nuxt.api.post).not.toHaveBeenCalled();
+  });
+
+  it("zonder uitvoering zegt hij na klikken wat er mist, ook bij een test, en verstuurt niets", async () => {
+    const w = await mountPagina(Mail);
+    await invullen(w, { Onderwerp: "Aanvang later" });
+    expect(w.text()).not.toContain("Kies minstens één uitvoering");
+
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.text()).toContain("Kies minstens één uitvoering");
+    expect(nuxt.api.post).not.toHaveBeenCalled();
   });
 
   it("toont de melding van de API bij een fout", async () => {
-    nuxt.api.get.mockResolvedValue(uitvoeringen);
-    nuxt.api.post.mockRejectedValue(fetchError("subject: is verplicht"));
+    nuxt.api.post.mockRejectedValue(fetchError("Onbekend veld 'geheim' in de inhoud"));
     const w = await mountPagina(Mail);
+    await w.find(".mail-uitvoering input").setValue(true);
+    await invullen(w, { Onderwerp: "Aanvang later" });
     await w.find("form").trigger("submit");
     await flushPromises();
-    expect(w.text()).toContain("subject: is verplicht");
+    expect(w.text()).toContain("Onbekend veld 'geheim' in de inhoud");
   });
 });

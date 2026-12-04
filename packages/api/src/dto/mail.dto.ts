@@ -1,4 +1,4 @@
-import { ArrayNotEmpty, IsArray, IsInt, ValidateIf } from "class-validator";
+import { ArrayNotEmpty, IsArray, IsInt } from "class-validator";
 import { Type } from "class-transformer";
 import { Bool, Optional, RequiredText } from "./validators.js";
 
@@ -14,8 +14,12 @@ export class MailDto {
   @Bool()
   test?: boolean;
 
-  /** verplicht als het geen test is */
-  @ValidateIf((dto: MailDto) => !dto.test)
+  /** bij een test: alleen het voorbeeld teruggeven, niets versturen */
+  @Optional()
+  @Bool()
+  previewOnly?: boolean;
+
+  /** ook bij een test: de velden komen dan uit een reservering hiervan */
   @IsArray({ message: "kies minstens één uitvoering" })
   @ArrayNotEmpty({ message: "kies minstens één uitvoering" })
   @Type(() => Number)

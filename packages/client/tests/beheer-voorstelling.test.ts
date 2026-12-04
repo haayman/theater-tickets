@@ -250,10 +250,15 @@ describe("tijdveld (TimeField)", () => {
 });
 
 describe("tekst met opmaak (RichTextEditor)", () => {
-  function mountEditor(modelValue: string) {
+  function mountEditor(modelValue: string, extraProps: Record<string, unknown> = {}) {
     const updates: string[] = [];
     wrapper = mount(RichTextEditor, {
-      props: { modelValue, label: "Omschrijving", "onUpdate:modelValue": (html: string | undefined) => updates.push(html ?? "") },
+      props: {
+        modelValue,
+        label: "Omschrijving",
+        "onUpdate:modelValue": (html: string | undefined) => updates.push(html ?? ""),
+        ...extraProps,
+      },
       global: mountOptions(),
     });
     return { wrapper, updates };
@@ -270,6 +275,182 @@ describe("tekst met opmaak (RichTextEditor)", () => {
     await flushPromises();
     await wrapper.find("[aria-label='Opsomming']").trigger("click");
     expect(updates.at(-1)).toBe("<ul><li><p>Kerstvoorstelling</p></li></ul>");
+  });
+
+  describe("zonder koppen (voor de mail)", () => {
+    it("heeft geen knop Tussenkop", async () => {
+      const { wrapper } = mountEditor("<p>tekst</p>", { headings: false });
+      await flushPromises();
+      expect(wrapper.find("[aria-label='Tussenkop']").exists()).toBe(false);
+      expect(wrapper.find("[aria-label='Vet']").exists()).toBe(true);
+    });
+
+    it("een geplakte kop wordt gewone tekst", async () => {
+      const { wrapper } = mountEditor("<h3>Kop</h3><p>tekst</p>", { headings: false });
+      await flushPromises();
+      expect(wrapper.find(".tiptap h3").exists()).toBe(false);
+      expect(wrapper.find(".tiptap p").text()).toBe("Kop");
+    });
+  });
+
+  describe("Enter als regeleinde (voor de mail)", () => {
+    /** de cursor aan het eind en dan Enter, zoals op het toetsenbord */
+    async function enterAtEnd(wrapper: VueWrapper) {
+      const editor = wrapper.findComponent({ name: "EditorContent" }).props("editor");
+      editor.commands.focus("end");
+      editor.commands.keyboardShortcut("Enter");
+      await flushPromises();
+    }
+
+    it("Enter geeft een <br> in dezelfde alinea", async () => {
+      const { wrapper, updates } = mountEditor("<p>Hallo</p>", { lineBreakOnEnter: true });
+      await flushPromises();
+      await enterAtEnd(wrapper);
+      expect(updates.at(-1)).toMatch(/^<p>Hallo<br>/);
+    });
+
+    it("in een opsomming geeft Enter nog steeds een nieuw punt", async () => {
+      const { wrapper, updates } = mountEditor("<ul><li><p>een</p></li></ul>", { lineBreakOnEnter: true });
+      await flushPromises();
+      await enterAtEnd(wrapper);
+      expect(updates.at(-1)).toBe("<ul><li><p>een</p></li><li><p></p></li></ul>");
+    });
+
+    it("zonder de optie geeft Enter een nieuwe alinea", async () => {
+      const { wrapper, updates } = mountEditor("<p>Hallo</p>");
+      await flushPromises();
+      await enterAtEnd(wrapper);
+      expect(updates.at(-1)).toBe("<p>Hallo</p><p></p>");
+    });
+  });
+
+  describe("velden (voor de mail)", () => {
+    const fields = [
+      { key: "naam", label: "Naam" },
+      { key: "link_wijzigen", label: "Bestelling wijzigen" },
+    ];
+
+    it("zonder velden is er geen knop om ze in te voegen", async () => {
+      const { wrapper } = mountEditor("<p>tekst</p>");
+      await flushPromises();
+      expect(wrapper.text()).not.toContain("Veld invoegen");
+    });
+
+    it("Veld invoegen zet het veld als blokje in de tekst", async () => {
+      const { wrapper, updates } = mountEditor("<p>Beste</p>", { fields });
+      await flushPromises();
+      const editor = wrapper.findComponent({ name: "EditorContent" }).props("editor");
+      editor.commands.focus("end");
+      await wrapper.findAll(".menu button").find((item) => item.text() === "Naam")!.trigger("click");
+      expect(updates.at(-1)).toBe('<p>Beste<span data-field="naam">Naam</span></p>');
+    });
+
+    it("het menu toont een kopje boven elke groep velden", async () => {
+      const grouped = [
+        { key: "naam", label: "Naam", group: "Bezoeker" },
+        { key: "email", label: "E-mailadres", group: "Bezoeker" },
+        { key: "link_wijzigen", label: "Bestelling wijzigen", group: "Links" },
+      ];
+      const { wrapper } = mountEditor("<p>tekst</p>", { fields: grouped });
+      await flushPromises();
+      const menu = wrapper.findAll(".menu .rich-text__group, .menu button").map((item) => item.text());
+      expect(menu).toEqual(["Bezoeker", "Naam", "E-mailadres", "Links", "Bestelling wijzigen"]);
+    });
+
+    it("alleen de groepen in openGroups staan open; een ingeklapte groep klap je uit met een klik", async () => {
+      const grouped = [
+        { key: "naam", label: "Naam", group: "Bezoeker" },
+        { key: "link_wijzigen", label: "Bestelling wijzigen", group: "Links" },
+        { key: "voorstelling", label: "Voorstelling", group: "Voorstelling" },
+        { key: "datum", label: "Datum en tijd", group: "Uitvoering" },
+      ];
+      const { wrapper } = mountEditor("<p>tekst</p>", { fields: grouped, openGroups: ["Bezoeker", "Links"] });
+      await flushPromises();
+      const menu = () => wrapper.findAll(".menu .rich-text__group, .menu button").map((item) => item.text());
+      expect(menu()).toEqual(["Bezoeker", "Naam", "Links", "Bestelling wijzigen", "Voorstelling", "Uitvoering"]);
+
+      await wrapper.findAll(".menu button").find((item) => item.text() === "Voorstelling")!.trigger("click");
+      expect(menu()).toEqual(["Bezoeker", "Naam", "Links", "Bestelling wijzigen", "Voorstelling", "Voorstelling", "Uitvoering"]);
+    });
+
+    it("een veld in de html blijft een veld, met zijn label", async () => {
+      const { wrapper } = mountEditor('<p>Hallo <span data-field="naam">Naam</span></p>', { fields });
+      await flushPromises();
+      expect(wrapper.find(".tiptap .rich-text-field").text()).toBe("Naam");
+    });
+
+    describe("een afbeelding (kind image)", () => {
+      const poster = { key: "afbeelding", label: "Afbeelding", kind: "image", image: "https://img.example/poster.jpg" };
+      const editorOf = (wrapper: VueWrapper) => wrapper.findComponent({ name: "EditorContent" }).props("editor");
+      /** de werkbalk volgt de editor twee animatieframes later (dan werkt TipTap zijn toestand bij) */
+      const nextFrame = () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const insert = (wrapper: VueWrapper, label: string) =>
+        wrapper.findAll(".menu button").find((item) => item.text() === label)!.trigger("click");
+
+      it("toont in de editor de afbeelding zelf", async () => {
+        const { wrapper, updates } = mountEditor("<p>Hallo</p>", { fields: [poster] });
+        await flushPromises();
+        editorOf(wrapper).commands.focus("end");
+        await insert(wrapper, "Afbeelding");
+        await flushPromises();
+        expect(wrapper.find(".tiptap .rich-text-field__image").attributes("src")).toBe("https://img.example/poster.jpg");
+        expect(updates.at(-1)).toBe('<p>Hallo<span data-field="afbeelding">Afbeelding</span></p>');
+      });
+
+      it("zonder afbeelding geeft invoegen de melding, en voegt niets in", async () => {
+        const error = "Kies eerst een uitvoering";
+        const { wrapper, updates } = mountEditor("<p>Hallo</p>", { fields: [{ ...poster, image: undefined, error }] });
+        await flushPromises();
+        await insert(wrapper, "Afbeelding");
+        await flushPromises();
+        expect(wrapper.find("[role=alert]").text()).toBe(error);
+        expect(updates).toEqual([]);
+      });
+
+      it("een gekozen afbeelding kun je links zetten, met de tekst ernaast", async () => {
+        const { wrapper, updates } = mountEditor('<p><span data-field="afbeelding">Afbeelding</span>Hallo</p>', {
+          fields: [poster],
+        });
+        await flushPromises();
+        expect(wrapper.find("[aria-label='Links, met de tekst ernaast']").exists()).toBe(false);
+
+        editorOf(wrapper).commands.setNodeSelection(1); // de afbeelding aanklikken
+        await nextFrame();
+        await flushPromises();
+        await wrapper.find("[aria-label='Links, met de tekst ernaast']").trigger("click");
+        await flushPromises();
+        expect(updates.at(-1)).toBe('<p><span data-field="afbeelding" data-align="left">Afbeelding</span>Hallo</p>');
+        expect(wrapper.find(".tiptap .rich-text-field__image").classes()).toContain("rich-text-field__image--left");
+      });
+
+      it("naast de tekst kies je de maat; over de volle breedte niet", async () => {
+        const { wrapper, updates } = mountEditor('<p><span data-field="afbeelding">Afbeelding</span>Hallo</p>', {
+          fields: [poster],
+        });
+        await flushPromises();
+        editorOf(wrapper).commands.setNodeSelection(1);
+        await nextFrame();
+        expect(wrapper.find("[aria-label='Klein (25%)']").exists()).toBe(false);
+
+        await wrapper.find("[aria-label='Rechts, met de tekst ernaast']").trigger("click");
+        await nextFrame();
+        await wrapper.find("[aria-label='Klein (25%)']").trigger("click");
+        await flushPromises();
+        expect(updates.at(-1)).toBe(
+          '<p><span data-field="afbeelding" data-align="right" data-size="small">Afbeelding</span>Hallo</p>',
+        );
+        expect(wrapper.find(".tiptap .rich-text-field__image").classes()).toContain("rich-text-field__image--small");
+      });
+
+      it("een veld kun je slepen", async () => {
+        const { wrapper } = mountEditor('<p><span data-field="afbeelding">Afbeelding</span>Hallo</p>', {
+          fields: [poster],
+        });
+        await flushPromises();
+        expect(wrapper.find(".tiptap .rich-text-field").attributes("draggable")).toBe("true");
+      });
+    });
   });
 
   it("geeft een lege tekst terug als leeg, niet als een lege alinea", async () => {

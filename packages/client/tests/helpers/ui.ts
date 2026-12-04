@@ -20,17 +20,58 @@ export const Button = defineComponent({
   template: '<button :disabled="disabled" :type="type || \'button\'" @click="$emit(\'click\', $event)"><slot /></button>',
 });
 
-/** <v-form>: toont de inhoud en is altijd geldig (validate) */
+/** een <v-input> die zich bij het formulier aanmeldt; validate() geeft de meldingen */
+interface RegisteredInput {
+  validate: () => string[];
+}
+
+/**
+ * <v-form>: toont de inhoud. validate() voert de regels uit van de <v-input>'s
+ * erbinnen (zie Input); tekstvelden en andere stubs tellen niet mee.
+ */
 export const Form = defineComponent({
   name: "VForm",
   props: ["modelValue"],
   emits: ["update:modelValue", "submit"],
+  provide() {
+    return { stubForm: this };
+  },
+  data: () => ({ inputs: [] as RegisteredInput[] }),
   methods: {
+    register(input: RegisteredInput) {
+      this.inputs.push(input);
+    },
+    unregister(input: RegisteredInput) {
+      this.inputs = this.inputs.filter((other) => other !== input);
+    },
     validate() {
-      return Promise.resolve({ valid: true, errors: [] });
+      const errors = this.inputs.flatMap((input) => input.validate());
+      return Promise.resolve({ valid: errors.length === 0, errors });
     },
   },
   template: '<form @submit.prevent="$emit(\'submit\', $event)"><slot /></form>',
+});
+
+/** <v-input>: de inhoud, en na validate() de meldingen van de regels die niet kloppen */
+export const Input = defineComponent({
+  name: "VInput",
+  props: ["modelValue", "rules"],
+  inject: { stubForm: { default: null } },
+  data: () => ({ errors: [] as string[] }),
+  created() {
+    (this.stubForm as { register: (input: RegisteredInput) => void } | null)?.register(this as unknown as RegisteredInput);
+  },
+  beforeUnmount() {
+    (this.stubForm as { unregister: (input: RegisteredInput) => void } | null)?.unregister(this as unknown as RegisteredInput);
+  },
+  methods: {
+    validate(): string[] {
+      const rules = (this.rules ?? []) as ((value: unknown) => true | string)[];
+      this.errors = rules.map((rule) => rule(this.modelValue)).filter((result): result is string => result !== true);
+      return this.errors;
+    },
+  },
+  template: '<div class="v-input"><slot /><span v-for="error in errors" class="error">{{ error }}</span></div>',
 });
 
 /** <v-checkbox>: met een array als v-model wordt `value` toegevoegd/verwijderd */
@@ -136,6 +177,13 @@ export const Tooltip = defineComponent({
   template: '<span><slot name="activator" :props="{}" /><span class="tooltip">{{ text }}</span></span>',
 });
 
+/** <v-menu>: de knop (activator) en de inhoud, altijd zichtbaar */
+export const Menu = defineComponent({
+  name: "VMenu",
+  props: ["location"],
+  template: '<span><slot name="activator" :props="{}" /><div class="menu"><slot /></div></span>',
+});
+
 /**
  * <v-infinite-scroll>: in de browser vraagt hij "laad meer" zodra het einde in
  * beeld komt. De nep vraagt het één keer bij het tonen en daarna bij een klik
@@ -188,6 +236,7 @@ export const uiStubs = {
   VTextarea: Field,
   VBtn: Button,
   VAlert: Alert,
+  VInput: Input,
   VCard: Slot,
   VCardActions: Slot,
   VCardTitle: Slot,
@@ -217,9 +266,11 @@ export const uiStubs = {
   VList: Slot,
   VListItem: Button,
   VListItemTitle: Slot,
+  VListSubheader: Slot,
   VSnackbar: Snackbar,
   VChip: Slot,
   VTooltip: Tooltip,
+  VMenu: Menu,
   VInfiniteScroll: InfiniteScroll,
   VDateInput: DateInput,
 };

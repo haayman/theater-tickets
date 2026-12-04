@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * HTML van buiten (beheerder, server, bezoeker) komt alleen via SanitizedHTML
- * in een v-html. Per plek: schadelijke HTML wordt opgeschoond, gewone opmaak
- * blijft staan.
+ * in een v-html, of in een iframe zonder scripts (het voorbeeld van een mail).
+ * Per plek: schadelijke HTML wordt opgeschoond, gewone opmaak blijft staan.
  *
  * Echt: SanitizedHTML (sanitize-html), de modellen en de componenten.
  * Nep: Vuetify (stubs) en useAPI (vaste antwoorden).
@@ -96,15 +96,22 @@ describe("HTML van de beheerder", () => {
 });
 
 describe("HTML van de server", () => {
-  it("het voorbeeld van een mail wordt opgeschoond (de naam vult een bezoeker zelf in)", async () => {
-    nuxt.api.get.mockResolvedValue([{ id: 11, aanvang: "2030-02-01T19:00:00Z", gereserveerd: 1 }]);
+  it("het voorbeeld van een mail staat in een iframe waarin niets kan draaien (de naam vult een bezoeker zelf in)", async () => {
+    const voorstelling = { id: 1, title: "Kerst", poster: "https://img.example/kerst.jpg" };
+    nuxt.api.get.mockResolvedValue([{ id: 11, aanvang: "2030-02-01T19:00:00Z", gereserveerd: 1, voorstelling }]);
     nuxt.api.post.mockResolvedValue(`<p>Hallo ${SCHADELIJK}</p>`);
     const w = await mountPagina(Mail);
-    await w.find(".v-checkbox input").setValue(true);
+    await w.find(".mail-uitvoering input").setValue(true);
     await w.find("input[type=text], input:not([type])").setValue("Onderwerp");
     await w.find("form").trigger("submit");
     await flushPromises();
-    expect(w.text()).toContain("Hallo");
-    expect(uitvoerbaar(w)).toEqual([]);
+
+    const voorbeeld = w.find("iframe");
+    expect(voorbeeld.attributes("srcdoc")).toContain("Hallo");
+    // sandbox zonder allow-scripts: geen script en geen onerror
+    expect(voorbeeld.attributes("sandbox")).toBeDefined();
+    expect(voorbeeld.attributes("sandbox")).not.toContain("allow-scripts");
+    // en niet als HTML in de pagina zelf (de editor heeft wel eigen plaatjes, zonder onerror)
+    expect(w.find("img[onerror]").exists()).toBe(false);
   });
 });

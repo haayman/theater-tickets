@@ -86,6 +86,8 @@ const config = defineNuxtConfig({
         VSelect: { variant: "outlined", density: "comfortable" },
         VDateInput: { variant: "outlined", density: "comfortable" },
         VAlert: { variant: "tonal", rounded: "lg" },
+        // aangevinkt in de hoofdkleur: "secondary" is bij Ja!Theater bijna gelijk aan de achtergrond
+        VCheckbox: { color: "primary" },
         // vlakken met een rustige rand in plaats van een schaduw (zie main.scss)
         VCard: { variant: "flat", class: "tt-panel" },
       },
