@@ -30,6 +30,20 @@ export function reserveringMailParams(reservering: Reservering, templateName: st
   return { ...params, template: templateName, reservering, format, nl, formatMoney, findTemplate, siteUrl: getRoot() };
 }
 
+/** de mails over een reservering; alleen deze zijn online te bekijken (de naam komt uit de url) */
+export const RESERVERING_TEMPLATES = [
+  "ticket",
+  "confirmationPayment",
+  "tekoop",
+  "wachtlijst",
+  "uit_wachtlijst",
+  "verkocht",
+  "paymentFailure",
+  "teruggestort",
+] as const;
+
+export const isReserveringTemplate = (name: string) => (RESERVERING_TEMPLATES as readonly string[]).includes(name);
+
 export class ReserveringMail {
   /** de mail zoals de bezoeker hem krijgt (voor in de browser) */
   static render(reservering: Reservering, templateName: string, params = {}) {

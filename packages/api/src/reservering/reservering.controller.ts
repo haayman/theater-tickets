@@ -11,7 +11,7 @@ import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import { parseReserveringQuery, type QueryParams } from "../common/parse-query.js";
 import { reserveringIcs } from "../helpers/ics.js";
-import { ReserveringMail } from "../mail/reservering-mail.js";
+import { ReserveringMail, isReserveringTemplate } from "../mail/reservering-mail.js";
 import { MailService } from "../mail/mail.service.js";
 import { BetalingVerwerker } from "../payment/betaling-verwerker.js";
 import { paymentNeeded } from "../payment/payment-needed.js";
@@ -188,12 +188,29 @@ export class ReserveringController {
     return paymentUrl ? { paymentUrl } : {};
   }
 
-  /** de mail zoals de bezoeker hem krijgt (voor in de browser) */
+  /**
+   * De mail zoals de bezoeker hem krijgt (de link "online versie"). Iedereen met
+   * het id kan dit opvragen: alleen bekende mails (de naam gaat naar het
+   * bestandssysteem) en bij een fout geen details naar buiten.
+   */
   @Get(":id/mail")
   async mail(@Param("id") id: string, @Query() query: Record<string, string>) {
-    const reservering = await this.em.findOneOrFail(Reservering, { id }, { populate: Reservering.populate() });
+    const template = query.template || "ticket";
+    if (!isReserveringTemplate(template)) {
+      fail(404, "Deze mail bestaat niet");
+    }
+    const reservering = await this.em.findOne(Reservering, { id }, { populate: Reservering.populate() });
+    if (!reservering) {
+      fail(404, "Deze reservering bestaat niet");
+    }
     await reservering.finishLoading();
-    return ReserveringMail.render(reservering, query.template || "ticket", query);
+    try {
+      // alleen de naam uit de url: andere parameters (bedrag, thema) mogen de mail niet veranderen
+      return await ReserveringMail.render(reservering, template);
+    } catch (error) {
+      winston.error(`mail ${template} voor ${id}: ${(error as Error).stack ?? error}`);
+      fail(500, "Deze mail kan nu niet getoond worden");
+    }
   }
 
   /** "zet in je agenda": de voorstelling als iCalendar-bestand */
