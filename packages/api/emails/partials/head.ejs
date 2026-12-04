@@ -2,7 +2,8 @@
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Type" content="text/html charset=UTF-8" />
 
-<title>Kaarten</title>
+<%# het onderwerp; de online versie heeft er geen, dan de voorstelling %>
+<title><%= locals.subject || (locals.reservering ? reservering.uitvoering.voorstelling.title : "") %></title>
 
 <meta
   name="viewport"

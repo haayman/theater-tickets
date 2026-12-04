@@ -1,4 +1,4 @@
-<%# Ja!Theater: de generieke ticketmail, met "blijf op de hoogte"; geen datum wijzigen %>
+<%# Ja!Theater: de generieke ticketmail, met "blijf op de hoogte" %>
 <%- include(findTemplate('partials/logo')) %>
 <tr>
   <td class="intro">Hallo <%= reservering.naam %>, hier zijn je kaarten.</td>
@@ -6,14 +6,7 @@
 <%- include(findTemplate('partials/hero')) %>
 <%- include(findTemplate('partials/ticket-stub')) %>
 <%- include(findTemplate('partials/details')) %>
-<tr class="no-print">
-  <td class="actions">
-    <a class="btn btn-primary" href="<%= reservering.getEditLink() %>">Bestelling aanpassen</a>
-    <p>Kaarten annuleren of bijbestellen.<br />
-    <a href="<%= reservering.getAgendaUrl() %>">Zet in je agenda</a> ·
-    <a href="<%= reservering.getGoogleAgendaUrl() %>">Google Agenda</a></p>
-  </td>
-</tr>
+<%- include(findTemplate('partials/actions')) %>
 <%- include(findTemplate('partials/blijf-op-de-hoogte')) %>
 <%- include(findTemplate('partials/footer')) %>
 <%- include(findTemplate('partials/online-version')) %>

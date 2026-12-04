@@ -1,0 +1,9 @@
+<%# één knop (bestelling aanpassen), met de agenda-links eronder; per organisatie te vervangen als de tekst anders moet %>
+<tr class="no-print">
+  <td class="actions">
+    <a class="btn btn-primary" href="<%= reservering.getEditLink() %>">Bestelling aanpassen</a>
+    <p>Datum wijzigen, kaarten annuleren of bijbestellen.<br />
+    <a href="<%= reservering.getAgendaUrl() %>">Zet in je agenda</a> ·
+    <a href="<%= reservering.getGoogleAgendaUrl() %>">Google Agenda</a></p>
+  </td>
+</tr>

@@ -71,7 +71,8 @@ export class Mailer {
       from: this.from,
       to: this.to,
       subject: this.subject,
-      html: await this.render(params),
+      // het onderwerp ook als <title> (partials/head)
+      html: await this.render({ subject: this.subject, ...params }),
       bcc: config.has("email.bcc") ? config.get<string>("email.bcc") : undefined,
     };
   }

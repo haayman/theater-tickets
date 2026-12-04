@@ -1,17 +1,8 @@
+<%# een openstaand bedrag wordt teruggestort %>
+<%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td>
-    <table class="card row">
-      <tr class="card-body">
-        <td>
-          Hallo <%= reservering.naam %><br />
-          <br />
-          Het openstaande bedrag <%= formatMoney(bedrag) %> wordt teruggestort<br />
-          <br />
-          Met vriendelijke groet, <br />
-          PlusLeo
-        </td>
-      </tr>
-    </table>
-  </td>
+  <td class="intro">Hallo <%= reservering.naam %>, het openstaande bedrag van <%= formatMoney(bedrag) %> wordt teruggestort.<br /><br />Met vriendelijke groet,<br />PlusLeo</td>
 </tr>
-<%- include(findTemplate('partials/footer'))%>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

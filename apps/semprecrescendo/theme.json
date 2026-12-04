@@ -1,5 +1,6 @@
 {
-  "_": "Sempre Crescendo, naar semprecrescendo-diepenveen.nl: diepblauw met koper op licht blauwgrijs. Voor de site (client/assets/semprecrescendo.theme.ts) en de mails (api, css/theme.css).",
+  "_": "Sempre Crescendo, naar semprecrescendo-diepenveen.nl: diepblauw met koper op licht blauwgrijs. Logo uit client/public. Voor de site (nuxt.config, client/assets/semprecrescendo.theme.ts) en de mails (api, css/theme.css).",
+  "logo": "/logo.png",
   "dark": false,
   "font": "Inter, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
   "colors": {

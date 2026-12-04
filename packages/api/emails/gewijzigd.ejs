@@ -1,19 +1,11 @@
-<%- include(findTemplate('partials/header'))%>
+<%# na een wijziging van de bestelling, met de kaarten zoals ze nu zijn %>
+<%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td>
-    <table class="card row no-print">
-      <tr class="card-body">
-        <td>
-          <p>Hallo <%= reservering.naam %></p>
-          <p>Je bestelling is gewijzigd</p>
-        </td>
-      </tr>
-    </table>
-  </td>
+  <td class="intro">Hallo <%= reservering.naam %>, je bestelling is gewijzigd. Dit zijn je kaarten nu.</td>
 </tr>
-<%# de QR-code bovenaan: handig bij de kassa %>
-<%- include(findTemplate('partials/qrcode'))%> <%-
-include(findTemplate('partials/voorstelling')) %> <%-
-include(findTemplate('partials/reservering'))%> <%-
-include(findTemplate('partials/bewaar'))%> <%-
-include(findTemplate('partials/footer'))%>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/ticket-stub')) %>
+<%- include(findTemplate('partials/details')) %>
+<%- include(findTemplate('partials/actions')) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

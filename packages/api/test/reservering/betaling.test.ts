@@ -91,13 +91,20 @@ describe("betalingen verwerken", () => {
     it("noemt de datum voluit, zonder de extra tekst van de uitvoering", async () => {
       await createReservering(request(app.http), reservering(), "paid");
       const aanvang = voorstelling.uitvoeringen[REFUNDABLE].aanvang;
-      expect(kaartenmail()).toContain(format(aanvang, "EEEE d MMMM yyyy 'om' HH:mm", { locale: nl }));
+      // bij de voorstelling met het jaartal, in de voorbeeldregel van de inbox met de tijd
+      expect(kaartenmail()).toContain(format(aanvang, "EEEE d MMMM yyyy", { locale: nl }));
+      expect(kaartenmail()).toContain(format(aanvang, "EEEE d MMMM 'om' HH:mm", { locale: nl }));
     });
 
     it("toont bedragen in het Nederlands", async () => {
       await createReservering(request(app.http), reservering(), "paid");
       // 2 volwassenen à €10, met een vaste spatie na het euroteken
       expect(kaartenmail()).toContain("2x volwassenen: €\u00a020,00");
+    });
+
+    it("heeft het onderwerp als titel (tabblad van de online versie, sommige mailprogramma's)", async () => {
+      await createReservering(request(app.http), reservering(), "paid");
+      expect(kaartenmail()).toMatch(/<title>[^<]*Je kaarten[^<]*<\/title>/);
     });
 
     it("heeft de opmaak ook in style-attributen, voor Gmail en Outlook; het <style>-blok blijft voor mobiel", async () => {
