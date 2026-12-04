@@ -1,25 +1,20 @@
 <template>
   <Details>
     <template #default="{ reservering }">
-      <v-card class="mt-3">
-        <v-card-title>Bestelling geslaagd </v-card-title>
+      <ResultMessage v-if="reservering.wachtlijst" title="Je staat op de wachtlijst" tone="info">
+        <p>
+          Bedankt voor je bestelling. Je krijgt een bevestiging per mail op
+          <strong>{{ reservering.email }}</strong>.
+        </p>
+        <p>Zodra er genoeg plaatsen vrijkomen, krijg je een mail. Pas dan hoef je te betalen.</p>
+      </ResultMessage>
 
-        <v-card-text>
-          <p class="card-text">
-            Bedankt voor je reservering.
-            <br >
-            Je krijgt een mail met de bevestiging naar {{ reservering.email }}
-          </p>
-
-          <p v-if="reservering.wachtlijst" class="card-text">
-            Helaas sta je op de wachtlijst. Zodra er voldoende plaatsen beschikbaar komen krijg je
-            een mail.
-            <br >
-            Dan pas hoef je te betalen.
-            <br >
-          </p>
-        </v-card-text>
-      </v-card>
+      <ResultMessage v-else title="Bestelling geslaagd">
+        <p>
+          Bedankt voor je bestelling. Je kaarten komen per mail naar
+          <strong>{{ reservering.email }}</strong>.
+        </p>
+      </ResultMessage>
     </template>
   </Details>
 </template>

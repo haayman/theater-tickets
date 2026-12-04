@@ -11,7 +11,7 @@
         @submit.prevent="onSubmit"
       >
         <header class="booking-card__header">
-          <h2>{{ reservering.id ? "Je reservering" : "Kaarten bestellen" }}</h2>
+          <h2>{{ reservering.id ? "Je bestelling" : "Kaarten bestellen" }}</h2>
           <DialogHelp :voorstelling="voorstelling" />
         </header>
 
@@ -353,7 +353,7 @@ async function onSubmit() {
 
 async function annuleren() {
   if (!reservering.value) return;
-  if (confirm("Weet je zeker dat je deze reservering wilt annuleren?")) {
+  if (confirm("Weet je zeker dat je deze bestelling wilt annuleren?")) {
     const { del } = useAPI();
     const router = useRouter();
     await del(`/reservering/${reservering.value.id}`);

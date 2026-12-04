@@ -68,8 +68,8 @@
       </template>
 
       <template #item.status="{ item }">
-        <v-chip v-if="item.status" size="small" variant="tonal" :color="statusColor(item.status)" label>
-          {{ statusLabel(item.status) }}
+        <v-chip v-if="item.status" size="small" variant="tonal" :color="paymentStatusColor(item.status)" label>
+          {{ paymentStatusLabel(item.status) }}
         </v-chip>
       </template>
 
@@ -158,27 +158,6 @@ function actions(reservering: Reservering) {
       : []),
     { label: "Verwijderen", icon: "mdi-delete-outline", run: remove },
   ];
-}
-
-/** betaalstatus van Mollie in gewone taal */
-const STATUS_LABELS: Record<string, string> = {
-  paid: "Betaald",
-  open: "Open",
-  pending: "In behandeling",
-  authorized: "Goedgekeurd",
-  expired: "Verlopen",
-  canceled: "Geannuleerd",
-  failed: "Mislukt",
-};
-
-function statusLabel(status: string) {
-  return STATUS_LABELS[status] ?? status;
-}
-
-function statusColor(status: string) {
-  if (status === "paid") return "success";
-  if (["expired", "canceled", "failed"].includes(status)) return "error";
-  return "warning";
 }
 
 // voeg een ZERO-WIDTH-SPACE karakter toe aan elk non-word character

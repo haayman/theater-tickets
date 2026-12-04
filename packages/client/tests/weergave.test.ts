@@ -326,9 +326,10 @@ describe("doorstuurpagina's", () => {
     expect(nuxt.router.replace).toHaveBeenCalledWith({ name: "voorstelling-id", params: { id: 1 } });
   });
 
-  it("niet gevonden biedt een nieuwe reservering aan", async () => {
+  it("niet gevonden verwijst naar de voorstellingen", async () => {
     const w = await mountPagina(NietGevonden);
-    expect(w.text()).toContain("Reservering is niet gevonden");
+    expect(w.text()).toContain("Bestelling niet gevonden");
+    expect(w.text()).toContain("Naar de voorstellingen");
   });
 });
 
@@ -368,13 +369,22 @@ describe("pagina's met een reservering", () => {
   it("geslaagd bedankt en noemt het e-mailadres", async () => {
     nuxt.api.get.mockResolvedValue(reservering);
     const w = await mountPagina(Geslaagd);
-    expect(w.text()).toContain("Je krijgt een mail met de bevestiging naar anna@mail.example");
+    expect(w.text()).toContain("Bestelling geslaagd");
+    expect(w.text()).toContain("Je kaarten komen per mail naar anna@mail.example");
+  });
+
+  it("geslaagd op de wachtlijst legt uit dat betalen later komt", async () => {
+    nuxt.api.get.mockResolvedValue({ ...reservering, wachtlijst: true });
+    const w = await mountPagina(Geslaagd);
+    expect(w.text()).toContain("Je staat op de wachtlijst");
+    expect(w.text()).toContain("Pas dan hoef je te betalen");
   });
 
   it("mislukt biedt opnieuw betalen aan", async () => {
     nuxt.api.get.mockResolvedValue(reservering);
     const w = await mountPagina(Mislukt);
     expect(w.text()).toContain("De betaling is mislukt");
+    expect(w.findAll("button").map((button) => button.text())).toContain("Opnieuw betalen");
   });
 });
 

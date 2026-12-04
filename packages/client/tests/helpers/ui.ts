@@ -218,6 +218,7 @@ export const uiStubs = {
   VListItem: Button,
   VListItemTitle: Slot,
   VSnackbar: Snackbar,
+  VChip: Slot,
   VTooltip: Tooltip,
   VInfiniteScroll: InfiniteScroll,
   VDateInput: DateInput,

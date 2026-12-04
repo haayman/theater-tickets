@@ -21,7 +21,8 @@
   </td>
 </tr>
 
-<%- include(findTemplate('partials/reservering')) %> <% if( reservering.saldo >=
-0 ) {%> <%- include(findTemplate('partials/qrcode'))%> <%}%> <%-
+<%# de QR-code bovenaan: handig bij de kassa %>
+<% if (reservering.saldo >= 0) { %><%- include(findTemplate('partials/qrcode')) %><% } %>
+<%- include(findTemplate('partials/reservering')) %> <%-
 include(findTemplate('partials/bewaar'))%> <%-
 include(findTemplate('partials/footer'))%>

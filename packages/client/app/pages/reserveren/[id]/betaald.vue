@@ -1,22 +1,18 @@
 <template>
   <Details>
     <template #default="{ reservering }">
-      <v-card v-if="reservering">
-        <v-card-title>Ticket is betaald</v-card-title>
+      <ResultMessage title="Je kaarten zijn betaald">
+        <p>
+          Er is een mail met de kaarten verstuurd naar <strong>{{ reservering.email }}</strong>.
+        </p>
 
-        <v-card-text>
-          Het ticket is betaald.
-          <br >
-          Er is een e-mail met het ticket verstuurd naar
-          <strong>{{ reservering.email }}</strong>
-        </v-card-text>
-
-        <v-card-text>
-          <h3 class="mb-3">Niet ontvangen?</h3>
-
-          <v-btn @click="resend(reservering.id)">Opnieuw versturen</v-btn>
-        </v-card-text>
-      </v-card>
+        <template #actions>
+          <span>Niet ontvangen?</span>
+          <v-btn variant="tonal" prepend-icon="mdi-email-outline" @click="resend(reservering.id)">
+            Opnieuw versturen
+          </v-btn>
+        </template>
+      </ResultMessage>
     </template>
   </Details>
 </template>

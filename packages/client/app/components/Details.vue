@@ -1,133 +1,113 @@
 <template>
-  <div>
-    <slot v-if="reservering" :reservering="reservering" />
+  <div v-if="reservering" class="reservering-details">
+    <!-- uitkomst van de vorige stap (geslaagd, betaald, mislukt) -->
+    <slot :reservering="reservering" />
 
-    <!-- alleen bezoekers voorstelling tonen -->
+    <!-- zoals het bewerkscherm: de voorstelling links, de reservering rechts -->
+    <div class="reservering-details__layout">
+      <voorstelling-header v-if="voorstelling" :voorstelling="voorstelling" class="reservering-details__voorstelling" />
 
-    <voorstelling-header
-      v-if="reservering?.uitvoering?.voorstelling && !user"
-      :voorstelling="reservering?.uitvoering?.voorstelling"
-    />
+      <div class="reservering-details__aside">
+        <section class="reservering-card tt-panel">
+          <h2 class="reservering-card__title">{{ cardTitle }}</h2>
 
-    <v-card v-if="reservering" class="mt-3">
-      <v-card-title>Kaarten</v-card-title>
+          <v-alert v-if="reservering.ingenomen" type="warning" variant="tonal" class="mb-4">
+            Deze kaart{{ reservering.aantal > 1 ? "en zijn" : " is" }} ingenomen op
+            {{ formatDate(reservering.ingenomen, "EEEE d MMMM yyyy 'om' HH:mm") }}
+          </v-alert>
 
-      <v-card-text>
-        <v-alert v-if="reservering.ingenomen" color="warning">
-          Deze kaart{{ reservering.aantal > 1 ? "en zijn" : " is" }} ingenomen op
-          {{ formatDate(reservering.ingenomen, "PPPPp") }}
-        </v-alert>
+          <dl class="details-list">
+            <dt>Naam</dt>
+            <dd>{{ reservering.naam }}</dd>
 
-        <v-table>
-          <template #default>
-            <tbody>
-              <tr>
-                <th>Naam</th>
+            <dt>E-mail</dt>
+            <dd class="details-list__email">{{ reservering.email }}</dd>
 
-                <td>{{ reservering.naam }}</td>
-              </tr>
+            <template v-if="reservering.uitvoering">
+              <dt>Voorstelling</dt>
+              <dd>
+                <div class="details-list__strong">{{ voorstelling?.title }}</div>
+                <div>{{ aanvangText }}</div>
+              </dd>
+            </template>
 
-              <tr>
-                <th>E-mail</th>
+            <dt>Kaarten</dt>
+            <dd>
+              <ul class="ticket-lines">
+                <li v-for="ticket in tickets" :key="ticket.id">
+                  <span class="ticket-lines__name">
+                    {{ ticket.aantal }} × {{ ticket.prijs.description }}
+                    <span v-if="ticketNote(ticket)" class="ticket-lines__note">{{ ticketNote(ticket) }}</span>
+                  </span>
+                  <span class="ticket-lines__amount">{{ formatMoney(ticket.totaal) }}</span>
+                </li>
+                <li v-if="tickets.length > 1" class="ticket-lines__total">
+                  <span>Totaal</span>
+                  <span class="ticket-lines__amount">{{ formatMoney(totaal) }}</span>
+                </li>
+              </ul>
+            </dd>
 
-                <td>{{ reservering.email }}</td>
-              </tr>
+            <template v-if="reservering.opmerking_gebruiker">
+              <dt>Opmerking</dt>
+              <dd>{{ reservering.opmerking_gebruiker }}</dd>
+            </template>
 
-              <tr>
-                <th>Uitvoering</th>
+            <template v-if="reservering.opmerking">
+              <dt>Aantekening</dt>
+              <dd>{{ reservering.opmerking }}</dd>
+            </template>
+          </dl>
 
-                <td>{{ reservering.uitvoering }}</td>
-              </tr>
+          <v-alert v-if="reservering.wachtlijst" type="info" variant="tonal" class="mt-4">
+            {{ user ? "Staat" : "Je staat" }} op de wachtlijst. Betalen hoeft pas als er plaats is.
+          </v-alert>
 
-              <tr>
-                <th>Kaarten</th>
+          <v-alert v-else-if="reservering.saldo < 0" type="warning" variant="tonal" class="mt-4">
+            <div class="reservering-card__saldo">
+              <span>Nog te betalen: <strong>{{ formatMoney(-reservering.saldo) }}</strong></span>
+              <v-btn color="primary" :to="{ name: 'reserveren-id-betalen', params: { id: reservering.id } }">
+                Betalen
+              </v-btn>
+            </div>
+          </v-alert>
 
-                <td>
-                  <div v-for="ticket in reservering.tickets" :key="ticket.id">
-                    {{ ticket.aantal ? ticket.toString() : "" }}
-                  </div>
-                </td>
-              </tr>
+          <v-alert v-else-if="reservering.saldo > 0" type="info" variant="tonal" class="mt-4">
+            Tegoed: <strong>{{ formatMoney(reservering.saldo) }}</strong>.
+            {{ refundText }}
+          </v-alert>
 
-              <tr v-if="reservering.opmerking_gebruiker">
-                <th>Opmerking</th>
+          <div v-if="wordtIngenomen || !reservering.ingenomen" class="reservering-card__actions noprint">
+            <v-btn v-if="wordtIngenomen" color="primary" prepend-icon="mdi-check" @click="innemen">
+              Gezien bij kassa
+            </v-btn>
+            <v-btn
+              v-if="!reservering.ingenomen"
+              :color="wordtIngenomen ? undefined : 'primary'"
+              :variant="wordtIngenomen ? 'tonal' : 'flat'"
+              prepend-icon="mdi-pencil-outline"
+              :to="{ name: 'reserveren-id', params: { id: reservering.id } }"
+            >
+              Wijzigen
+            </v-btn>
+          </div>
+        </section>
 
-                <td>{{ reservering.opmerking_gebruiker }}</td>
-              </tr>
+        <qr v-if="qrVisible" :reservering="reservering" />
+      </div>
+    </div>
 
-              <tr v-if="reservering.wachtlijst">
-                <th />
-
-                <td>Je staat op de wachtlijst</td>
-              </tr>
-
-              <tr v-if="!reservering.wachtlijst && reservering.saldo">
-                <th>{{ reservering.saldo > 0 ? "Tegoed" : "Nog bijbetalen" }}</th>
-
-                <td>
-                  <span>{{ formatMoney(Math.abs(reservering.saldo)) }}</span>
-
-                  <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
-                  <span v-if="reservering.saldo > 0" v-html="bijbetalingStatus" />
-                  <v-btn
-                    v-else-if="reservering.saldo < 0"
-                    color="primary"
-                    class="ml-2"
-                    :to="`/reserveren/${reservering.id}/betalen`"
-                    >Betalen</v-btn
-                  >
-                </td>
-              </tr>
-
-              <tr v-if="reservering.opmerking">
-                <th>Aantekening</th>
-
-                <td>{{ reservering.opmerking }}</td>
-              </tr>
-
-              <tr>
-                <td>
-                  <v-btn v-if="wordtIngenomen" color="primary" @click="innemen">
-                    Gezien bij kassa
-                  </v-btn>
-                </td>
-
-                <td>
-                  <v-btn
-                    v-if="!reservering.ingenomen"
-                    color="primary"
-                    :to="{ name: 'reserveren-id', params: { id: reservering.id } }"
-                  >
-                    Wijzigen
-                  </v-btn>
-                </td>
-              </tr>
-            </tbody>
-          </template>
-        </v-table>
-      </v-card-text>
-    </v-card>
-
-    <qr v-if="reservering && !reservering.wachtlijst && showQr" :reservering="reservering" />
-
-    <payments
-      v-if="reservering && showPayments && reservering.payments"
-      class="mt-3"
-      :payments="reservering.payments"
-    />
-
-    <logs
-      v-if="reservering && showLogs && reservering.logs"
-      class="mt-3"
-      :logs="reservering.logs"
-    />
+    <template v-if="isStaff">
+      <payments v-if="reservering.payments.length" :payments="reservering.payments" />
+      <logs v-if="reservering.logs.length" :logs="reservering.logs" />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Reservering } from "../models/Reservering";
 import type { IReservering } from "../models/Reservering";
-import { SanitizedHTML } from "~/types/SanitizedHTML";
+import type { Ticket } from "~/models";
 
 const { showQr = true } = defineProps<{
   showQr?: boolean;
@@ -135,26 +115,45 @@ const { showQr = true } = defineProps<{
 
 const reservering = ref<Reservering | null>(null);
 
-const { isKassa, user } = useAuth();
+const { isKassa, isAdministrator, user } = useAuth();
 
-const showLogs = computed(() => user.value);
-const showPayments = computed(() => user.value);
+/** betalingen en voortgang zijn alleen voor de beheerder en de kassa */
+const isStaff = computed(() => isAdministrator.value || isKassa.value);
 
-const bijbetalingStatus = computed(() => SanitizedHTML.from(bijbetalingTekst()));
+const voorstelling = computed(() => reservering.value?.uitvoering?.voorstelling);
 
-function bijbetalingTekst() {
-  if (!reservering.value) return "";
-  const saldo = reservering.value?.saldo;
-  if (saldo > 0) {
-    if (reservering.value.teruggeefbaar) {
-      return "Het bedrag zal z.s.m. teruggestort worden";
-    } else {
-      return "Het bedrag zal teruggestort worden zodra de kaarten opnieuw verkocht zijn";
-    }
-  }
-  // bij een tekort toont het sjabloon de knop "Betalen"
-  return "";
+/** bv. "zaterdag 4 december 2027, 20:00 uur" */
+const aanvangText = computed(() => {
+  const uitvoering = reservering.value?.uitvoering;
+  if (!uitvoering) return "";
+  const aanvang = formatDate(uitvoering.aanvang, "EEEE d MMMM yyyy, HH:mm 'uur'");
+  return uitvoering.extra_text ? `${aanvang} · ${uitvoering.extra_text}` : aanvang;
+});
+
+const tickets = computed(() => reservering.value?.tickets.filter((ticket) => ticket.aantal) ?? []);
+const totaal = computed(() => tickets.value.reduce((sum, ticket) => sum + ticket.totaal, 0));
+
+/** voor een bezoeker: kaarten, of nog een bestelling zolang hij op de wachtlijst staat */
+const cardTitle = computed(() => {
+  if (user.value) return "Bestelling";
+  return reservering.value?.wachtlijst ? "Je bestelling" : "Je kaarten";
+});
+
+const qrVisible = computed(() => showQr && !reservering.value?.wachtlijst);
+
+/** kaarten die te koop staan of op terugbetaling wachten */
+function ticketNote(ticket: Ticket) {
+  const notes = [];
+  if (ticket.aantalTekoop) notes.push(`${ticket.aantalTekoop} te koop`);
+  if (ticket.aantalTerugbetalen) notes.push(`${ticket.aantalTerugbetalen} wacht op terugbetaling`);
+  return notes.length ? `waarvan ${notes.join(" en ")}` : "";
 }
+
+const refundText = computed(() =>
+  reservering.value?.teruggeefbaar
+    ? "Het bedrag zal z.s.m. teruggestort worden"
+    : "Het bedrag zal teruggestort worden zodra de kaarten opnieuw verkocht zijn",
+);
 
 const wordtIngenomen = computed(
   () => reservering.value?.id && !reservering.value?.ingenomen && isKassa.value,
@@ -174,7 +173,7 @@ async function fetch(id: string) {
   try {
     const data = await get<IReservering>(`/reservering/${id}`, {
       params: {
-        include: ["tickets", "payments", "logs"],
+        include: isStaff.value ? ["tickets", "payments", "logs"] : ["tickets"],
       },
     });
     reservering.value = new Reservering(data);
@@ -183,6 +182,7 @@ async function fetch(id: string) {
     router.replace({ name: "not-found", params: route.params });
   }
 }
+
 async function innemen() {
   if (!reservering.value) return;
   // meld terug dat de kaarten zijn ingenomen
@@ -192,3 +192,150 @@ async function innemen() {
   reservering.value.ingenomen = new Date(data.ingenomen);
 }
 </script>
+
+<style lang="scss">
+/* voorstelling links, reservering en qr-code rechts; zoals het bewerkscherm */
+.reservering-details__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  gap: 48px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.reservering-details__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reservering-card {
+  padding: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+.reservering-card__title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 20px;
+}
+
+.details-list {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px 16px;
+  margin: 0;
+
+  dt {
+    opacity: 0.7;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.details-list__strong {
+  font-weight: 600;
+}
+
+.details-list__email {
+  overflow-wrap: anywhere;
+}
+
+.ticket-lines {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+
+    & + li {
+      margin-top: 4px;
+    }
+  }
+}
+
+.ticket-lines__note {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.ticket-lines__amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ticket-lines__total {
+  padding-top: 6px;
+  border-top: 1px solid var(--tt-border);
+  font-weight: 600;
+}
+
+.reservering-card__saldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.reservering-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--tt-border);
+}
+
+/*
+ * smal scherm: alles onder elkaar. De qr-code komt bovenaan, direct onder de
+ * melding (geslaagd, betaald): handig bij de kassa. De tussenliggende blokken
+ * doen dan niet mee (display: contents), zodat de volgorde vrij te kiezen is.
+ */
+@media (max-width: 960px) {
+  .reservering-details {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .reservering-details__layout,
+  .reservering-details__aside {
+    display: contents;
+  }
+
+  .reservering-details > .result-message {
+    order: -2;
+  }
+
+  .reservering-details .qr {
+    order: -1;
+  }
+
+  .reservering-details .qr,
+  .reservering-card,
+  .reservering-details__voorstelling {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 500px) {
+  .reservering-card {
+    padding: 16px;
+  }
+
+  .details-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+
+    dd + dt {
+      margin-top: 10px;
+    }
+  }
+}
+</style>

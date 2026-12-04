@@ -21,8 +21,8 @@
         </p>
 
         <p>
-          Wijzigt iemand anders de reservering, waardoor er alsnog genoeg plaatsen vrijkomen? Dan
-          krijg je daarvan automatisch bericht en wordt je reservering definitief. Pas dan hoef je te
+          Wijzigt iemand anders zijn bestelling, waardoor er alsnog genoeg plaatsen vrijkomen? Dan
+          krijg je daarvan automatisch bericht en wordt je bestelling definitief. Pas dan hoef je te
           betalen.
         </p>
 

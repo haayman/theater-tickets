@@ -9,6 +9,7 @@ import * as filters from "../../app/utils/filters";
 import * as dateListUtils from "../../app/utils/formatDateList";
 import * as validation from "../../app/utils/validation";
 import * as parseErrorUtils from "../../app/utils/parseError";
+import * as paymentStatusUtils from "../../app/utils/paymentStatus";
 import { NuxtLink, nuxtComponents } from "./nuxt";
 import { uiStubs } from "./ui";
 
@@ -23,6 +24,7 @@ export function mountOptions({ groot = true } = {}): GlobalOptions {
       ...dateListUtils,
       ...validation,
       ...parseErrorUtils,
+      ...paymentStatusUtils,
       $vuetify: { display: { mdAndUp: groot, smAndDown: !groot, mobile: !groot } },
     },
   };

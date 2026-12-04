@@ -52,13 +52,13 @@ const inloggen = (role: string) => localStorage.setItem("user", JSON.stringify({
 const knoppen = (w: VueWrapper) => w.findAll("button").map((b) => b.text());
 
 describe("Details", () => {
-  it("haalt de reservering op en toont naam, uitvoering en kaarten", async () => {
+  it("haalt de reservering op en toont naam, voorstelling en kaarten", async () => {
     const w = await mountDetails();
-    expect(nuxt.api.get).toHaveBeenCalledWith("/reservering/r1", {
-      params: { include: ["tickets", "payments", "logs"] },
-    });
+    expect(nuxt.api.get).toHaveBeenCalledWith("/reservering/r1", { params: { include: ["tickets"] } });
     expect(w.text()).toContain("Anna");
-    expect(w.text()).toContain("2 x volwassenen: €20.00");
+    expect(w.text()).toContain("De Notenkraker");
+    expect(w.text()).toContain("2 × volwassenen");
+    expect(w.text()).toContain(formatMoney(20)); // 2 × €10
   });
 
   it("gaat naar 'niet gevonden' als de reservering niet bestaat", async () => {
@@ -71,7 +71,7 @@ describe("Details", () => {
 
   it("biedt bij een openstaand bedrag 'Betalen' aan", async () => {
     const w = await mountDetails(reservering({ saldo: -10 }));
-    expect(w.text()).toContain("Nog bijbetalen");
+    expect(w.text()).toContain("Nog te betalen");
     expect(knoppen(w)).toContain("Betalen");
   });
 
@@ -95,6 +95,33 @@ describe("Details", () => {
     expect(nuxt.api.put).toHaveBeenCalledWith("/reservering/r1/ingenomen", { ingenomen: expect.any(Date) });
     expect(w.text()).toContain("ingenomen op");
     expect(knoppen(w)).not.toContain("Wijzigen");
+  });
+
+  describe("betalingen en voortgang", () => {
+    const metGeschiedenis = () =>
+      reservering({
+        payments: [{ id: 5, description: "2x volwassenen", status: "paid", amount: 20, paidAt: "2030-01-10T12:00:00Z" }],
+        logs: [{ id: 7, message: "Status 2x volwassenen: €20.00: paid", created_at: "2030-01-10T12:00:00Z" }],
+      });
+
+    it.each([{ role: "admin" }, { role: "kassa" }])("$role ziet ze, met de status in het Nederlands", async ({ role }) => {
+      inloggen(role);
+      const w = await mountDetails(metGeschiedenis());
+      expect(nuxt.api.get).toHaveBeenCalledWith("/reservering/r1", {
+        params: { include: ["tickets", "payments", "logs"] },
+      });
+      expect(w.text()).toContain("Betalingen");
+      expect(w.text()).toContain("Betaald");
+      expect(w.text()).toContain("Betaald: 2x volwassenen: €20.00");
+      expect(w.text()).not.toContain("paid");
+    });
+
+    it.each([{ role: "bezoeker" }, { role: "speler" }])("een $role ziet ze niet", async ({ role }) => {
+      if (role !== "bezoeker") inloggen(role);
+      const w = await mountDetails(metGeschiedenis());
+      expect(w.text()).not.toContain("Betalingen");
+      expect(w.text()).not.toContain("Voortgang");
+    });
   });
 
   it("een bezoeker kan geen kaarten innemen", async () => {

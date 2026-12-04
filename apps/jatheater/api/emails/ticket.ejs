@@ -5,15 +5,16 @@
       <tr>
         <td>
           <p>Hallo <%= reservering.naam %></p>
-          <p>Dit zijn de gegevens van je reservering</p>
+          <p>Dit zijn je kaarten</p>
         </td>
       </tr>
     </table>
   </td>
 </tr>
 
-<%- include(findTemplate('partials/voorstelling')) %> <%-
-include(findTemplate('partials/qrcode'))%> <%-
+<%# de QR-code bovenaan: handig bij de kassa %>
+<%- include(findTemplate('partials/qrcode'))%> <%-
+include(findTemplate('partials/voorstelling')) %> <%-
 include(findTemplate('partials/reservering')) %> <%-
 include(findTemplate('partials/bewaar'))%> <%-
 include(findTemplate('partials/blijf-op-de-hoogte'))%> <%-
