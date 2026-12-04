@@ -1,5 +1,6 @@
 {
-  "_": "Ja!Theater, naar jatheater.nl: donkergrijs, lichtgrijze tekst, oranje uit het logo. Logo uit client/public. Voor de site (nuxt.config, client/assets/jatheater.theme.ts) en de mails (api, css/theme.css).",
+  "_": "Ja!Theater, naar jatheater.nl: donkergrijs, lichtgrijze tekst, oranje uit het logo. Naam en logo (uit client/public) ook voor de site. Voor de site (nuxt.config, client/assets/jatheater.theme.ts) en de mails (api, css/theme.css).",
+  "name": "Ja!Theater",
   "logo": "/jatheater_logo_kleur.png",
   "dark": true,
   "font": "\"Libre Franklin\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",

@@ -4,10 +4,12 @@
  * In de tests is er geen thema-bestand; het thema gaat hier als parameter mee.
  */
 import { Mailer } from "../src/mail/mailer.js";
-import { findTemplate } from "../src/mail/reservering-mail.js";
+import { findTemplate, reserveringMailParams } from "../src/mail/reservering-mail.js";
+import type { Reservering } from "../src/entities/Reservering.js";
 
 /** een donker thema met oranje links en knoppen */
 const theme = {
+  name: "Ja!Theater",
   dark: true,
   font: "Inter, Arial, sans-serif",
   colors: {
@@ -42,5 +44,28 @@ describe("mails in de kleuren van de organisatie", () => {
     const html = await render({ theme: null });
     expect(html).not.toContain("#f47e2c");
     expect(html).toContain("background-color: #f4f4f4;"); // de basis (css/base.css)
+  });
+});
+
+describe("de naam van de organisatie in de mail", () => {
+  /** een reservering met alleen wat de mail over terugstorten gebruikt */
+  const reservering = {
+    naam: "Anna",
+    uitvoering: { aanvang: new Date("2030-02-01T19:00:00Z"), voorstelling: { title: "De Notenkraker" } },
+    getMailUrl: () => "https://kaarten.example/mail",
+  } as unknown as Reservering;
+
+  const teruggestort = (params: object) =>
+    new Mailer().setTemplate("index").render(reserveringMailParams(reservering, "teruggestort", { bedrag: 10, ...params }));
+
+  it("de mail over terugstorten is ondertekend met de naam uit het thema", async () => {
+    const html = await teruggestort({ theme });
+    expect(html).toMatch(/Met vriendelijke groet,<br\s*\/?>\s*Ja!Theater/);
+    expect(html).not.toContain("PlusLeo");
+  });
+
+  it("zonder thema geen naam van een andere organisatie", async () => {
+    const html = await teruggestort({ theme: null });
+    expect(html).not.toContain("PlusLeo");
   });
 });
