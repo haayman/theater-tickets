@@ -1,38 +1,5 @@
-/*
- * Ja!Theater, zoals de site: donkergrijs, lichtgrijze tekst, oranje als
- * accent. De knop vol oranje met donkere tekst (beter leesbaar dan wit).
- */
-body,
-.body {
-  background-color: #222222;
-  color: #cccccc;
-  font-family: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-.card {
-  background-color: #2b2b2b;
-}
-
-.card-header td {
-  color: #999999;
-}
-
+/* Ja!Theater: de titel in hoofdletters, zoals op de site (kleuren: apps/jatheater/theme.json) */
 h1 {
-  color: #e2e2e2;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-}
-
-a {
-  color: #f47e2c;
-}
-
-.table th,
-.table td {
-  border-top-color: #3a3a3a;
-}
-
-.btn-primary {
-  background-color: #f47e2c;
-  color: #222222;
 }

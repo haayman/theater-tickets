@@ -17,6 +17,16 @@ export default defineConfig({
         return code.replaceAll("import.meta.client", '(typeof window !== "undefined")');
       },
     },
+    {
+      // het thema per organisatie (plugins/vuetify.ts) pas tijdens de test opzoeken, via de alias
+      // hieronder naar apps/<naam>/client/assets; anders zoekt Vite vooraf alleen in app/assets
+      name: "test-theme-per-organisation",
+      enforce: "pre",
+      transform(code, id) {
+        if (!id.endsWith("/plugins/vuetify.ts")) return;
+        return code.replace(/import\(`~\/assets\/([^`$]*)\$\{client\}([^`]*)`\)/g, 'import(/* @vite-ignore */ "~/assets/$1" + client + "$2")');
+      },
+    },
   ],
   test: {
     exclude: [...configDefaults.exclude],
@@ -37,13 +47,19 @@ export default defineConfig({
     server: { deps: { inline: ["vuetify"] } },
   },
   resolve: {
-    alias: {
-      "#imports": resolve(import.meta.dirname, "tests/helpers/nuxt.ts"),
-      "#components": resolve(import.meta.dirname, "tests/helpers/nuxt.ts"),
-      "vue-router": resolveFromNuxt.resolve("vue-router"),
-      "~~": resolve(import.meta.dirname, "."),
-      "~": resolve(import.meta.dirname, "app"),
-      "@": resolve(import.meta.dirname, "app"),
-    },
+    alias: [
+      // het thema van een organisatie staat in haar eigen app (apps/<naam>/client/assets),
+      // net als in de echte app, waar ~ de map van die app is
+      {
+        find: /^~\/assets\/(scss\/)?(\w+)\.(theme\.ts|scss)$/,
+        replacement: resolve(import.meta.dirname, "../../apps/$2/client/assets/$1$2.$3"),
+      },
+      { find: "#imports", replacement: resolve(import.meta.dirname, "tests/helpers/nuxt.ts") },
+      { find: "#components", replacement: resolve(import.meta.dirname, "tests/helpers/nuxt.ts") },
+      { find: "vue-router", replacement: resolveFromNuxt.resolve("vue-router") },
+      { find: "~~", replacement: resolve(import.meta.dirname, ".") },
+      { find: "~", replacement: resolve(import.meta.dirname, "app") },
+      { find: "@", replacement: resolve(import.meta.dirname, "app") },
+    ],
   },
 });

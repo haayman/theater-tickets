@@ -20,6 +20,9 @@ for (const file of [`.env.${process.env.NODE_ENV}`, ".env"]) {
 // app-specifieke mailtemplates (apps/<app>/api/emails) gaan voor de gedeelde
 const appEmails = path.resolve(process.cwd(), "emails");
 
+// kleuren en lettertype van de organisatie (apps/<app>/theme.json), gedeeld met de site
+const appTheme = path.resolve(process.cwd(), "..", "theme.json");
+
 module.exports = {
   name: "theater-tickets",
   logLevel: "info",
@@ -64,6 +67,9 @@ module.exports = {
     afzender_email: "noreply@example.com",
     subject_prefix: "[Theater]",
   },
+
+  // geen bestand: de mails in de neutrale basis-opmaak
+  theme_file: fs.existsSync(appTheme) ? appTheme : null,
 
   email_roots: [
     ...(fs.existsSync(appEmails) ? [appEmails] : []),

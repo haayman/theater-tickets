@@ -1,37 +1,4 @@
-/*
- * Sempre Crescendo, zoals de site: licht blauwgrijs, witte vlakken, diepblauwe
- * tekst; kleine kopjes en knoppen in koper.
- */
-body,
-.body {
-  background-color: #eef1f5;
-  color: #1e2c48;
-  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-.card {
-  background-color: #ffffff;
-}
-
-.card-header td {
-  color: #7a5820;
-}
-
+/* Sempre Crescendo: extra vette titel, zoals op de site (kleuren: apps/semprecrescendo/theme.json) */
 h1 {
-  color: #2c4069;
   font-weight: 800;
-}
-
-a {
-  color: #2c4069;
-}
-
-.table th,
-.table td {
-  border-top-color: #e3e7ee;
-}
-
-.btn-primary {
-  background-color: #8c6626;
-  color: #ffffff;
 }

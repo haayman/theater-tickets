@@ -2,11 +2,8 @@
  * Sempre Crescendo, naar semprecrescendo-diepenveen.nl: diepblauw met koper,
  * vette schreefloze koppen, kalenderblaadjes in blauw, knoppen in koper.
  */
+// de kleuren zelf staan in apps/semprecrescendo/theme.json (Vuetify: --v-theme-*)
 $koper: #b0862f;
-$diep-koper: #8c6626;
-// donkerder koper voor kleine tekst: leesbaar op de lichte vlakken (5:1)
-$koper-tekst: #7a5820;
-$diep-blauw: #2c4069;
 
 :root {
   --loglist-even: white;
@@ -17,13 +14,13 @@ $diep-blauw: #2c4069;
 h1,
 h2,
 h3 {
-  color: $diep-blauw;
+  color: rgb(var(--v-theme-heading));
   font-weight: 800;
 }
 
 // kleine kopjes in koper, zoals "VOLGENDE CONCERT" op de website
 .tt-section-title {
-  color: $koper-tekst;
+  color: rgb(var(--v-theme-muted));
   opacity: 1;
 }
 
@@ -34,13 +31,13 @@ h3 {
 
 // kalenderblaadje zoals in de agenda van de website
 .uitvoering-tile__date {
-  background: $diep-blauw !important;
+  background: rgb(var(--v-theme-primary)) !important;
   color: #fff !important;
 }
 
 // hoofdknop in koper, met de hoeken van de website
 .booking-card__footer .v-btn.bg-primary {
-  background-color: $diep-koper !important;
+  background-color: rgb(var(--v-theme-button)) !important;
   border-radius: 4px;
 }
 

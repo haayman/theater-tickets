@@ -13,7 +13,7 @@
 h1,
 h2,
 h3 {
-  color: #e2e2e2;
+  color: rgb(var(--v-theme-heading));
   font-weight: 700;
 }
 
@@ -35,19 +35,19 @@ h2.voorstelling__title {
 
 /* knoppen: oranje tekst op een zacht oranje vlak, niet wit op fel oranje */
 .v-btn.bg-primary {
-  background-color: rgba(244, 126, 44, 0.1) !important;
+  background-color: rgba(var(--v-theme-primary), 0.1) !important;
   color: rgb(var(--v-theme-primary)) !important;
   box-shadow: none;
 
   &:hover {
-    background-color: rgba(244, 126, 44, 0.18) !important;
+    background-color: rgba(var(--v-theme-primary), 0.18) !important;
   }
 }
 
 /* de hoofdknop van het bestellen: vol oranje, donkere tekst leest beter dan wit */
 .booking-card__footer .v-btn.bg-primary {
   background-color: rgb(var(--v-theme-primary)) !important;
-  color: #222 !important;
+  color: rgb(var(--v-theme-on-button)) !important;
 
   &:hover {
     background-color: #f68d45 !important;
@@ -56,7 +56,7 @@ h2.voorstelling__title {
 
 /* datumblaadje: iets minder oranje vlak, zodat de kleine letters leesbaar zijn (4,6:1) */
 .uitvoeringen .uitvoering-tile__date {
-  background: rgba(244, 126, 44, 0.1);
+  background: rgba(var(--v-theme-primary), 0.1);
 }
 
 /*
@@ -97,7 +97,7 @@ a:not(.v-btn),
 .v-application .voorstelling-info__description a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: rgba(244, 126, 44, 0.7);
+  text-decoration-color: rgba(var(--v-theme-primary), 0.7);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 

@@ -1,6 +1,7 @@
 import config from "config";
 import EmailTemplates from "email-templates";
 import path from "node:path";
+import { mailTheme } from "./theme.js";
 
 /** een kant-en-klare mail, zoals hij op de mailqueue gaat */
 export interface MailMessage {
@@ -55,8 +56,9 @@ export class Mailer {
     });
   }
 
+  /** render de template; het thema van de organisatie (css/theme.css) gaat altijd mee */
   render(params: object): Promise<string> {
-    return this.initTemplate().render(this.template, params);
+    return this.initTemplate().render(this.template, { theme: mailTheme(), ...params });
   }
 
   /** render de template en geef de complete mail terug */

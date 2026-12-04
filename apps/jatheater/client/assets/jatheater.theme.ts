@@ -1,18 +1,10 @@
-/** Ja!Theater, naar jatheater.nl: donkergrijs, lichtgrijze tekst, oranje uit het logo */
+/** Ja!Theater: de kleuren staan in apps/jatheater/theme.json (ook voor de mails) */
+import site from "../../theme.json";
+
 export const theme = {
   defaultTheme: "dark",
   themes: {
-    dark: {
-      colors: {
-        background: "#222222",
-        surface: "#2b2b2b",
-        "on-background": "#cccccc",
-        "on-surface": "#cccccc",
-        primary: "#F47E2C",
-        secondary: "#272727",
-        anchor: "#F47E2C",
-      },
-    },
+    dark: { colors: site.colors },
   },
 };
 
