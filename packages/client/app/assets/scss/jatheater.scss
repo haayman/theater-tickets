@@ -1,6 +1,8 @@
 /*
  * Ja!Theater, naar jatheater.nl: Libre Franklin, witte koppen in vette
  * hoofdletters, rustig grijs; oranje als accent (knoppen, links, datums).
+ * Gedempt: lichtgrijs in plaats van wit; knoppen oranje op een zacht oranje
+ * vlak, alleen de hoofdknop van het bestellen vol oranje (met donkere tekst).
  */
 :root {
   --tt-font-body: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -11,8 +13,8 @@
 h1,
 h2,
 h3 {
-  color: #fff;
-  font-weight: 800;
+  color: #e2e2e2;
+  font-weight: 700;
 }
 
 h1,
@@ -22,7 +24,42 @@ h2 {
 }
 
 .tt-section-title {
-  color: #ddd;
+  color: #d4d4d4;
+}
+
+/* knoppen: oranje tekst op een zacht oranje vlak, niet wit op fel oranje */
+.v-btn.bg-primary {
+  background-color: rgba(244, 126, 44, 0.12) !important;
+  color: rgb(var(--v-theme-primary)) !important;
+  box-shadow: none;
+
+  &:hover {
+    background-color: rgba(244, 126, 44, 0.2) !important;
+  }
+}
+
+/* de hoofdknop van het bestellen: vol oranje, donkere tekst leest beter dan wit */
+.booking-card__footer .v-btn.bg-primary {
+  background-color: rgb(var(--v-theme-primary)) !important;
+  color: #222 !important;
+
+  &:hover {
+    background-color: #f68d45 !important;
+  }
+}
+
+/*
+ * uitverkocht en bijna vol in het grijs van de tekst: rood botst met het
+ * oranje, en oranje lijkt een link. Bijna vol valt op door vet.
+ */
+.uitvoeringen .uitvoering-tile--full .uitvoering-tile__status {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.uitvoeringen .uitvoering-tile--few .uitvoering-tile__status {
+  color: inherit;
+  font-weight: 600;
 }
 
 .tt-navbar {
@@ -37,5 +74,23 @@ a:not(.v-btn),
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+/*
+ * links in lopende tekst (omschrijving, de editor): in de tekstkleur met een
+ * dunne oranje onderstreping; oranje bij hover. Losse links blijven oranje.
+ */
+.v-application .rich-text__content .tiptap a,
+.v-application .voorstelling__description a,
+.v-application .voorstelling-info__description a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 126, 44, 0.7);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: rgb(var(--v-theme-primary));
   }
 }

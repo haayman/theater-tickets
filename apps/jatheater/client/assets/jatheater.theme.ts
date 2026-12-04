@@ -6,8 +6,8 @@ export const theme = {
       colors: {
         background: "#222222",
         surface: "#2b2b2b",
-        "on-background": "#eeeeee",
-        "on-surface": "#eeeeee",
+        "on-background": "#cccccc",
+        "on-surface": "#cccccc",
         primary: "#F47E2C",
         secondary: "#272727",
         anchor: "#F47E2C",
