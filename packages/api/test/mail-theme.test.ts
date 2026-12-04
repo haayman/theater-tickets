@@ -47,7 +47,7 @@ describe("mails in de kleuren van de organisatie", () => {
   });
 });
 
-describe("de naam van de organisatie in de mail", () => {
+describe("de organisatie in de mail", () => {
   /** een reservering met alleen wat de mail over terugstorten gebruikt */
   const reservering = {
     naam: "Anna",
@@ -58,14 +58,10 @@ describe("de naam van de organisatie in de mail", () => {
   const teruggestort = (params: object) =>
     new Mailer().setTemplate("index").render(reserveringMailParams(reservering, "teruggestort", { bedrag: 10, ...params }));
 
-  it("de mail over terugstorten is ondertekend met de naam uit het thema", async () => {
+  // geen ondertekening: de footer noemt de organisatie al
+  it("de mail over terugstorten heeft geen ondertekening en noemt geen andere organisatie", async () => {
     const html = await teruggestort({ theme });
-    expect(html).toMatch(/Met vriendelijke groet,<br\s*\/?>\s*Ja!Theater/);
-    expect(html).not.toContain("PlusLeo");
-  });
-
-  it("zonder thema geen naam van een andere organisatie", async () => {
-    const html = await teruggestort({ theme: null });
+    expect(html).not.toContain("Met vriendelijke groet");
     expect(html).not.toContain("PlusLeo");
   });
 });

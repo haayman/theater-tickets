@@ -1,4 +1,4 @@
-<%# het kaartje: de QR-code voor de kassa, met een stippellijn ernaast datum, tijd en kaarten; qr: false zonder code (wachtlijst, nog niet betaald) %>
+<%# het kaartje: de QR-code voor de ingang, met een stippellijn ernaast datum, tijd en kaarten; qr: false zonder code (wachtlijst, nog niet betaald) %>
 <% const withQr = locals.qr !== false; %>
 <tr>
   <td>
@@ -6,7 +6,7 @@
       <tr class="stack">
         <% if (withQr) { %>
         <td class="ticket-qr">
-          <a href="<%= reservering.getTicketUrl() %>"><img src="<%= reservering.getQrUrl() %>" alt="QR-code voor de kassa" width="160" height="160" /></a>
+          <a href="<%= reservering.getTicketUrl() %>"><img src="<%= reservering.getQrUrl() %>" alt="QR-code voor de ingang" width="160" height="160" /></a>
         </td>
         <% } %>
         <td class="ticket-info">
@@ -21,7 +21,7 @@
       <% if (withQr) { %>
       <tr>
         <td colspan="2" class="ticket-note">
-          Laat de code zien bij de kassa, op je telefoon of geprint.
+          Laat de code zien bij de ingang, op je telefoon of geprint.
           Geen code te zien? Laad de plaatjes of open <a href="<%= reservering.getTicketUrl() %>">je kaarten online</a>.
         </td>
       </tr>
