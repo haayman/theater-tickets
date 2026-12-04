@@ -7,6 +7,7 @@ import winston from "winston";
 import { Mailer } from "./mailer.js";
 import { formatMoney } from "../helpers/money.js";
 import { getRoot } from "../helpers/urls.js";
+import { paymentStatusLabel } from "../helpers/payment-status.js";
 import type { Reservering } from "../entities/Reservering.js";
 
 /** zoek een (partial) template in de email_roots; app-specifieke roots gaan voor */
@@ -27,7 +28,7 @@ export function findTemplate(path: string) {
 /** parameters voor de reserveringsmails (index.ejs met de gekozen template) */
 export function reserveringMailParams(reservering: Reservering, templateName: string, params = {}) {
   // siteUrl: voor plaatjes van de site in de mail (het logo)
-  return { ...params, template: templateName, reservering, format, nl, formatMoney, findTemplate, siteUrl: getRoot() };
+  return { ...params, template: templateName, reservering, format, nl, formatMoney, paymentStatusLabel, findTemplate, siteUrl: getRoot() };
 }
 
 /** de mails over een reservering; alleen deze zijn online te bekijken (de naam komt uit de url) */

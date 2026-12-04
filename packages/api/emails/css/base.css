@@ -128,6 +128,13 @@ a {
 /* een tabel met kolommen (betalingen): koppen boven, niet links */
 .table thead th {
   width: auto;
+  font-size: 13px;
+}
+
+/* bedragen rechts, netjes onder elkaar */
+.table .amount {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .btn {

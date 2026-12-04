@@ -75,12 +75,12 @@ describe("betalingen verwerken", () => {
     it("staat een betaalde betaling in het Nederlands", async () => {
       const { reservering: res } = await createReservering(request(app.http), reservering(), "paid");
       // 2 volwassenen à €10
-      expect(await logberichten(res.body.id)).toContain("Betaald: 2x volwassenen: €20.00");
+      expect(await logberichten(res.body.id)).toContain("Betaald: 2x volwassenen: €\u00a020,00");
     });
 
     it("staat een verlopen betaling in het Nederlands", async () => {
       const { reservering: res } = await createReservering(request(app.http), reservering(), "expired");
-      expect(await logberichten(res.body.id)).toContain("Betaling verlopen: 2x volwassenen: €20.00");
+      expect(await logberichten(res.body.id)).toContain("Betaling verlopen: 2x volwassenen: €\u00a020,00");
     });
   });
 
@@ -138,6 +138,17 @@ describe("betalingen verwerken", () => {
       const mail = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "paymentFailure" });
       expect(mail.text).toContain(`/reserveren/${id}/done"`);
       expect(mail.text).not.toContain("/resend");
+    });
+
+    it("de betalingentabel in de mail: status in het Nederlands, bedragen met een komma", async () => {
+      const id = await verlopenBetaling();
+
+      const mail = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "paymentFailure" });
+      expect(mail.text).toContain("Verlopen");
+      expect(mail.text).not.toContain(">expired<");
+      // de omschrijving van de betaling: 2 volwassenen à €10
+      expect(mail.text).toContain("2x volwassenen: €\u00a020,00");
+      expect(mail.text).not.toContain("€20.00");
     });
 
     it("'betalen' maakt een nieuwe betaling aan", async () => {

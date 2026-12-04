@@ -1,4 +1,5 @@
-<% if ( reservering.payments.length ) { %>
+<%# de betalingen, zoals in beheer: omschrijving | betaald op | status | bedrag (met wat er is teruggestort) %>
+<% if (reservering.payments.length) { %>
 <tr>
   <td>
     <table class="row card">
@@ -7,33 +8,28 @@
       </tr>
       <tr class="card-body">
         <td>
-          <table class="table">
+          <table class="table payments">
             <thead>
               <tr>
-                <th>kaarten</th>
-                <th>betaald</th>
-                <th>status</th>
-                <th>bedrag</th>
-                <th>terugstortingen</th>
+                <th>Kaarten</th>
+                <th>Betaald op</th>
+                <th>Status</th>
+                <th class="amount">Bedrag</th>
               </tr>
             </thead>
             <tbody>
-              <% for( const payment of reservering.payments) { %>
+              <% for (const payment of reservering.payments) { %>
               <tr>
                 <td><%= payment.description %></td>
+                <td><%= payment.paidAt ? format(payment.paidAt, "d MMM yyyy HH:mm", { locale: nl }) : "" %></td>
                 <td>
-                  <%= payment.paidAt ? format(payment.paidAt, 'dd-MM HH:mm') :
-                  '' %>
+                  <%# de link naar Mollie alleen zolang de betaling open is; daarna is die pagina verlopen %>
+                  <% if (payment.paymentUrl && payment.status === "open") { %><a href="<%= payment.paymentUrl %>">Nog te betalen</a><% } else { %><%= paymentStatusLabel(payment.status) %><% } %>
                 </td>
-                <td>
-                  <% if( payment.paymentUrl ) {%>
-                  <a href="<%= payment.paymentUrl %>">Nog te betalen</a>
-                  <% } else {%> <%= payment.status %> <% } %>
+                <td class="amount">
+                  <%= formatMoney(payment.amount) %>
+                  <% if (payment.amountRefunded) { %><br /><span class="muted"><%= formatMoney(payment.amountRefunded) %> teruggestort</span><% } %>
                 </td>
-                <td><%= formatMoney(payment.amount) %></td>
-                <% if( payment.amountRefunded ) { %>
-                <td><%= formatMoney(payment.amountRefunded) %></td>
-                <% } %>
               </tr>
               <% } %>
             </tbody>

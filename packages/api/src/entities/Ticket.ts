@@ -3,6 +3,7 @@ import { Entity, Filter, ManyToOne, PrimaryKey, Property } from "@mikro-orm/deco
 import { Payment } from "./Payment.js";
 import { Prijs } from "./Prijs.js";
 import { Reservering } from "./Reservering.js";
+import { formatMoney } from "../helpers/money.js";
 
 // negeer alle verkochte en geannuleerde tickets
 @Filter({ name: "valid", cond: { verkocht: false, geannuleerd: false }, default: true })
@@ -89,7 +90,7 @@ export class Ticket {
       counter[t.prijs.id].count++;
     }
     return Object.values(counter)
-      .map((c) => `${c.count}x ${c.prijs}: €${(c.count * c.prijs.prijs).toFixed(2)}`)
+      .map((c) => `${c.count}x ${c.prijs}: ${formatMoney(c.count * c.prijs.prijs)}`)
       .join(separator);
   }
 
