@@ -106,12 +106,12 @@ describe("gebruiker", () => {
 
     const res = await request(app.http)
       .put(`/api/user/${user.id}?hash=${user.getHash()}`)
-      .send({ password: "nieuw", role: "admin" });
+      .send({ password: "paarse-olifant-fietst-naar-Zwolle", role: "admin" });
 
     expect(res.status).toBe(200);
     const na = await app.em.fork().findOneOrFail(User, { id: user.id });
     expect(na.role).toBe("speler");
-    expect(await na.checkPassword("nieuw")).toBe(true);
+    expect(await na.checkPassword("paarse-olifant-fietst-naar-Zwolle")).toBe(true);
   });
 });
 

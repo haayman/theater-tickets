@@ -5,6 +5,7 @@ import { createTestApp, TestApp } from "./testApp.js";
 import { User } from "../src/entities/User.js";
 import getAuthToken from "./getAuthToken.js";
 import faker from "community-faker";
+import nodemailerMock from "nodemailer-mock";
 
 let authToken;
 let em: EntityManager;
@@ -97,20 +98,6 @@ describe("/api/user", () => {
   describe("/POST", () => {
     // --------- validation errors -----
 
-    it("should fail validation. password missing return 400", async () => {
-      const res = await request(app.http)
-        .post("/api/user/")
-        .set("Authorization", authToken)
-        .send({
-          username: "user1",
-          name: faker.name.findName(),
-          email: faker.internet.email(),
-          // password: faker.internet.password(),
-          role: "speler",
-        });
-      expect(res.status).toBe(400);
-    });
-
     it("should fail validation. name missing return 400", async () => {
       const res = await request(app.http)
         .post("/api/user/")
@@ -147,20 +134,6 @@ describe("/api/user", () => {
           name: faker.name.findName(),
           // email: faker.internet.email(),
           password: faker.internet.password(),
-          role: "speler",
-        });
-      expect(res.status).toBe(400);
-    });
-
-    it("should fail validation. password missing return 400", async () => {
-      const res = await request(app.http)
-        .post("/api/user/")
-        .set("Authorization", authToken)
-        .send({
-          username: "user1",
-          name: faker.name.findName(),
-          email: faker.internet.email(),
-          // password: faker.internet.password(),
           role: "speler",
         });
       expect(res.status).toBe(400);
@@ -227,7 +200,6 @@ describe("/api/user", () => {
           username: "user1",
           name: faker.name.findName(),
           email: faker.internet.email(),
-          password: faker.internet.password(),
           role: "speler",
         });
       expect(res.status).toBe(200);
@@ -237,6 +209,99 @@ describe("/api/user", () => {
         username: "user1",
       });
       expect(user).not.toBeNull();
+    });
+  });
+
+  describe("wachtwoord: alleen de gebruiker zelf stelt het in", () => {
+    beforeEach(() => nodemailerMock.mock.reset());
+
+    /** gebruiker in de database, met een bekend wachtwoord */
+    async function bestaandeGebruiker(role: "admin" | "speler" = "speler") {
+      const user = em.create(User, {
+        username: "anna",
+        name: "Anna",
+        email: "anna@mail.example",
+        password: "oud-wachtwoord",
+        role,
+      });
+      await em.persist(user).flush();
+      return user;
+    }
+
+    /** sterk genoeg voor de minimale eis (zxcvbn-score 3) */
+    const STERK = "paarse-olifant-fietst-naar-Zwolle";
+
+    const wachtwoordKlopt = async (id: string, wachtwoord: string) =>
+      (await app.em.fork().findOneOrFail(User, { id })).checkPassword(wachtwoord);
+
+    it("een nieuwe gebruiker krijgt een mail met een link om zelf een wachtwoord in te stellen", async () => {
+      const res = await request(app.http)
+        .post("/api/user/")
+        .set("Authorization", authToken)
+        .send({ username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa" });
+      expect(res.status).toBe(200);
+
+      const [mail] = nodemailerMock.mock.getSentMail();
+      expect(mail.to).toContain("bert@mail.example");
+      expect(mail.html).toContain(`/forgotten/${res.body.id}/`);
+      expect(mail.html).toContain("bert"); // de gebruikersnaam om mee in te loggen
+    });
+
+    it("een wachtwoord dat de beheerder bij het aanmaken meestuurt, wordt niet gebruikt", async () => {
+      const res = await request(app.http)
+        .post("/api/user/")
+        .set("Authorization", authToken)
+        .send({ username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa", password: "door-beheerder" });
+      expect(res.status).toBe(200);
+      expect(await wachtwoordKlopt(res.body.id, "door-beheerder")).toBe(false);
+    });
+
+    it("een beheerder kan het wachtwoord van een ander niet wijzigen", async () => {
+      const anna = await bestaandeGebruiker();
+      const res = await request(app.http)
+        .put(`/api/user/${anna.id}`)
+        .set("Authorization", authToken)
+        .send({ password: "door-beheerder" });
+      expect(res.status).toBe(403);
+      expect(await wachtwoordKlopt(anna.id, "oud-wachtwoord")).toBe(true);
+    });
+
+    it("een beheerder kan de rest wel wijzigen", async () => {
+      const anna = await bestaandeGebruiker();
+      const res = await request(app.http)
+        .put(`/api/user/${anna.id}`)
+        .set("Authorization", authToken)
+        .send({ name: "Anna de Vries", role: "kassa" });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ name: "Anna de Vries", role: "kassa" });
+    });
+
+    it("een gebruiker kan zijn eigen wachtwoord wijzigen", async () => {
+      const anna = await bestaandeGebruiker();
+      const res = await request(app.http)
+        .put(`/api/user/${anna.id}`)
+        .set("Authorization", `Bearer ${anna.getAuthToken()}`)
+        .send({ password: STERK });
+      expect(res.status).toBe(200);
+      expect(await wachtwoordKlopt(anna.id, STERK)).toBe(true);
+    });
+
+    it("een te zwak wachtwoord wordt geweigerd", async () => {
+      const anna = await bestaandeGebruiker();
+      const res = await request(app.http)
+        .put(`/api/user/${anna.id}?hash=${anna.getHash()}`)
+        .send({ password: "anna1234" });
+      expect(res.status).toBe(400);
+      expect(await wachtwoordKlopt(anna.id, "oud-wachtwoord")).toBe(true);
+    });
+
+    it("met de link uit de mail kan de gebruiker zijn wachtwoord instellen", async () => {
+      const anna = await bestaandeGebruiker();
+      const res = await request(app.http)
+        .put(`/api/user/${anna.id}?hash=${anna.getHash()}`)
+        .send({ password: STERK });
+      expect(res.status).toBe(200);
+      expect(await wachtwoordKlopt(anna.id, STERK)).toBe(true);
     });
   });
 });

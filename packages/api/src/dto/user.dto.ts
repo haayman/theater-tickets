@@ -11,14 +11,16 @@ export class CreateUserDto {
   @Email()
   email!: string;
 
-  @RequiredText()
-  password!: string;
+  // geen wachtwoord: dat stelt de gebruiker zelf in via de link in de welkomstmail
 
   @UserRole()
   role!: IRole;
 }
 
-/** alles optioneel; `role` mag alleen een admin wijzigen (zie UsersController) */
+/**
+ * alles optioneel; `role` mag alleen een admin wijzigen, `password` alleen de
+ * gebruiker zelf (zie UsersController)
+ */
 export class UpdateUserDto {
   @Optional()
   @RequiredText()

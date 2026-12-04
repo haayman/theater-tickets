@@ -5,6 +5,7 @@ import { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import { MailService } from "../mail/mail.service.js";
+import { generatePassword, isStrongPassword } from "../helpers/password.js";
 import { CreateUserDto, ForgottenDto, UpdateUserDto } from "../dto/user.dto.js";
 
 @Controller("api/user")
@@ -28,14 +29,19 @@ export class UsersController {
     if (existing) {
       fail(400, `Gebruiker ${existing.username} al geregistreerd`);
     }
+    let user: User;
     try {
-      const user = this.em.create(User, body as User);
+      // een onbekend wachtwoord tot de gebruiker er zelf een instelt via de mail
+      user = this.em.create(User, { ...body, password: generatePassword() } as User);
       await this.em.persist(user).flush();
-      return user;
     } catch (e) {
       // ontbrekende verplichte velden e.d.
       fail(400, (e as Error).message);
     }
+    await this.mail.send("welkom", { email: user.email, naam: user.name }, "Je account voor de kaartverkoop", {
+      user,
+    });
+    return user;
   }
 
   @Put(":id")
@@ -52,6 +58,13 @@ export class UsersController {
     if (!me?.isAdministrator()) {
       // alleen een admin mag rollen toekennen (ook niet via de wachtwoord-vergeten-link)
       delete body.role;
+    }
+    if (body.password && me && me.id !== user.id) {
+      // ook een beheerder niet: die stuurt de gebruiker de link om het zelf te doen
+      fail(403, "Alleen de gebruiker zelf kan het wachtwoord wijzigen");
+    }
+    if (body.password && !isStrongPassword(body.password, [user.name, user.email, user.username])) {
+      fail(400, "Wachtwoord is niet sterk genoeg");
     }
     wrap(user).assign(body);
     await this.em.flush();
