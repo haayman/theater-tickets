@@ -99,6 +99,14 @@ describe("betalingen verwerken", () => {
       // 2 volwassenen à €10, met een vaste spatie na het euroteken
       expect(kaartenmail()).toContain("2x volwassenen: €\u00a020,00");
     });
+
+    it("heeft de opmaak ook in style-attributen, voor Gmail en Outlook; het <style>-blok blijft voor mobiel", async () => {
+      await createReservering(request(app.http), reservering(), "paid");
+      const html = kaartenmail();
+      expect(html).toMatch(/<a [^>]*style="[^"]*color:/);
+      expect(html).toContain("<style>");
+      expect(html).toContain("@media only screen and (max-width: 480px)");
+    });
   });
 
   describe("na een mislukte betaling", () => {

@@ -1,20 +1,18 @@
-<%- include(findTemplate('partials/header'))%>
+<%# de mail met de kaarten: voorstelling, het kaartje met de QR-code, één knop; per organisatie te vervangen (zie apps/<naam>/api/emails) %>
+<%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td>
-    <table class="card row no-print">
-      <tr>
-        <td>
-          <p>Hallo <%= reservering.naam %></p>
-          <p>Dit zijn je kaarten</p>
-        </td>
-      </tr>
-    </table>
+  <td class="intro">Hallo <%= reservering.naam %>, hier zijn je kaarten.</td>
+</tr>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/ticket-stub')) %>
+<%- include(findTemplate('partials/details')) %>
+<tr class="no-print">
+  <td class="actions">
+    <a class="btn btn-primary" href="<%= reservering.getEditLink() %>">Bestelling aanpassen</a>
+    <p>Datum wijzigen, kaarten annuleren of bijbestellen.<br />
+    <a href="<%= reservering.getAgendaUrl() %>">Zet in je agenda</a> ·
+    <a href="<%= reservering.getGoogleAgendaUrl() %>">Google Agenda</a></p>
   </td>
 </tr>
-
-<%# de QR-code bovenaan: handig bij de kassa %>
-<%- include(findTemplate('partials/qrcode'))%> <%-
-include(findTemplate('partials/voorstelling')) %> <%-
-include(findTemplate('partials/reservering')) %> <%-
-include(findTemplate('partials/bewaar'))%> <%-
-include(findTemplate('partials/footer'))%>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

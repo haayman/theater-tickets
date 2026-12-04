@@ -10,6 +10,7 @@ import type { User } from "../entities/User.js";
 import { Auth, CurrentUser } from "../auth/roles.guard.js";
 import { fail } from "../common/exceptions.filter.js";
 import { parseReserveringQuery, type QueryParams } from "../common/parse-query.js";
+import { reserveringIcs } from "../helpers/ics.js";
 import { ReserveringMail } from "../mail/reservering-mail.js";
 import { MailService } from "../mail/mail.service.js";
 import { BetalingVerwerker } from "../payment/betaling-verwerker.js";
@@ -193,6 +194,19 @@ export class ReserveringController {
     const reservering = await this.em.findOneOrFail(Reservering, { id }, { populate: Reservering.populate() });
     await reservering.finishLoading();
     return ReserveringMail.render(reservering, query.template || "ticket", query);
+  }
+
+  /** "zet in je agenda": de voorstelling als iCalendar-bestand */
+  @Get(":id/agenda.ics")
+  async agenda(@Param("id") id: string, @Res() res: Response) {
+    const reservering = await this.em.findOne(Reservering, { id }, { populate: ["uitvoering.voorstelling"] });
+    if (!reservering) {
+      fail(404, "niet gevonden");
+    }
+    res
+      .type("text/calendar; charset=utf-8")
+      .set("Content-Disposition", 'inline; filename="voorstelling.ics"')
+      .send(reserveringIcs(reservering));
   }
 
   @Get(":id/qr")

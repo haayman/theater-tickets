@@ -1,0 +1,2 @@
+<%# verborgen voorbeeldregel: de inbox toont die naast het onderwerp; daarna lege tekens, zodat er niet nog meer tekst uit de mail achter komt %>
+<div class="preheader"><%= voorstelling.title %> · <%= format(reservering.uitvoering.aanvang, "EEEE d MMMM 'om' HH:mm", { locale: nl }) %><% for (let index = 0; index < 40; index++) { %>&#847;&zwnj;&nbsp;<% } %></div>

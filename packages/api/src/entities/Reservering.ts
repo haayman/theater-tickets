@@ -10,7 +10,9 @@ import { Ticket } from "./Ticket.js";
 import { Payment } from "./Payment.js";
 import { StatusUpdate } from "./StatusUpdate.js";
 import { TicketAggregator } from "../helpers/TicketAggregator.js";
+import { googleCalendarUrl } from "../helpers/ics.js";
 import {
+  getAgendaUrl,
   getBetalingUrl,
   getEditLink,
   getMailUrl,
@@ -183,6 +185,12 @@ export class Reservering {
   }
   getQrUrl() {
     return getQrUrl(this.id);
+  }
+  getAgendaUrl() {
+    return getAgendaUrl(this.id);
+  }
+  getGoogleAgendaUrl() {
+    return googleCalendarUrl(this);
   }
   getResendUrl() {
     return getResendUrl(this.id);

@@ -1,3 +1,6 @@
+/** het logo staat in ../theme.json (ook voor de mails) */
+import site from "../theme.json";
+
 export default defineNuxtConfig({
   extends: ["@theater-tickets/client"],
 
@@ -14,8 +17,8 @@ export default defineNuxtConfig({
     public: {
       client: "plusleo",
       name: "PlusLeo",
-      // public/logo.png; te overschrijven met NUXT_PUBLIC_LOGO
-      logo: "/logo.png",
+      // uit public/ (zie theme.json); te overschrijven met NUXT_PUBLIC_LOGO
+      logo: site.logo,
     },
   },
 });

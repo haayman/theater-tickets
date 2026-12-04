@@ -1,0 +1,8 @@
+<%# het logo van de organisatie (theme.json: "logo", een pad in client/public) %>
+<% if (locals.theme && theme.logo) { %>
+<tr>
+  <td class="logo">
+    <img src="<%= siteUrl %><%= theme.logo %>" alt="" height="56" />
+  </td>
+</tr>
+<% } %>

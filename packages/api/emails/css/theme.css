@@ -25,16 +25,39 @@ h1 {
 }
 
 a {
-  color: <%= color.primary %>;
+  color: <%= color.primary %> !important;
 }
 
-.table th,
-.table td {
+.table tr + tr > th,
+.table tr + tr > td {
   border-top-color: <%= color.border %>;
+}
+
+.ticket-info .label,
+.muted,
+.footer,
+.online-version {
+  color: <%= color.muted %>;
+}
+
+.card td.ticket-qr,
+.card td.ticket-note {
+  border-color: <%= color.border %>;
+}
+
+@media only screen and (max-width: 480px) {
+  .card td.ticket-qr {
+    border-bottom-color: <%= color.border %> !important;
+  }
+}
+
+.btn-secondary {
+  border-color: <%= color.primary %>;
+  color: <%= color.primary %> !important;
 }
 
 .btn-primary {
   background-color: <%= color.button %>;
-  color: <%= color["on-button"] %>;
+  color: <%= color["on-button"] %> !important;
 }
 <% } %>

@@ -29,8 +29,8 @@ const render = (params: object) => new Mailer().setTemplate("custom").render({ c
 describe("mails in de kleuren van de organisatie", () => {
   it("links en knoppen krijgen de kleuren uit het thema", async () => {
     const html = await render({ theme });
-    expect(html).toMatch(/a \{\s*color: #f47e2c;/);
-    expect(html).toMatch(/\.btn-primary \{\s*background-color: #f47e2c;\s*color: #111111;/);
+    expect(html).toMatch(/a \{\s*color: #f47e2c !important;/);
+    expect(html).toMatch(/\.btn-primary \{\s*background-color: #f47e2c;\s*color: #111111 !important;/);
   });
 
   it("de achtergrond en het lettertype komen uit het thema", async () => {

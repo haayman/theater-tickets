@@ -1,5 +1,6 @@
 {
-  "_": "PlusLeo, gedempt zoals plusleo.nl: donkergrijze vlakken, lichtgrijze tekst, geel als accent. Voor de site (client/assets/plusleo.theme.ts) en de mails (api, css/theme.css).",
+  "_": "PlusLeo, gedempt zoals plusleo.nl: donkergrijze vlakken, lichtgrijze tekst, geel als accent. Logo uit client/public. Voor de site (nuxt.config, client/assets/plusleo.theme.ts) en de mails (api, css/theme.css).",
+  "logo": "/logo.png",
   "dark": true,
   "font": "Inter, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
   "colors": {

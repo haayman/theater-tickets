@@ -53,6 +53,10 @@ export class Mailer {
 
     return new EmailTemplates({
       views: { root: emailRoot, options: { extension: "ejs" } },
+      // na het samenvoegen van de templates: de css uit het <style>-blok ook als style-attributen
+      // (Gmail en Outlook negeren delen van het blok); het blok blijft voor mobiel en afdrukken
+      juice: true,
+      juiceResources: { applyStyleTags: true, removeStyleTags: false, preserveImportant: true, webResources: { images: false } },
     });
   }
 

@@ -5,6 +5,9 @@ import { User } from "../src/entities/User.js";
 import { Voorstelling } from "../src/entities/Voorstelling.js";
 import { Reservering } from "../src/entities/Reservering.js";
 
+/** de html zonder style-attributen: juice zet de css ook inline (zie mailer.ts); hier gaat het om de tekst */
+const withoutStyle = (html: unknown) => String(html).replace(/ style="[^"]*"/g, "");
+
 let app: TestApp;
 let admin: User;
 let adminToken: string;
@@ -100,7 +103,7 @@ describe("POST /api/mail", () => {
       .send({ subject: "Belangrijk", content: "<p>het regent</p>", uitvoeringIds: [uitvoering.id], test: true });
 
     expect(res.status).toBe(200);
-    expect(res.text).toContain("<p>het regent</p>");
+    expect(withoutStyle(res.text)).toContain("<p>het regent</p>");
 
     const mails = nodemailerMock.mock.getSentMail();
     expect(mails).toHaveLength(1);
@@ -121,8 +124,8 @@ describe("POST /api/mail", () => {
       });
 
     expect(res.status).toBe(200);
-    expect(res.text).toContain("<p>title1 op vrijdag 1 februari 2030 om 20:00</p>");
-    expect(res.text).toMatch(/<p><a href="[^"]+\/reserveren\/[0-9a-f-]{36}">Bestelling wijzigen<\/a><\/p>/);
+    expect(withoutStyle(res.text)).toContain("<p>title1 op vrijdag 1 februari 2030 om 20:00</p>");
+    expect(withoutStyle(res.text)).toMatch(/<p><a href="[^"]+\/reserveren\/[0-9a-f-]{36}">Bestelling wijzigen<\/a><\/p>/);
   });
 
   it("test met een uitvoering zonder reserveringen: een voorbeeld met jouw naam en 2 kaarten, dat niet bewaard wordt", async () => {
@@ -136,7 +139,7 @@ describe("POST /api/mail", () => {
       .send({ subject: "x", content: `<p>${content}</p>`, uitvoeringIds: [uitvoering.id], test: true });
 
     // 2 kaarten van €10 (de prijs van de voorstelling); de link met een verzonnen id
-    expect(res.text).toMatch(
+    expect(withoutStyle(res.text)).toMatch(
       /<p>Beheerder \| leeg \| matiné \| 2 \| €\u00a020,00 \| <a href="[^"]+\/reserveren\/[0-9a-f-]{36}">Bestelling wijzigen<\/a><\/p>/,
     );
     expect(await app.em.fork().count(Reservering, {})).toBe(0);
@@ -150,7 +153,7 @@ describe("POST /api/mail", () => {
       .send({ subject: "x", content: "<p>het regent</p>", uitvoeringIds: [uitvoering.id], test: true, previewOnly: true });
 
     expect(res.status).toBe(200);
-    expect(res.text).toContain("<p>het regent</p>");
+    expect(withoutStyle(res.text)).toContain("<p>het regent</p>");
     expect(nodemailerMock.mock.getSentMail()).toHaveLength(0);
   });
 
@@ -162,7 +165,7 @@ describe("POST /api/mail", () => {
       .send({ subject: "x", content: "<p>Hallo</p><p></p><p>Groet</p>", uitvoeringIds: [uitvoering.id], test: true });
 
     // een lege <p> heeft geen hoogte; met een vaste spatie wel
-    expect(res.text).toContain("<p>Hallo</p><p>&nbsp;</p><p>Groet</p>");
+    expect(withoutStyle(res.text)).toContain("<p>Hallo</p><p>&nbsp;</p><p>Groet</p>");
   });
 
   it("ook een test vraagt om een uitvoering", async () => {
@@ -192,8 +195,8 @@ describe("POST /api/mail", () => {
     expect(res.text).toBe("2 mails verzonden");
     const mails = nodemailerMock.mock.getSentMail().sort((one, other) => String(one.to).localeCompare(String(other.to)));
     expect(mails.map((mail) => mail.to)).toEqual(['"Anna" <anna@mail.example>', '"Bert" <bert@mail.example>']);
-    expect(mails[0].html).toContain("<p>Beste Anna, title1 begint later</p>");
-    expect(mails[1].html).toContain("<p>Beste Bert, title1 begint later</p>");
+    expect(withoutStyle(mails[0].html)).toContain("<p>Beste Anna, title1 begint later</p>");
+    expect(withoutStyle(mails[1].html)).toContain("<p>Beste Bert, title1 begint later</p>");
   });
 
   it("een onbekend veld geeft een melding en verstuurt niets", async () => {
@@ -215,8 +218,8 @@ describe("POST /api/mail", () => {
       .set("Authorization", adminToken)
       .send({ subject: "x", content: "<p><%= 6 * 7 %></p>", uitvoeringIds: [uitvoering.id], test: true });
 
-    expect(res.text).toContain("<p><%= 6 * 7 %></p>");
-    expect(res.text).not.toContain("<p>42</p>");
+    expect(withoutStyle(res.text)).toContain("<p><%= 6 * 7 %></p>");
+    expect(withoutStyle(res.text)).not.toContain("<p>42</p>");
   });
 
   it("is alleen voor beheerders", async () => {

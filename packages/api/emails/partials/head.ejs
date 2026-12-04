@@ -9,6 +9,10 @@
   content="width=device-width, initial-scale=1, shrink-to-fit=no"
 />
 
+<%# licht of donker zoals de site: mailprogramma's met een donkere modus keren de kleuren dan niet zelf om %>
+<meta name="color-scheme" content="<%= locals.theme && theme.dark ? 'dark' : 'light' %>" />
+<meta name="supported-color-schemes" content="<%= locals.theme && theme.dark ? 'dark' : 'light' %>" />
+
 <style>
   <%- include(findTemplate("css/base.css")) %>
   <%- include(findTemplate("css/theme.css")) %>
