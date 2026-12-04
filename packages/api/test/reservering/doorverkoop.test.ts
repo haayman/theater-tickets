@@ -14,6 +14,9 @@ import { createReservering, updateReservering } from "./createReservering.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./initialize.js";
 import { createTestApp, TestApp } from "../testApp.js";
 import nodemailerMock from "nodemailer-mock";
+import config from "config";
+import { format, subDays } from "date-fns";
+import { nl } from "date-fns/locale";
 
 
 let em: EntityManager;
@@ -370,6 +373,39 @@ describe("de teksten van de mails", () => {
     const onderwerpen = nodemailerMock.mock.getSentMail().map((sent) => String(sent.subject));
     expect(onderwerpen).toContainEqual(expect.stringContaining(`Je kaarten voor ${uitvoering} staan te koop`));
     expect(onderwerpen).toContainEqual(expect.stringContaining(`voor ${uitvoering}`));
+  });
+
+  /** een betaalde reservering van 2 kaarten voor deze uitvoering; geeft het id */
+  async function bezoeker(uitvoering: number) {
+    const { reservering } = await createReservering(request(app.http), {
+      naam: "bezoeker",
+      email: "bezoeker@mail.example",
+      uitvoering: voorstelling.uitvoeringen[uitvoering].id,
+      tickets: [{ prijs: voorstelling.prijzen[VOLWASSENE], aantal: 2 }],
+    });
+    return reservering.body.id as string;
+  }
+
+  it("ruim voor de voorstelling: tot wanneer annuleren geld terug oplevert", async () => {
+    // over 60 dagen; geld terug tot meer dan teruggave_termijn (14) dagen ervoor
+    const id = await bezoeker(REFUNDABLE);
+    const reservering = await app.em.fork().findOneOrFail(Reservering, id, { populate: ["uitvoering"] });
+    const uiterlijk = format(subDays(reservering.uitvoering.aanvang, config.get<number>("teruggave_termijn") + 1), "EEEE d MMMM", { locale: nl });
+
+    const res = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "ticket" });
+    expect(res.text).toContain(`Annuleer je uiterlijk ${uiterlijk}, dan krijg je je geld terug.`);
+  });
+
+  it("vlak voor de voorstelling: annuleren betekent te koop zetten", async () => {
+    const id = await bezoeker(NON_REFUNDABLE); // over 10 dagen: binnen de termijn
+    const res = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "ticket" });
+    expect(res.text).toContain("Annuleer je, dan zetten we je kaarten te koop; je krijgt je geld terug zodra ze verkocht zijn.");
+  });
+
+  it("op de wachtlijst: geen uitleg over annuleren (er zijn nog geen kaarten)", async () => {
+    const id = await bezoeker(REFUNDABLE);
+    const res = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "wachtlijst" });
+    expect(res.text).not.toContain("Annuleer je");
   });
 });
 

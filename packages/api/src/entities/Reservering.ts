@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import config from "config";
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays, subDays } from "date-fns";
 import { Collection, EntityManager, type Rel, wrap } from "@mikro-orm/core";
 import { Entity, ManyToOne, OneToMany, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
 import winston from "winston";
@@ -162,6 +162,14 @@ export class Reservering {
     }
     const days = config.get<number>("teruggave_termijn");
     return differenceInCalendarDays(this.uitvoering.aanvang, new Date()) > days;
+  }
+
+  /** de laatste dag waarop annuleren nog geld terug oplevert (zie teruggeefbaar) */
+  get lastRefundDate(): Date | undefined {
+    if (!this.uitvoering) {
+      return undefined;
+    }
+    return subDays(this.uitvoering.aanvang, config.get<number>("teruggave_termijn") + 1);
   }
 
   @Property({ persist: false })

@@ -456,7 +456,7 @@ describe("/reservering", () => {
     let sentMail = nodemailerMock.mock.getSentMail();
     expect(sentMail[0].html).toMatch(/1x volwassene/);
     expect(sentMail[0].html).toMatch(/1x kind/);
-    expect(sentMail[0].html).not.toMatch(/te koop/);
+    expect(sentMail[0].html).not.toMatch(/waarvan \d+ te koop/); // in de kaartregels
   });
 
   it("don't refund unpaid tickets", async () => {

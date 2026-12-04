@@ -1,8 +1,9 @@
-<%# één knop (bestelling aanpassen), met de agenda-links eronder (agenda: false zonder); per organisatie te vervangen als de tekst anders moet %>
+<%# één knop (bestelling aanpassen), met wat annuleren oplevert en de agenda-links eronder (tickets: false zonder: wachtlijst, te koop); per organisatie te vervangen als de tekst anders moet %>
 <tr class="no-print">
   <td class="actions">
     <a class="btn btn-primary" href="<%= reservering.getEditLink() %>">Bestelling aanpassen</a>
-    <p>Datum wijzigen, kaarten annuleren of bijbestellen.<% if (locals.agenda !== false) { %><br />
+    <p>Datum wijzigen, kaarten annuleren of bijbestellen.<% if (locals.tickets !== false) { %>
+    <%- include(findTemplate('partials/cancel-info')) %><br />
     <a href="<%= reservering.getAgendaUrl() %>">Zet in je agenda</a> ·
     <a href="<%= reservering.getGoogleAgendaUrl() %>">Google Agenda</a><% } %></p>
   </td>
