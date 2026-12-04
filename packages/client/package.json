@@ -45,6 +45,7 @@
     "@vitejs/plugin-vue": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vue/test-utils": "catalog:",
+    "axe-core": "^4.14.1",
     "eslint": "catalog:",
     "jsdom": "catalog:",
     "sass": "catalog:",

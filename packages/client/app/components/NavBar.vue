@@ -3,8 +3,9 @@
     <v-app-bar app flat class="tt-navbar" height="72">
       <div class="tt-navbar__inner">
         <v-app-bar-nav-icon v-if="user && $vuetify.display.mobile" @click="drawer = !drawer" />
-        <nuxt-link :to="{ name: 'index' }" class="tt-navbar__logo">
-          <img v-if="config.public.logo" :src="config.public.logo" :alt="config.public.name || 'Voorstellingen'" >
+        <!-- zonder logo geen (lege) link -->
+        <nuxt-link v-if="config.public.logo" :to="{ name: 'index' }" class="tt-navbar__logo">
+          <img :src="config.public.logo" :alt="config.public.name || 'Voorstellingen'" >
         </nuxt-link>
 
         <template v-if="!(user && $vuetify.display.mobile)">

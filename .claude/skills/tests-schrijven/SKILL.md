@@ -1,6 +1,6 @@
 ---
 name: tests-schrijven
-description: Hoe in deze repo (theater-tickets) tests worden geschreven en gedraaid, voor de API (packages/api, Vitest + wegwerp-MySQL/redis in Docker) en de frontend (packages/client, Vitest + @vue/test-utils). Gebruik bij het schrijven, uitbreiden of repareren van tests, bij een bugfix (regressietest), en voordat een wijziging wordt opgeleverd.
+description: Hoe in deze repo (theater-tickets) tests worden geschreven en gedraaid, voor de API (packages/api, Vitest + wegwerp-MySQL/redis in Docker) en de frontend (packages/client, Vitest + @vue/test-utils). Gebruik bij het schrijven, uitbreiden of repareren van tests, bij een bugfix (regressietest), bij toegankelijkheid (axe-core), en voordat een wijziging wordt opgeleverd.
 ---
 
 # Tests schrijven in theater-tickets
@@ -124,6 +124,36 @@ Vitest met `@vitejs/plugin-vue`, standaard in Node. Componenttests beginnen met
   `vi`) en de aliassen van de app; `pnpm typecheck` controleert de tests ook. Cast
   een mock via `as unknown as Mock` (type uit `vitest`), en roep route-middleware aan
   met twee (lege) route-argumenten.
+
+## Toegankelijkheid (axe-core)
+
+Twee lagen: in de componenttests (draait mee in `pnpm test`), en met de hand in
+een echte browser voor kleurcontrast.
+
+**In de componenttests** (`tests/toegankelijkheid.test.ts`, hulp in
+`tests/helpers/axe.ts`):
+
+- `expect(await axeViolations(wrapper)).toEqual([])`; mount met
+  `attachTo: document.body` en ruim op met `document.body.innerHTML = ""`.
+- Vangt namen en labels (knoppen met alleen een pictogram, keuzerondjes,
+  invoervelden, een contenteditable), rollen, ARIA, de volgorde van koppen en
+  alt-teksten. Geen kleurcontrast: jsdom berekent geen opmaak.
+- Bij een **nieuwe pagina of component met formulieren, knoppen of koppen**: voeg
+  hem toe aan die suite, met realistische data (bv. twee uitvoeringen, zodat er
+  keuzerondjes zijn) en een controle dat de inhoud er echt staat.
+- axe ziet de Vuetify-stubs (`tests/helpers/ui.ts`). Komt een melding van een
+  stub, maak de stub dan net zo toegankelijk als het echte Vuetify-component;
+  zet geen regel uit om groen te worden.
+- Een geneste interactieve kaart (`role="link"` om links en knoppen heen) mag
+  niet: laat de kaart klikbaar voor de muis en geef de knop een duidelijke naam
+  (`aria-label="Kaarten bestellen voor <titel>"`).
+
+**Kleurcontrast, in een echte browser** (nog niet in CI): start de app per thema
+(semprecrescendo, jatheater, plusleo), laad `axe.min.js` met Playwright
+(`page.addScriptTag`) en draai `axe.run()` op de start-, bestel- en loginpagina en
+de beheerpagina's. Doe dit na wijzigingen aan kleuren of thema's. Norm: 4,5:1 voor
+gewone tekst, 3:1 voor grote of vette tekst. Bekend en onschuldig:
+`aria-tooltip-name` op gesloten Vuetify-tooltips (de knoppen hebben zelf een naam).
 
 ## Dekking
 
