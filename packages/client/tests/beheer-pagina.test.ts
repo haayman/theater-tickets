@@ -4,7 +4,7 @@
  * bezoekers van uitvoeringen.
  *
  * Echt: de pagina's, de modellen en useAuth (ingelogd als beheerder).
- * Nep: Vuetify (stubs; een select is een <select>), useAPI (vaste antwoorden),
+ * Nep: Vuetify (stubs), useAPI (vaste antwoorden),
  * de router en window.confirm.
  */
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
@@ -50,7 +50,8 @@ describe("gebruikers: overzicht", () => {
     nuxt.api.get.mockResolvedValue([anna, { id: "u3", username: "bert", name: "Bert", role: "kassa" }]);
     const w = await mountPagina(Gebruikers);
     expect(nuxt.api.get).toHaveBeenCalledWith("/user");
-    expect(w.findAll(".kolom-name").map((k) => k.text())).toEqual(["Anna", "Bert"]);
+    expect(w.findAll(".user-row__name").map((naam) => naam.text())).toEqual(["Anna", "Bert"]);
+    expect(w.findAll(".user-row__role").map((rol) => rol.text())).toEqual(["Speler", "Kassa"]);
   });
 
   it("verwijdert een gebruiker na bevestiging", async () => {
@@ -59,11 +60,18 @@ describe("gebruikers: overzicht", () => {
     nuxt.api.del.mockResolvedValue({});
     const w = await mountPagina(Gebruikers);
 
-    await w.find("a[href='#delete']").trigger("click");
+    await w.find("button[aria-label='Verwijderen']").trigger("click");
     await flushPromises();
 
     expect(nuxt.api.del).toHaveBeenCalledWith("/user/u2");
-    expect(w.findAll(".rij")).toHaveLength(0);
+    expect(w.findAll(".user-row")).toHaveLength(0);
+  });
+
+  it("jezelf kun je niet verwijderen", async () => {
+    nuxt.api.get.mockResolvedValue([{ ...anna, id: "admin", role: "admin" }]);
+    const w = await mountPagina(Gebruikers);
+    expect(w.find("button[aria-label='Verwijderen']").attributes("disabled")).toBeDefined();
+    expect(w.text()).toContain("Jezelf kun je niet verwijderen");
   });
 });
 
@@ -71,7 +79,7 @@ describe("gebruikers: nieuw", () => {
   it("maakt een gebruiker aan met de gekozen rol", async () => {
     nuxt.api.post.mockResolvedValue({});
     const w = await mountPagina(NieuweGebruiker);
-    await invullen(w, { Gebruikersnaam: "bert", Naam: "Bert", "E-mail": "bert@mail.example", Wachtwoord: "geheim" });
+    await invullen(w, { Gebruikersnaam: "bert", Naam: "Bert", "E-mail": "bert@mail.example" });
     await w.find("select").setValue("Kassa");
     await w.find("form").trigger("submit");
     await flushPromises();
@@ -80,10 +88,14 @@ describe("gebruikers: nieuw", () => {
       username: "bert",
       name: "Bert",
       email: "bert@mail.example",
-      password: "geheim",
       role: "kassa",
     });
     expect(nuxt.router.push).toHaveBeenCalledWith({ name: "beheer-gebruiker" });
+  });
+
+  it("heeft geen wachtwoordveld: het wachtwoord wordt gegenereerd", async () => {
+    const w = await mountPagina(NieuweGebruiker);
+    expect(w.find("input[type='password']").exists()).toBe(false);
   });
 
   it("toont de melding van de API, bv. bij een bestaande gebruikersnaam", async () => {
@@ -106,6 +118,24 @@ describe("gebruikers: wijzigen", () => {
 
     expect(nuxt.api.put).toHaveBeenCalledWith("/user/u2", expect.objectContaining({ name: "Anna de Vries" }));
     expect(nuxt.router.push).toHaveBeenCalledWith({ name: "beheer-gebruiker" });
+  });
+
+  it("het formulier heeft geen wachtwoordveld", async () => {
+    nuxt.api.get.mockResolvedValue(anna);
+    const w = await mountPagina(Gebruiker);
+    expect(w.find("input[type='password']").exists()).toBe(false);
+  });
+
+  it("je eigen rol kun je niet wijzigen", async () => {
+    nuxt.api.get.mockResolvedValue({ ...anna, id: "admin", role: "admin" });
+    const w = await mountPagina(Gebruiker);
+    expect(w.find("select").attributes("disabled")).toBeDefined();
+  });
+
+  it("het formulier heeft geen wachtwoordveld, ook niet voor jezelf", async () => {
+    nuxt.api.get.mockResolvedValue({ ...anna, id: "admin", role: "admin" });
+    const w = await mountPagina(Gebruiker);
+    expect(w.find("input[type='password']").exists()).toBe(false);
   });
 
   it("toont de melding van de API als de gebruiker niet te laden is", async () => {

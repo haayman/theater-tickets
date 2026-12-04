@@ -226,17 +226,6 @@ async function save() {
 }
 </script>
 <style lang="scss">
-.edit-section {
-  padding: 20px 24px 8px;
-  margin-bottom: 24px;
-}
-
-.edit-section__title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0 0 16px;
-}
-
 /* tekstvelden | afbeeldingen */
 .edit-gegevens {
   display: grid;

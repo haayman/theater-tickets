@@ -56,6 +56,18 @@ h4 {
   border-radius: var(--tt-radius);
 }
 
+// onderdeel van een bewerkscherm (voorstelling, gebruiker): vlak met een kop
+.edit-section {
+  padding: 20px 24px 8px;
+  margin-bottom: 24px;
+}
+
+.edit-section__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
 // kop boven een onderdeel van een formulier of pagina
 .tt-section-title {
   font-family: var(--tt-font-body);
