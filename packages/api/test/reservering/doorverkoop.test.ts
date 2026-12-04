@@ -296,3 +296,68 @@ describe("/reservering", () => {
     expect(res.body.te_koop).toBe(1);
   });
 });
+
+describe("de teksten van de mails", () => {
+  /** een betaalde reservering voor de uitvoering zonder terugbetaling: annuleren = te koop zetten */
+  async function verkoper(aantal = 2) {
+    const { reservering } = await createReservering(request(app.http), {
+      naam: "verkoper",
+      email: "verkoper@mail.example",
+      uitvoering: voorstelling.uitvoeringen[NON_REFUNDABLE].id,
+      tickets: [{ prijs: voorstelling.prijzen[VOLWASSENE], aantal }],
+    });
+    return reservering.body.id as string;
+  }
+
+  /** iemand anders koopt kaarten voor dezelfde avond: eerst gaan de kaarten die te koop staan */
+  const koper = (aantal: number) =>
+    createReservering(request(app.http), {
+      naam: "koper",
+      email: "koper@mail.example",
+      uitvoering: voorstelling.uitvoeringen[NON_REFUNDABLE].id,
+      tickets: [{ prijs: voorstelling.prijzen[VOLWASSENE], aantal }],
+    });
+
+  const mail = (onderwerp: RegExp) =>
+    nodemailerMock.mock.getSentMail().find((sent) => onderwerp.test(String(sent.subject)));
+
+  it("annuleren zonder terugbetaling: de mail zegt dat de kaarten te koop staan en wat er dan gebeurt", async () => {
+    const id = await verkoper();
+    nodemailerMock.mock.reset();
+    await request(app.http).delete(`/api/reservering/${id}`).expect(200);
+
+    const html = String(mail(/te koop aangeboden/)?.html);
+    expect(html).toMatch(/je kaarten staan te koop/i);
+    expect(html).toContain("krijg je je geld terug");
+    expect(html).not.toContain("is gewijzigd");
+  });
+
+  it("alle kaarten verkocht: geen QR-code meer in de mail, wel dat het geld terugkomt", async () => {
+    const id = await verkoper();
+    await request(app.http).delete(`/api/reservering/${id}`).expect(200);
+    nodemailerMock.mock.reset();
+    await koper(2);
+
+    const html = String(mail(/verkocht/)?.html);
+    expect(html).toContain("krijg je terug");
+    expect(html).not.toContain(`/api/reservering/${id}/qr`);
+  });
+
+  it("terugstorten: 'je krijgt … terug', niet 'het openstaande bedrag'", async () => {
+    const id = await verkoper();
+    await request(app.http).delete(`/api/reservering/${id}`).expect(200);
+    nodemailerMock.mock.reset();
+    await koper(2);
+
+    const html = String(mail(/teruggestort/)?.html);
+    expect(html).toMatch(/je krijgt €\u00a020,00 terug/i); // 2 kaarten × €10
+    expect(html).not.toContain("openstaande");
+  });
+
+  it("op de wachtlijst: nog geen 'zet in je agenda'", async () => {
+    const id = await verkoper();
+    const res = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "wachtlijst" });
+    expect(res.text).not.toContain("agenda.ics");
+    expect(res.text).not.toContain("Google Agenda");
+  });
+});

@@ -1,9 +1,9 @@
-<%# één knop (bestelling aanpassen), met de agenda-links eronder; hier geen datum wijzigen %>
+<%# één knop (bestelling aanpassen), met de agenda-links eronder (agenda: false zonder); hier geen datum wijzigen %>
 <tr class="no-print">
   <td class="actions">
     <a class="btn btn-primary" href="<%= reservering.getEditLink() %>">Bestelling aanpassen</a>
-    <p>Kaarten annuleren of bijbestellen.<br />
+    <p>Kaarten annuleren of bijbestellen.<% if (locals.agenda !== false) { %><br />
     <a href="<%= reservering.getAgendaUrl() %>">Zet in je agenda</a> ·
-    <a href="<%= reservering.getGoogleAgendaUrl() %>">Google Agenda</a></p>
+    <a href="<%= reservering.getGoogleAgendaUrl() %>">Google Agenda</a><% } %></p>
   </td>
 </tr>

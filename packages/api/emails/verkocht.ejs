@@ -1,11 +1,12 @@
 <%# de kaarten die iemand te koop had gezet zijn verkocht %>
 <%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td class="intro">Hallo <%= reservering.naam %>, je geannuleerde kaarten zijn verkocht.</td>
+  <td class="intro">Hallo <%= reservering.naam %>, de kaarten die je te koop had gezet zijn verkocht. Het geld krijg je terug; daarover krijg je nog een mail.</td>
 </tr>
 <%- include(findTemplate('partials/hero')) %>
-<%- include(findTemplate('partials/ticket-stub')) %>
+<%# alleen als er nog kaarten over zijn: anders hoort er geen QR-code bij %>
+<% if (reservering.aantal > 0) { %><%- include(findTemplate('partials/ticket-stub')) %><% } %>
 <%- include(findTemplate('partials/details')) %>
-<%- include(findTemplate('partials/actions')) %>
+<% if (reservering.aantal > 0) { %><%- include(findTemplate('partials/actions')) %><% } %>
 <%- include(findTemplate('partials/footer')) %>
 <%- include(findTemplate('partials/online-version')) %>

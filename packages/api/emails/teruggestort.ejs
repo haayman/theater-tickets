@@ -1,7 +1,7 @@
-<%# een openstaand bedrag wordt teruggestort %>
+<%# geld terug: na annuleren of doorverkoop %>
 <%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td class="intro">Hallo <%= reservering.naam %>, het openstaande bedrag van <%= formatMoney(bedrag) %> wordt teruggestort.<% if (locals.theme && theme.name) { %><br /><br />Met vriendelijke groet,<br /><%= theme.name %><% } %></td>
+  <td class="intro">Hallo <%= reservering.naam %>, je krijgt <%= formatMoney(bedrag) %> terug op de rekening waarmee je betaalde.<% if (locals.theme && theme.name) { %><br /><br />Met vriendelijke groet,<br /><%= theme.name %><% } %></td>
 </tr>
 <%- include(findTemplate('partials/hero')) %>
 <%- include(findTemplate('partials/footer')) %>
