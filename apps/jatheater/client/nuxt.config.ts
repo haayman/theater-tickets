@@ -13,6 +13,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       client: "jatheater",
+      name: "Ja!Theater",
       // het logo in kleur, uit public/; te overschrijven met NUXT_PUBLIC_LOGO
       logo: "/jatheater_logo_kleur.png",
     },

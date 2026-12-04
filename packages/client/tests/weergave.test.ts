@@ -106,6 +106,17 @@ describe("navigatie", () => {
     expect(localStorage.getItem("user")).toBeNull();
   });
 
+  // het logo is een link naar de voorstellingen: een schermlezer noemt de naam van de site, niet "logo"
+  it("het logo heeft de naam van de site als alt-tekst", async () => {
+    runtimeConfig.public.logo = "/logo.png";
+    try {
+      const w = await mountPagina(NavBar);
+      expect(w.find(".tt-navbar__logo img").attributes("alt")).toBe("Sempre Crescendo");
+    } finally {
+      runtimeConfig.public.logo = undefined;
+    }
+  });
+
   it("toont op mobiel een menu voor ingelogde gebruikers", async () => {
     inloggen("speler", "Speler");
     const w = await mountPagina(NavBar, {}, mountOptions({ groot: false }));

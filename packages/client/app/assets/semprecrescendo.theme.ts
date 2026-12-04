@@ -15,6 +15,8 @@ export const theme = {
         surface: "#ffffff",
         "on-background": "#1e2c48",
         "on-surface": "#1e2c48",
+        // donker oranje (bv. "5 vrije plaatsen"): leesbaar op wit (5:1)
+        warning: "#b45309",
       },
     },
   },

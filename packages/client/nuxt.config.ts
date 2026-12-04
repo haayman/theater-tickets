@@ -60,6 +60,8 @@ const config = defineNuxtConfig({
         },
       },
       client: process.env.APP_CLIENT,
+      // naam van de organisatie, bv. de alt-tekst van het logo
+      name: process.env.APP_NAME,
       logo: process.env.APP_LOGO,
       teruggave_termijn: process.env.TERUGGAVE_TERMIJN,
     },

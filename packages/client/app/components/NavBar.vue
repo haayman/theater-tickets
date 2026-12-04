@@ -4,7 +4,7 @@
       <div class="tt-navbar__inner">
         <v-app-bar-nav-icon v-if="user && $vuetify.display.mobile" @click="drawer = !drawer" />
         <nuxt-link :to="{ name: 'index' }" class="tt-navbar__logo">
-          <img v-if="config.public.logo" :src="config.public.logo" alt="logo" >
+          <img v-if="config.public.logo" :src="config.public.logo" :alt="config.public.name || 'Voorstellingen'" >
         </nuxt-link>
 
         <template v-if="!(user && $vuetify.display.mobile)">

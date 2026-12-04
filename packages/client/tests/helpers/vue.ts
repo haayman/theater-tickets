@@ -34,7 +34,8 @@ export const runtimeConfig = {
       routes: { auth: { login: "/auth/login" }, profile: { index: "/auth/me" } },
     },
     client: "semprecrescendo",
-    logo: undefined,
+    name: "Sempre Crescendo",
+    logo: undefined as string | undefined,
     teruggave_termijn: "14",
   },
 };

@@ -29,12 +29,12 @@ h2 {
 
 /* knoppen: oranje tekst op een zacht oranje vlak, niet wit op fel oranje */
 .v-btn.bg-primary {
-  background-color: rgba(244, 126, 44, 0.12) !important;
+  background-color: rgba(244, 126, 44, 0.1) !important;
   color: rgb(var(--v-theme-primary)) !important;
   box-shadow: none;
 
   &:hover {
-    background-color: rgba(244, 126, 44, 0.2) !important;
+    background-color: rgba(244, 126, 44, 0.18) !important;
   }
 }
 

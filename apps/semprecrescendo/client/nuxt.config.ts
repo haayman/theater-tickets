@@ -13,6 +13,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       client: "semprecrescendo",
+      name: "Sempre Crescendo",
     },
   },
 

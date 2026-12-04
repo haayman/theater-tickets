@@ -13,6 +13,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       client: "plusleo",
+      name: "PlusLeo",
       // public/logo.png; te overschrijven met NUXT_PUBLIC_LOGO
       logo: "/logo.png",
     },
