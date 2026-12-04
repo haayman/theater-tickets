@@ -132,6 +132,14 @@ describe("betalingen verwerken", () => {
       expect(res.body.status).toBe("expired"); // zodat 'done' naar 'mislukt' gaat
     });
 
+    it("de mail 'al betaald?' linkt naar 'done': die controleert de betaling bij Mollie en gaat naar geslaagd of mislukt", async () => {
+      const id = await verlopenBetaling();
+
+      const mail = await request(app.http).get(`/api/reservering/${id}/mail`).query({ template: "paymentFailure" });
+      expect(mail.text).toContain(`/reserveren/${id}/done"`);
+      expect(mail.text).not.toContain("/resend");
+    });
+
     it("'betalen' maakt een nieuwe betaling aan", async () => {
       const id = await verlopenBetaling();
 

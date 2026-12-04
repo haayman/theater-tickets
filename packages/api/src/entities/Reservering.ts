@@ -17,8 +17,8 @@ import {
   getEditLink,
   getMailUrl,
   getQrUrl,
-  getResendUrl,
   getTicketUrl,
+  redirectUrl,
 } from "../helpers/urls.js";
 
 @Entity({ tableName: "reserveringen" })
@@ -192,8 +192,9 @@ export class Reservering {
   getGoogleAgendaUrl() {
     return googleCalendarUrl(this);
   }
-  getResendUrl() {
-    return getResendUrl(this.id);
+  /** de pagina die de betaling controleert en doorstuurt naar geslaagd of mislukt */
+  getDoneUrl() {
+    return redirectUrl(this.id);
   }
   getTicketUrl() {
     return getTicketUrl(this.id);

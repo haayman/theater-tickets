@@ -6,7 +6,7 @@
 <tr class="no-print">
   <td class="actions">
     <a class="btn btn-primary" href="<%= reservering.getBetalingUrl() %>">Betalen</a>
-    <p>Al betaald? <a href="<%= reservering.getResendUrl() %>">Stuur mijn kaarten</a></p>
+    <p>Al betaald? <a href="<%= reservering.getDoneUrl() %>">Bekijk of je betaling is gelukt</a></p>
   </td>
 </tr>
 <%- include(findTemplate('partials/hero')) %>
