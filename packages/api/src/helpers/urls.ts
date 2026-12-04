@@ -19,17 +19,31 @@ export function getRoot(): string {
 }
 
 export const getBetalingUrl = (id: string) => `${getRoot()}/reserveren/${id}/betalen`;
-export const getResendUrl = (id: string) => `${getRoot()}/reserveren/${id}/resend`;
 export const getEditLink = (id: string) => `${getRoot()}/reserveren/${id}`;
 export const getTicketUrl = (id: string) => `${getRoot()}/reserveren/${id}/details`;
 export const getQrUrl = (id: string) => `${getRoot()}/api/reservering/${id}/qr`;
 export const getAgendaUrl = (id: string) => `${getRoot()}/api/reservering/${id}/agenda.ics`;
 export const getMailUrl = (id: string, template: string) =>
   `${getRoot()}/api/reservering/${id}/mail?template=${template}`;
+/** na het betalen (Mollie stuurt terug) en "al betaald?" in de mail: controleert de betaling, dan geslaagd of mislukt */
 export const redirectUrl = (id: string) => `${getRoot()}/reserveren/${id}/done`;
 
 /** basis-URL waar Mollie de webhooks naartoe stuurt */
 export function getWebhookRoot(): string {
   return tunnelUrl ?? config.get("server.bank");
 }
-export const webhookUrl = (id: string) => `${getWebhookRoot()}/api/payment/bank/${id}`;
+/** localhost en 127.0.0.1: daar kan Mollie niet bij */
+function isLocal(url: string) {
+  const { hostname } = new URL(url);
+  return hostname === "localhost" || hostname === "[::1]" || hostname.startsWith("127.");
+}
+
+/**
+ * Het adres voor de Mollie-webhook, of undefined als Mollie het niet kan
+ * bereiken (lokaal zonder tunnel): Mollie weigert dan de hele betaling. Zonder
+ * webhook verwerkt de API de betaling als de bezoeker terugkomt op 'done'.
+ */
+export function webhookUrl(id: string): string | undefined {
+  const root = getWebhookRoot();
+  return isLocal(root) ? undefined : `${root}/api/payment/bank/${id}`;
+}

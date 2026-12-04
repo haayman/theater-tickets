@@ -15,11 +15,15 @@ export async function paymentNeeded(reservering: Reservering): Promise<void> {
   const description = Ticket.description(tickets);
   const totaalBedrag = -Ticket.totaalSaldo(tickets);
 
+  const webhook = webhookUrl(reservering.id);
+  if (!webhook) {
+    winston.warn("geen Mollie-webhook: server.bank is lokaal en er is geen tunnel; de betaling wordt verwerkt bij terugkeer op 'done'");
+  }
   const payment = await getMollieClient().createPayment({
     amount: totaalBedrag,
     description,
     redirectUrl: redirectUrl(reservering.id),
-    webhookUrl: webhookUrl(reservering.id),
+    webhookUrl: webhook,
     metadata: { reservering_id: reservering.id },
   });
   winston.info(`new payment ${payment.id} for ${reservering.id}`);

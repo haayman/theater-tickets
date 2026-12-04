@@ -25,7 +25,8 @@ export interface CreatePayment {
   amount: number;
   description: string;
   redirectUrl: string;
-  webhookUrl: string;
+  /** zonder: geen webhook (lokaal zonder tunnel) */
+  webhookUrl?: string;
   metadata?: Record<string, unknown>;
 }
 
