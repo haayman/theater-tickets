@@ -5,7 +5,7 @@
         <td>
           Hallo <%= reservering.naam %><br />
           <br />
-          Het openstaande bedrag €<%=bedrag.toFixed(2)%> wordt teruggestort<br />
+          Het openstaande bedrag <%= formatMoney(bedrag) %> wordt teruggestort<br />
           <br />
           Met vriendelijke groet, <br />
           PlusLeo

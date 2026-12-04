@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import type { Reservering } from "../entities/Reservering.js";
 import { fail } from "../common/exceptions.filter.js";
+import { formatMoney } from "../helpers/money.js";
 
 /**
  * positie en maat van een afbeelding, uit de editor (data-align, data-size).
@@ -35,11 +36,10 @@ const text = (value: (reservering: Reservering) => string | number | undefined) 
   return result === undefined || result === "" ? undefined : escapeHtml(String(result));
 };
 
-const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
 const money = (value: (reservering: Reservering) => number | undefined) =>
   text((reservering) => {
     const amount = value(reservering);
-    return amount === undefined ? undefined : euro.format(amount);
+    return amount === undefined ? undefined : formatMoney(amount);
   });
 
 /**

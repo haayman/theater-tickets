@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import winston from "winston";
 import { Mailer } from "./mailer.js";
+import { formatMoney } from "../helpers/money.js";
 import type { Reservering } from "../entities/Reservering.js";
 
 /** zoek een (partial) template in de email_roots; app-specifieke roots gaan voor */
@@ -24,7 +25,7 @@ export function findTemplate(path: string) {
 
 /** parameters voor de reserveringsmails (index.ejs met de gekozen template) */
 export function reserveringMailParams(reservering: Reservering, templateName: string, params = {}) {
-  return { ...params, template: templateName, reservering, format, nl, findTemplate };
+  return { ...params, template: templateName, reservering, format, nl, formatMoney, findTemplate };
 }
 
 export class ReserveringMail {

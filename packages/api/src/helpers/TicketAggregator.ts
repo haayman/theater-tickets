@@ -7,6 +7,7 @@ import winston from "winston";
 import type { Prijs } from "../entities/Prijs.js";
 import type { Reservering } from "../entities/Reservering.js";
 import { Ticket } from "../entities/Ticket.js";
+import { formatMoney } from "./money.js";
 
 export type TicketDTO = {
   prijs: Prijs;
@@ -92,7 +93,7 @@ export class Aggregate {
 
   toString() {
     const { aantal, aantalTekoop, aantalTerugbetalen } = this;
-    let retval = `${aantal}x ${this.prijs}: €${(aantal * this.prijs.prijs).toFixed(2)}`;
+    let retval = `${aantal}x ${this.prijs}: ${formatMoney(aantal * this.prijs.prijs)}`;
     if (aantalTekoop) {
       retval += ` waarvan ${aantalTekoop} te koop`;
     }

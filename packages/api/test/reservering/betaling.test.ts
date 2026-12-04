@@ -10,6 +10,8 @@ import { createReservering } from "./createReservering.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./initialize.js";
 import { mockPayment } from "../mollie/mockPayment.js";
 import type { Voorstelling } from "../../src/entities/index.js";
+import { format } from "date-fns";
+import { nl } from "date-fns/locale";
 
 let app: TestApp;
 let voorstelling: Voorstelling;
@@ -79,6 +81,23 @@ describe("betalingen verwerken", () => {
     it("staat een verlopen betaling in het Nederlands", async () => {
       const { reservering: res } = await createReservering(request(app.http), reservering(), "expired");
       expect(await logberichten(res.body.id)).toContain("Betaling verlopen: 2x volwassenen: €20.00");
+    });
+  });
+
+  describe("de mail met de kaarten", () => {
+    /** de html van de mail met de kaarten (onderwerp "Je kaarten voor …") */
+    const kaartenmail = () => nodemailerMock.mock.getSentMail().find((mail) => /Je kaarten/.test(String(mail.subject)))?.html;
+
+    it("noemt de datum voluit, zonder de extra tekst van de uitvoering", async () => {
+      await createReservering(request(app.http), reservering(), "paid");
+      const aanvang = voorstelling.uitvoeringen[REFUNDABLE].aanvang;
+      expect(kaartenmail()).toContain(format(aanvang, "EEEE d MMMM yyyy 'om' HH:mm", { locale: nl }));
+    });
+
+    it("toont bedragen in het Nederlands", async () => {
+      await createReservering(request(app.http), reservering(), "paid");
+      // 2 volwassenen à €10, met een vaste spatie na het euroteken
+      expect(kaartenmail()).toContain("2x volwassenen: €\u00a020,00");
     });
   });
 
