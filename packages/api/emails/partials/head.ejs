@@ -1,4 +1,4 @@
-<!-- views/partials/head.ejs -->
+<%# eigen opmaak per organisatie: apps/<naam>/api/emails/css/site.css (standaard leeg), na de algemene css %>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Type" content="text/html charset=UTF-8" />
 
@@ -13,4 +13,5 @@
   /* prettier-ignore */
   <%- include(findTemplate("css/darkly-emails.css")) %>
   <%- include(findTemplate("css/foundation-emails.css")) %>
+  <%- include(findTemplate("css/site.css")) %>
 </style>
