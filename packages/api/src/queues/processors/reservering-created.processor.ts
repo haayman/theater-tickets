@@ -31,7 +31,7 @@ export class ReserveringCreatedProcessor extends WorkerHost {
       }
       await reservering.finishLoading();
       if (reservering.saldo >= 0) {
-        afterCommit(() => this.mail.sendReservering(reservering, "ticket", `kaarten voor ${reservering}`));
+        afterCommit(() => this.mail.sendReservering(reservering, "ticket", reservering.ticketsSubject()));
       } else if (reservering.wachtlijst) {
         afterCommit(() => this.mail.sendReservering(reservering, "wachtlijst", "Je staat op de wachtlijst"));
       }

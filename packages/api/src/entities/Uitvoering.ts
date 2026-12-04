@@ -108,4 +108,9 @@ export class Uitvoering {
   toString() {
     return `${this.extra_text || ""} ${format(this.aanvang, "EEEE d MMM HH:mm", { locale: nl })}`;
   }
+
+  /** bv. "Lear Niet op zaterdag 4 december om 20:00" */
+  description() {
+    return `${this.voorstelling.title} op ${format(this.aanvang, "EEEE d MMMM 'om' HH:mm", { locale: nl })}`;
+  }
 }

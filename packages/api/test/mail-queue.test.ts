@@ -52,7 +52,8 @@ describe("mailqueue", () => {
 
     await app.queues.drain();
     const [mail] = nodemailerMock.mock.getSentMail();
-    expect(mail.subject).toMatch(/Kaarten voor 1x/);
+    // één kaart: enkelvoud
+    expect(mail.subject).toMatch(/Je kaart voor title1 op /);
     expect(mail.to).toBe('"bezoeker" <bezoeker@mail.example>');
     expect((await mailLogs(id)).map((l) => l.message)).toEqual([expect.stringMatching(/^Mail '.*' verzonden$/)]);
   });

@@ -70,6 +70,11 @@ export class Reservering {
     return `${this.aantal}x ${this.uitvoering}`;
   }
 
+  /** onderwerp van de mail met de kaarten, bv. "Je kaarten voor Lear Niet op zaterdag 4 december om 20:00" */
+  ticketsSubject() {
+    return `Je ${this.aantal === 1 ? "kaart" : "kaarten"} voor ${this.uitvoering.description()}`;
+  }
+
   /** tickets gaan naar de frontend als aantallen per prijs */
   toJSON() {
     const o: Record<string, unknown> = wrap(this, true).toObject();

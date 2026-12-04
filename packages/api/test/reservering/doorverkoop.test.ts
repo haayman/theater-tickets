@@ -87,7 +87,7 @@ describe("/reservering", () => {
       });
 
       let sentMail = nodemailerMock.mock.getSentMail();
-      expect(sentMail[0].subject).toMatch(/kaarten voor 2x/i);
+      expect(sentMail[0].subject).toMatch(/Je kaarten voor /);
       expect(sentMail[0].html).toMatch(/waarvan 2 te koop/);
 
       nodemailerMock.mock.reset();

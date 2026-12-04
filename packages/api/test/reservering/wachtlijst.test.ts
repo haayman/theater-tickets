@@ -94,7 +94,7 @@ describe("/reservering", () => {
 
     const sentMail = nodemailerMock.mock.getSentMail();
     const gewijzigdeMail = sentMail.find((m) =>
-      m.subject.match(/kaarten voor/)
+      m.subject.match(/Je kaart(en)? voor /)
     );
     expect(gewijzigdeMail).toBeTruthy();
     expect(gewijzigdeMail.html).toMatch(/1x volwassenen/);
@@ -160,7 +160,7 @@ describe("/reservering", () => {
 
     const sentMail = nodemailerMock.mock.getSentMail();
     const gewijzigdeMail = sentMail.find((m) =>
-      m.subject.match(/kaarten voor/)
+      m.subject.match(/Je kaart(en)? voor /)
     );
     expect(gewijzigdeMail).toBeTruthy();
     expect(gewijzigdeMail.html).toMatch(/2x vrijkaart/);
@@ -223,7 +223,7 @@ describe("/reservering", () => {
     });
     const sentMail = nodemailerMock.mock.getSentMail();
     const gewijzigdeMail = sentMail.find((m) =>
-      m.subject.match(/kaarten voor/)
+      m.subject.match(/Je kaart(en)? voor /)
     );
     expect(gewijzigdeMail).toBeTruthy();
     expect(gewijzigdeMail.html).toMatch(/1x volwassenen/);

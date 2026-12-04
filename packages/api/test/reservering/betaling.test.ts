@@ -122,7 +122,7 @@ describe("betalingen verwerken", () => {
       expect(res.status).toBe(200);
 
       expect(onderwerpen()).toEqual(
-        expect.arrayContaining([expect.stringMatching(/Kaarten voor 2x/)]),
+        expect.arrayContaining([expect.stringMatching(/Je kaarten voor /)]),
       );
       expect(onderwerpen().some((s) => /herinnering|mislukt/i.test(s))).toBe(false);
     });

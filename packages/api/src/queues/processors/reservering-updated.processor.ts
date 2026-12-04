@@ -41,7 +41,7 @@ export class ReserveringUpdatedProcessor extends WorkerHost {
       afterCommit(() => this.mail.sendTeruggestort(reservering, refunded, { log: !verwijderen }));
 
       if (reservering.aantal && reservering.saldo >= 0) {
-        afterCommit(() => this.mail.sendReservering(reservering, "ticket", `kaarten voor ${reservering}`));
+        afterCommit(() => this.mail.sendReservering(reservering, "ticket", reservering.ticketsSubject()));
       } else if (reservering.wachtlijst) {
         afterCommit(() => this.mail.sendReservering(reservering, "wachtlijst", "Je staat op de wachtlijst"));
       } else if (verwijderen) {

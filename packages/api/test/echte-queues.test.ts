@@ -62,7 +62,7 @@ describe("echte queues", () => {
       });
     expect(res.status).toBe(200);
 
-    await waitFor(() => nodemailerMock.mock.getSentMail().some((m) => /kaarten voor 1x/i.test(m.subject)));
+    await waitFor(() => nodemailerMock.mock.getSentMail().some((m) => /Je kaart voor /.test(m.subject)));
     expect(await queue("reserveringCreated").getCompletedCount()).toBe(1);
   });
 

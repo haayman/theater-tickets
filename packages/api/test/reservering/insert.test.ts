@@ -56,7 +56,8 @@ describe("/reservering", () => {
 
       const sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(1);
-      expect(sentMail[0].subject).toMatch(/Kaarten voor 2x/);
+      // onderwerp: voorstelling en aanvang in gewone taal, bv. "Je kaarten voor title1 op zaterdag 4 december om 20:00"
+      expect(sentMail[0].subject).toMatch(/Je kaarten voor title1 op \w+dag \d{1,2} \w+ om \d\d:\d\d$/);
 
       expect(app.queues.jobsFor("reserveringCreated")).toEqual([
         expect.objectContaining({ data: reservering.body.id }),

@@ -122,7 +122,7 @@ describe("/reservering", () => {
       let sentMail = nodemailerMock.mock.getSentMail();
       expect(res.body.aantal).toBe(1);
       expect(res.body.bedrag).toBe(10);
-      expect(sentMail.find((m) => m.subject.match(/1x/))).toBeTruthy();
+      expect(sentMail.find((m) => m.subject.match(/Je kaart voor /))).toBeTruthy();
       expect(
         sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
       ).toBeTruthy();
@@ -165,7 +165,7 @@ describe("/reservering", () => {
       expect(res.body.aantal).toBe(1);
       expect(res.body.bedrag).toBe(0);
       expect(
-        sentMail.find((m) => m.subject.match(/kaarten voor 1x/))
+        sentMail.find((m) => m.subject.match(/Je kaart voor /))
       ).toBeTruthy();
       expect(
         sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
@@ -256,7 +256,7 @@ describe("/reservering", () => {
           voorstelling.prijzen[KIND].prijs
       );
       expect(
-        sentMail.find((m) => m.subject.match(/Kaarten voor 2x/i))
+        sentMail.find((m) => m.subject.match(/Je kaarten voor /))
       ).toBeTruthy();
       expect(
         sentMail.find((m) =>

@@ -83,7 +83,7 @@ export class BetalingVerwerker {
       if (status === "paid") {
         afterCommit(() => this.verwerkTekoop.add("verwerkTekoop", molliePayment.amount));
         afterCommit(() =>
-          this.mail.sendReservering(reservering, "confirmationPayment", `Kaarten voor ${reservering}`),
+          this.mail.sendReservering(reservering, "confirmationPayment", reservering.ticketsSubject()),
         );
       } else if (["failed", "canceled", "expired"].includes(status)) {
         afterCommit(() => this.mail.sendReservering(reservering, "paymentFailure", "Betaling mislukt"));
