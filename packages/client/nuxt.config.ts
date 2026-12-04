@@ -29,7 +29,8 @@ const config = defineNuxtConfig({
         },
       ],
       link: [
-        { rel: "icon", type: "image/x-icon", href: process.env.APP_FAVICON || "/favicon.ico" },
+        // public/favicon.ico van de app
+        { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
         // lettertype voor alle sites; een site kan in haar thema een eigen
         // lettertype meegeven (fonts, zie plugins/vuetify.ts)
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
