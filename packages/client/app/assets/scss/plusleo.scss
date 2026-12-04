@@ -68,3 +68,22 @@ a:not(.v-btn),
     text-decoration: underline;
   }
 }
+
+/* datum als blaadje in het grijs van de knoppen: geel met weinig dekking wordt olijfbruin */
+.uitvoeringen .uitvoering-tile__date {
+  background: #444;
+}
+
+/*
+ * uitverkocht en bijna vol in het grijs van de tekst: rood en oranje botsen
+ * met het geel. Bijna vol valt op door vet.
+ */
+.uitvoeringen .uitvoering-tile--full .uitvoering-tile__status {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.uitvoeringen .uitvoering-tile--few .uitvoering-tile__status {
+  color: inherit;
+  font-weight: 600;
+}
