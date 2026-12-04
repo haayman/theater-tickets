@@ -6,6 +6,8 @@
   // neutraal in plaats van geelbruin
   --tt-tint: rgba(255, 255, 255, 0.05);
   --tt-border: rgba(255, 255, 255, 0.1);
+  // de grijze vlakken laten het toneellicht een beetje doorschijnen
+  --plusleo-panel: rgba(51, 51, 51, 0.7);
 }
 
 body {
@@ -23,19 +25,19 @@ body {
 
 .tt-panel,
 .v-card {
-  background: #333;
+  background: var(--plusleo-panel);
   box-shadow: none !important;
 }
 
 /* ook de informatie over de voorstelling in een vlak: tekst niet over het toneellicht */
 .voorstelling-info {
-  background: #333;
+  background: var(--plusleo-panel);
   border-radius: var(--tt-radius);
   padding: 24px;
 }
 
 .tt-navbar {
-  background: #333 !important;
+  background: var(--plusleo-panel) !important;
   border-bottom: none !important;
 }
 
