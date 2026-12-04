@@ -11,6 +11,8 @@
         v-if="!single"
         :value="uitvoering.id"
         :disabled="!uitvoering.verkoopbaar"
+        :aria-label="`${formatDate(uitvoering.aanvang, 'EEEE d MMMM yyyy, HH:mm')} uur`"
+        :aria-describedby="statusId(uitvoering)"
         class="uitvoering-tile__radio"
       />
       <div class="uitvoering-tile__date">
@@ -23,7 +25,7 @@
           {{ formatDate(uitvoering.aanvang, "HH:mm") }} uur
           <span v-if="uitvoering.extra_text" class="uitvoering-tile__extra">· {{ uitvoering.extra_text }}</span>
         </div>
-        <uitvoering-status :uitvoering="uitvoering" class="uitvoering-tile__status" />
+        <uitvoering-status :id="statusId(uitvoering)" :uitvoering="uitvoering" class="uitvoering-tile__status" />
       </div>
     </div>
   </v-radio-group>
@@ -52,6 +54,10 @@ const rules = [required];
 
 /** bij zoveel vrije plaatsen of minder: "bijna vol" */
 const ALMOST_FULL = 10;
+
+/** de status (vrije plaatsen, uitverkocht) beschrijft het keuzerondje voor een schermlezer */
+const idPrefix = useId();
+const statusId = (uitvoering: Uitvoering) => `${idPrefix}-status-${uitvoering.id}`;
 
 /** bij één uitvoering valt er niets te kiezen: alleen tonen, zonder keuzerondje */
 const single = computed(() => uitvoeringen.value.length === 1);

@@ -270,6 +270,15 @@ describe("tekst met opmaak (RichTextEditor)", () => {
     expect(wrapper.findAll(".tiptap p").map((alinea) => alinea.text())).toEqual(["Eerste alinea", "Tweede alinea"]);
   });
 
+  // de tekst bewerk je in een contenteditable, niet in een <input>: zonder naam weet een schermlezer niet welk veld het is
+  it("het tekstvak heeft het label als naam voor een schermlezer", async () => {
+    const { wrapper } = mountEditor("tekst");
+    await flushPromises();
+    const textbox = wrapper.find(".tiptap");
+    expect(textbox.attributes("aria-label")).toBe("Omschrijving");
+    expect(textbox.attributes("aria-multiline")).toBe("true");
+  });
+
   it("geeft de tekst met opmaak terug als html", async () => {
     const { wrapper, updates } = mountEditor("<p>Kerstvoorstelling</p>");
     await flushPromises();

@@ -17,6 +17,7 @@ import UitvoeringStatus from "~/components/UitvoeringStatus.vue";
 import Uitvoeringen from "~/components/Uitvoeringen.vue";
 import ExpandableText from "~/components/ExpandableText.vue";
 import { SanitizedHTML } from "~/types/SanitizedHTML";
+import { formatDate } from "~/utils/filters";
 import UitvoeringenList from "~/components/beheer/UitvoeringenList.vue";
 import NotifcationRenderer from "~/components/NotifcationRenderer.vue";
 import DefaultLayout from "~/layouts/default.vue";
@@ -148,6 +149,12 @@ describe("voorstellingen", () => {
     expect(w.text()).toContain("De Notenkraker");
   });
 
+  // op de startpagina staan meerdere knoppen "Kaarten bestellen": een schermlezer noemt ook de voorstelling
+  it("VoorstellingSummary: de knop noemt de voorstelling", async () => {
+    const w = await mountPagina(VoorstellingSummary, { voorstelling: new Voorstelling(voorstellingData) });
+    expect(w.find("button").attributes("aria-label")).toBe("Kaarten bestellen voor De Notenkraker");
+  });
+
   it("VoorstellingList: opent een voorstelling als je erop klikt", async () => {
     const w = await mountPagina(VoorstellingList, { voorstellingen: [new Voorstelling(voorstellingData)] });
     await w.find(".voorstelling").trigger("click");
@@ -247,6 +254,17 @@ describe("uitvoeringen kiezen: één of meer", () => {
     nuxt.api.get.mockResolvedValue(data);
     const w = await mountPagina(Uitvoeringen, { voorstelling: new Voorstelling(data), uitvoeringId: null });
     expect(w.findAll(".v-radio")).toHaveLength(2);
+  });
+
+  // een schermlezer hoort bij elk keuzerondje de datum en de tijd, en daarna de status
+  it("een keuzerondje heeft de datum en tijd als naam en de status als beschrijving", async () => {
+    const data = { ...voorstellingData, uitvoeringen: [...voorstellingData.uitvoeringen, tweedeUitvoering] };
+    nuxt.api.get.mockResolvedValue(data);
+    const w = await mountPagina(Uitvoeringen, { voorstelling: new Voorstelling(data), uitvoeringId: null });
+    const radio = w.find(".v-radio");
+    expect(radio.attributes("aria-label")).toBe(`${formatDate(binnenkort, "EEEE d MMMM yyyy, HH:mm")} uur`);
+    const status = w.find(`#${radio.attributes("aria-describedby")}`);
+    expect(status.text()).toContain("10 vrije plaatsen");
   });
 });
 

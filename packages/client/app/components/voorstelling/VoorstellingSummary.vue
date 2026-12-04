@@ -1,12 +1,10 @@
 <template>
-  <article
-    class="voorstelling tt-panel"
-    role="link"
-    tabindex="0"
-    :aria-label="`${voorstelling.title}: kaarten bestellen`"
-    @click="emit('open')"
-    @keydown.enter="emit('open')"
-  >
+  <!--
+    klikken op de hele kaart opent de voorstelling (gemak met de muis); met het
+    toetsenbord en een schermlezer is dat de knop "Kaarten bestellen". De kaart
+    zelf is geen link: er staan links en knoppen in.
+  -->
+  <article class="voorstelling tt-panel" @click="emit('open')">
     <div class="voorstelling__poster">
       <img
         v-if="voorstelling.poster"
@@ -17,7 +15,7 @@
     </div>
 
     <div class="voorstelling__body">
-      <h3 class="voorstelling__title">{{ voorstelling.title }}</h3>
+      <h2 class="voorstelling__title">{{ voorstelling.title }}</h2>
       <p v-if="dates" class="voorstelling__meta">
         <v-icon size="small">mdi-calendar-blank-outline</v-icon>
         {{ dates }}
@@ -40,7 +38,14 @@
           class="voorstelling__status"
           :uitvoering="{ vrije_plaatsen, wachtlijst, te_koop, verkoopbaar }"
         />
-        <v-btn color="primary" variant="flat" block class="mt-3" @click.stop="emit('open')">
+        <v-btn
+          color="primary"
+          variant="flat"
+          block
+          class="mt-3"
+          :aria-label="`Kaarten bestellen voor ${voorstelling.title}`"
+          @click.stop="emit('open')"
+        >
           Kaarten bestellen
         </v-btn>
       </div>
@@ -133,7 +138,8 @@ const verkoopbaar = computed(() => uitvoeringen.value.some((uitvoering) => uitvo
   align-items: flex-start;
   gap: 6px;
   font-size: 0.9rem;
-  opacity: 0.8;
+  /* gedempt via de kleur, niet met opacity: een link (locatie) houdt zijn eigen, leesbare kleur */
+  color: rgba(var(--v-theme-on-surface), 0.8);
   margin: 0 0 4px;
 
   .v-icon {

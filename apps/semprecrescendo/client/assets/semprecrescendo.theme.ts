@@ -18,6 +18,12 @@ export const theme = {
         // donker oranje (bv. "5 vrije plaatsen"): leesbaar op wit (5:1)
         warning: "#b45309",
       },
+      // Vuetify maakt tekst standaard iets doorzichtig (0,87); samen met onze
+      // gedempte tekst (opacity 0,7) werd het grijs te licht op wit
+      variables: {
+        "high-emphasis-opacity": 1,
+        "medium-emphasis-opacity": 0.7,
+      },
     },
   },
 };

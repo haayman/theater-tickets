@@ -77,6 +77,11 @@
         <div class="opmerking">{{ item.opmerking_gebruiker }}</div>
       </template>
 
+      <!-- een kop voor schermlezers; zichtbaar staan er alleen knoppen in de kolom -->
+      <template #header.actions>
+        <span class="d-sr-only">Acties</span>
+      </template>
+
       <template #item.actions="{ item }">
         <div v-if="isAdministrator" class="acties noprint">
           <v-tooltip v-for="action in actions(item)" :key="action.label" :text="action.label" location="top">

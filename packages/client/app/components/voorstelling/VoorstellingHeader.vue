@@ -26,19 +26,19 @@
 
     <div v-if="voorstelling.locatie || voorstelling.opmerkingen" class="voorstelling-info__practical">
       <section v-if="voorstelling.locatie" class="voorstelling-info__fact">
-        <h3 class="tt-section-title">
+        <h2 class="tt-section-title">
           <v-icon size="small">mdi-map-marker-outline</v-icon>
           Locatie
-        </h3>
+        </h2>
         <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
         <p v-html="voorstelling.locatieHtml" />
       </section>
 
       <section v-if="voorstelling.opmerkingen" class="voorstelling-info__fact">
-        <h3 class="tt-section-title">
+        <h2 class="tt-section-title">
           <v-icon size="small">mdi-information-outline</v-icon>
           Opmerkingen
-        </h3>
+        </h2>
         <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
         <p v-html="voorstelling.opmerkingenHtml" />
       </section>

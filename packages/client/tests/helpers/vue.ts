@@ -74,6 +74,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
     "shallowRef",
     "unref",
     "defineComponent",
+    "useId",
   ] as const) {
     vi.stubGlobal(name, Vue[name]);
   }

@@ -23,6 +23,12 @@ h2 {
   letter-spacing: 0.02em;
 }
 
+/* de titel op de kaart van een voorstelling is een h2, maar gewoon geschreven */
+h2.voorstelling__title {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .tt-section-title {
   color: #d4d4d4;
 }
@@ -46,6 +52,11 @@ h2 {
   &:hover {
     background-color: #f68d45 !important;
   }
+}
+
+/* datumblaadje: iets minder oranje vlak, zodat de kleine letters leesbaar zijn (4,6:1) */
+.uitvoeringen .uitvoering-tile__date {
+  background: rgba(244, 126, 44, 0.1);
 }
 
 /*

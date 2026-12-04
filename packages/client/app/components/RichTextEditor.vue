@@ -221,6 +221,10 @@ const editor = useEditor({
     FieldNode,
     ...(lineBreakOnEnter ? [LineBreakOnEnter] : []),
   ],
+  // een schermlezer noemt het tekstvak bij zijn label
+  editorProps: {
+    attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
+  },
   onUpdate: ({ editor: current }) => {
     model.value = current.isEmpty ? "" : current.getHTML();
   },
@@ -443,8 +447,11 @@ const actions = computed(() => {
     }
   }
 
+  /* een probleem: tekst in de gewone kleur (leesbaar op elk thema) met een golflijn in de foutkleur */
   .rich-text-field__chip--problem {
-    color: rgb(var(--v-theme-warning));
+    color: rgb(var(--v-theme-on-surface));
+    text-decoration: underline wavy rgb(var(--v-theme-error));
+    text-underline-offset: 3px;
   }
 
   /* de afbeelding zoals in de mail: volle breedte, of links of rechts met de tekst ernaast */

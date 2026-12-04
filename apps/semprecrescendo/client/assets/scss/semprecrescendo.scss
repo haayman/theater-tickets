@@ -4,6 +4,8 @@
  */
 $koper: #b0862f;
 $diep-koper: #8c6626;
+// donkerder koper voor kleine tekst: leesbaar op de lichte vlakken (5:1)
+$koper-tekst: #7a5820;
 $diep-blauw: #2c4069;
 
 :root {
@@ -21,7 +23,7 @@ h3 {
 
 // kleine kopjes in koper, zoals "VOLGENDE CONCERT" op de website
 .tt-section-title {
-  color: $diep-koper;
+  color: $koper-tekst;
   opacity: 1;
 }
 
