@@ -59,7 +59,8 @@ export class VerwerkTekoopProcessor extends WorkerHost {
         await em.populate(reservering, Reservering.populate());
         const description = Ticket.description(tickets);
         Log.addMessage(reservering, `${description} verkocht`);
-        afterCommit(() => this.mail.sendReservering(reservering, "verkocht", `${description} verkocht`));
+        const subject = `Verkocht: ${Ticket.description(tickets, ", ")} voor ${reservering.uitvoering.description()}`;
+        afterCommit(() => this.mail.sendReservering(reservering, "verkocht", subject));
       }
       // de verkochte tickets hebben nu een positief saldo: terugbetalen
       afterCommit(() => this.verwerkRefunds.add("verwerkRefunds", null));

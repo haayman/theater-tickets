@@ -3,6 +3,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import winston from "winston";
 import { Mailer, type MailMessage } from "./mailer.js";
 import { reserveringMailParams } from "./reservering-mail.js";
+import { formatMoney } from "../helpers/money.js";
 import type { Reservering } from "../entities/Reservering.js";
 import type { JobQueue } from "../queues/queue-names.js";
 
@@ -58,10 +59,10 @@ export class MailService {
     }
   }
 
-  /** mail "€x teruggestort" (niets als er niets is terugbetaald) */
+  /** mail "€ x teruggestort voor …" (niets als er niets is terugbetaald) */
   async sendTeruggestort(reservering: Reservering, refunded: number | undefined, { log = true } = {}) {
     if (refunded === undefined) return;
-    await this.sendReservering(reservering, "teruggestort", `€${refunded.toFixed(2)} teruggestort`, {
+    await this.sendReservering(reservering, "teruggestort", `${formatMoney(refunded)} teruggestort voor ${reservering.uitvoering.description()}`, {
       bedrag: refunded,
       log,
     });

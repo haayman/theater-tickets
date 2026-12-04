@@ -100,10 +100,10 @@ describe("/reservering", () => {
     expect(gewijzigdeMail.html).toMatch(/1x volwassenen/);
 
     expect(
-      sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+      sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
     ).toBeTruthy();
     expect(
-      sentMail.find((m) => m.subject.match(/uit wachtlijst/))
+      sentMail.find((m) => m.subject.match(/Er is plek: je kaarten voor /))
     ).toBeTruthy();
   });
 
@@ -165,7 +165,7 @@ describe("/reservering", () => {
     expect(gewijzigdeMail).toBeTruthy();
     expect(gewijzigdeMail.html).toMatch(/2x vrijkaart/);
 
-    expect(sentMail.find((m) => m.subject.match(/uit wachtlijst/))).toBeFalsy();
+    expect(sentMail.find((m) => m.subject.match(/Er is plek: je kaarten voor /))).toBeFalsy();
   });
 
   it("verwerk wachtlijst non refundable", async () => {
@@ -229,10 +229,10 @@ describe("/reservering", () => {
     expect(gewijzigdeMail.html).toMatch(/1x volwassenen/);
 
     expect(
-      sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+      sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
     ).toBeTruthy();
     expect(
-      sentMail.find((m) => m.subject.match(/uit wachtlijst/))
+      sentMail.find((m) => m.subject.match(/Er is plek: je kaarten voor /))
     ).toBeTruthy();
   });
 

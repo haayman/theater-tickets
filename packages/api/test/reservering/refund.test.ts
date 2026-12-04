@@ -15,6 +15,7 @@ import { createReservering, updateReservering } from "./createReservering.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./initialize.js";
 import { createTestApp, TestApp } from "../testApp.js";
 import nodemailerMock from "nodemailer-mock";
+import { formatMoney } from "../../src/helpers/money.js";
 
 
 let em: EntityManager;
@@ -82,7 +83,7 @@ describe("/reservering", () => {
 
       expect(res.status).toBe(404);
       expect(
-        sentMail.find((m) => m.subject.match(/€20.00 teruggestort/))
+        sentMail.find((m) => m.subject.match(/€\u00a020,00 teruggestort voor /))
       ).toBeTruthy();
     });
 
@@ -124,7 +125,7 @@ describe("/reservering", () => {
       expect(res.body.bedrag).toBe(10);
       expect(sentMail.find((m) => m.subject.match(/Je kaart voor /))).toBeTruthy();
       expect(
-        sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+        sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
       ).toBeTruthy();
     });
 
@@ -168,7 +169,7 @@ describe("/reservering", () => {
         sentMail.find((m) => m.subject.match(/Je kaart voor /))
       ).toBeTruthy();
       expect(
-        sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+        sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
       ).not.toBeTruthy();
     });
 
@@ -199,7 +200,7 @@ describe("/reservering", () => {
       //   sentMail.find((m) => m.subject.match(/Gewijzigde bestelling/))
       // ).toBeTruthy();
       expect(
-        sentMail.find((m) => m.subject.match(/€20.00 teruggestort/))
+        sentMail.find((m) => m.subject.match(/€\u00a020,00 teruggestort voor /))
       ).toBeTruthy();
     });
 
@@ -260,7 +261,7 @@ describe("/reservering", () => {
       ).toBeTruthy();
       expect(
         sentMail.find((m) =>
-          m.subject.match(`€${diff.toFixed(2)} teruggestort`)
+          String(m.subject).includes(`${formatMoney(diff)} teruggestort voor `)
         )
       ).toBeTruthy();
     });
@@ -513,7 +514,7 @@ describe("/reservering", () => {
     const sentMail = nodemailerMock.mock.getSentMail();
     expect(sentMail.find((m) => m.subject.match(/teruggestort/))).toBeFalsy();
     expect(
-      sentMail.find((m) => m.subject.match(/uit wachtlijst/))
+      sentMail.find((m) => m.subject.match(/Er is plek: je kaarten voor /))
     ).toBeTruthy();
   });
 });

@@ -86,7 +86,7 @@ export class BetalingVerwerker {
           this.mail.sendReservering(reservering, "confirmationPayment", reservering.ticketsSubject()),
         );
       } else if (["failed", "canceled", "expired"].includes(status)) {
-        afterCommit(() => this.mail.sendReservering(reservering, "paymentFailure", "Betaling mislukt"));
+        afterCommit(() => this.mail.sendReservering(reservering, "paymentFailure", `Betaling mislukt voor ${reservering.uitvoering.description()}`));
       }
       return true;
     });

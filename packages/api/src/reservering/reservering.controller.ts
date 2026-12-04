@@ -167,7 +167,7 @@ export class ReserveringController {
     if (reservering.saldo >= 0) {
       await this.mailService.sendReservering(reservering, "ticket", reservering.ticketsSubject());
     } else {
-      await this.mailService.sendReservering(reservering, "paymentFailure", "Betalingsherinnering");
+      await this.mailService.sendReservering(reservering, "paymentFailure", `Betalingsherinnering voor ${reservering.uitvoering.description()}`);
     }
     return "OK";
   }

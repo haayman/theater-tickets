@@ -41,7 +41,7 @@ export class ReserveringDeletedProcessor extends WorkerHost {
         em.remove(reservering);
       } else {
         afterCommit(() =>
-          this.mail.sendReservering(reservering, "tekoop", `${reservering} te koop aangeboden`),
+          this.mail.sendReservering(reservering, "tekoop", `Je kaarten voor ${reservering.uitvoering.description()} staan te koop`),
         );
       }
     });

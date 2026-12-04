@@ -34,7 +34,7 @@ export class VerwerkWachtlijstProcessor extends WorkerHost {
         if (wachtende.aantal <= vrije_plaatsen) {
           vrije_plaatsen -= wachtende.aantal;
           wachtende.wachtlijst = false;
-          afterCommit(() => this.mail.sendReservering(wachtende, "uit_wachtlijst", "uit wachtlijst"));
+          afterCommit(() => this.mail.sendReservering(wachtende, "uit_wachtlijst", `Er is plek: je kaarten voor ${wachtende.uitvoering.description()}`));
         }
       }
     });

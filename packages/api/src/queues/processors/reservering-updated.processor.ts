@@ -43,7 +43,7 @@ export class ReserveringUpdatedProcessor extends WorkerHost {
       if (reservering.aantal && reservering.saldo >= 0) {
         afterCommit(() => this.mail.sendReservering(reservering, "ticket", reservering.ticketsSubject()));
       } else if (reservering.wachtlijst) {
-        afterCommit(() => this.mail.sendReservering(reservering, "wachtlijst", "Je staat op de wachtlijst"));
+        afterCommit(() => this.mail.sendReservering(reservering, "wachtlijst", `Je staat op de wachtlijst voor ${reservering.uitvoering.description()}`));
       } else if (verwijderen) {
         Log.addMessage(reservering, `reservering ${reservering.naam} verwijderd`);
         em.remove(reservering);

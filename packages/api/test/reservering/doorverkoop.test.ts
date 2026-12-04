@@ -108,7 +108,7 @@ describe("/reservering", () => {
       sentMail = nodemailerMock.mock.getSentMail();
       // expect(sentMail.length).toBe(3);
       expect(
-        sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+        sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
       ).toBeTruthy();
       expect(sentMail.find((m) => m.subject.match(/1x/))).toBeTruthy();
 
@@ -130,7 +130,7 @@ describe("/reservering", () => {
       sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(3);
       expect(
-        sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+        sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
       ).toBeTruthy();
       expect(sentMail.find((m) => m.subject.match(/1x/))).toBeTruthy();
     });
@@ -196,9 +196,8 @@ describe("/reservering", () => {
 
       let sentMail = nodemailerMock.mock.getSentMail();
       expect(sentMail.length).toBe(3);
-      expect(sentMail.filter((m) => m.subject.match(/wachtlijst/)).length).toBe(
-        2
-      );
+      // twee mensen van de wachtlijst af
+      expect(sentMail.filter((m) => m.subject.match(/Er is plek: je kaarten voor /)).length).toBe(2);
 
       res = await request(app.http).get("/api/reservering/" + reserveringId2);
       expect(res.body.openstaandBedrag).toBe(10);
@@ -286,7 +285,7 @@ describe("/reservering", () => {
     //   sentMail.find((m) => m.subject.match(/Gewijzigde bestelling/))
     // ).toBeTruthy();
     expect(
-      sentMail.find((m) => m.subject.match(/€10.00 teruggestort/))
+      sentMail.find((m) => m.subject.match(/€\u00a010,00 teruggestort voor /))
     ).toBeFalsy();
 
     res = await request(app.http).get("/api/uitvoering/" + uitvoeringId);
@@ -326,7 +325,7 @@ describe("de teksten van de mails", () => {
     nodemailerMock.mock.reset();
     await request(app.http).delete(`/api/reservering/${id}`).expect(200);
 
-    const html = String(mail(/te koop aangeboden/)?.html);
+    const html = String(mail(/Je kaarten voor .* staan te koop/)?.html);
     expect(html).toMatch(/je kaarten staan te koop/i);
     expect(html).toContain("krijg je je geld terug");
     expect(html).not.toContain("is gewijzigd");
@@ -338,7 +337,7 @@ describe("de teksten van de mails", () => {
     nodemailerMock.mock.reset();
     await koper(2);
 
-    const html = String(mail(/verkocht/)?.html);
+    const html = String(mail(/^.*Verkocht: 2x .* voor /)?.html);
     expect(html).toContain("krijg je terug");
     expect(html).not.toContain(`/api/reservering/${id}/qr`);
   });
@@ -360,4 +359,17 @@ describe("de teksten van de mails", () => {
     expect(res.text).not.toContain("agenda.ics");
     expect(res.text).not.toContain("Google Agenda");
   });
+
+  it("de onderwerpen noemen de voorstelling en de datum", async () => {
+    const id = await verkoper();
+    const reservering = await app.em.fork().findOneOrFail(Reservering, id, { populate: ["uitvoering.voorstelling"] });
+    const uitvoering = reservering.uitvoering.description(); // "title1 op zaterdag … om 20:00"
+    await request(app.http).delete(`/api/reservering/${id}`).expect(200);
+    await koper(2);
+
+    const onderwerpen = nodemailerMock.mock.getSentMail().map((sent) => String(sent.subject));
+    expect(onderwerpen).toContainEqual(expect.stringContaining(`Je kaarten voor ${uitvoering} staan te koop`));
+    expect(onderwerpen).toContainEqual(expect.stringContaining(`voor ${uitvoering}`));
+  });
 });
+
