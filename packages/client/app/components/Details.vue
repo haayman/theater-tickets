@@ -7,13 +7,13 @@
     <div class="reservering-details__layout">
       <voorstelling-header v-if="voorstelling" :voorstelling="voorstelling" class="reservering-details__voorstelling" />
 
-      <div class="reservering-details__aside">
+      <div class="reservering-details__aside" :class="{ 'reservering-details__aside--kassa': isKassa }">
         <section class="reservering-card tt-panel">
           <h2 class="reservering-card__title">{{ cardTitle }}</h2>
 
-          <v-alert v-if="reservering.ingenomen" type="warning" variant="tonal" class="mb-4">
-            Deze kaart{{ reservering.aantal > 1 ? "en zijn" : " is" }} ingenomen op
-            {{ formatDate(reservering.ingenomen, "EEEE d MMMM yyyy 'om' HH:mm") }}
+          <!-- de kassa ziet dit bij de qr-code (kassa-panel) -->
+          <v-alert v-if="reservering.ingenomen && !isKassa" type="warning" variant="tonal" class="mb-4">
+            {{ ingenomenText }}
           </v-alert>
 
           <dl class="details-list">
@@ -77,10 +77,7 @@
             {{ refundText }}
           </v-alert>
 
-          <div v-if="wordtIngenomen || !reservering.ingenomen" class="reservering-card__actions noprint">
-            <v-btn v-if="wordtIngenomen" color="primary" prepend-icon="mdi-check" @click="innemen">
-              Gezien bij kassa
-            </v-btn>
+          <div v-if="!reservering.ingenomen" class="reservering-card__actions noprint">
             <v-btn
               v-if="!reservering.ingenomen"
               :color="wordtIngenomen ? undefined : 'primary'"
@@ -94,6 +91,19 @@
         </section>
 
         <qr v-if="qrVisible" :reservering="reservering" />
+
+        <!-- de kassa: na het scannen meteen de knop of de waarschuwing, zonder scrollen -->
+        <section v-if="isKassa" class="kassa-panel tt-panel noprint">
+          <template v-if="wordtIngenomen">
+            <p class="kassa-panel__summary">{{ reservering.naam }} · {{ aantalText }}</p>
+            <v-btn color="primary" size="x-large" block prepend-icon="mdi-check" @click="innemen">
+              Gezien bij kassa
+            </v-btn>
+          </template>
+          <v-alert v-else-if="reservering.ingenomen" type="warning" variant="tonal">
+            {{ ingenomenText }}
+          </v-alert>
+        </section>
       </div>
     </div>
 
@@ -155,6 +165,17 @@ const refundText = computed(() =>
     : "Het bedrag zal teruggestort worden zodra de kaarten opnieuw verkocht zijn",
 );
 
+/** bv. "2 kaarten": de kaarten zoals ze in de lijst staan */
+const aantalKaarten = computed(() => tickets.value.reduce((sum, ticket) => sum + ticket.aantal, 0));
+const aantalText = computed(() => `${aantalKaarten.value} ${aantalKaarten.value === 1 ? "kaart" : "kaarten"}`);
+
+const ingenomenText = computed(() => {
+  const ingenomen = reservering.value?.ingenomen;
+  if (!ingenomen) return "";
+  const kaarten = aantalKaarten.value > 1 ? "Deze kaarten zijn" : "Deze kaart is";
+  return `${kaarten} ingenomen op ${formatDate(ingenomen, "EEEE d MMMM yyyy 'om' HH:mm")}`;
+});
+
 const wordtIngenomen = computed(
   () => reservering.value?.id && !reservering.value?.ingenomen && isKassa.value,
 );
@@ -207,6 +228,22 @@ async function innemen() {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* de kassa: qr-code en knop bovenaan, de gegevens eronder */
+.reservering-details__aside--kassa .reservering-card {
+  order: 1;
+}
+
+.kassa-panel {
+  padding: 16px 24px 20px;
+}
+
+.kassa-panel__summary {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 .reservering-card {
@@ -313,11 +350,13 @@ async function innemen() {
     order: -2;
   }
 
-  .reservering-details .qr {
+  .reservering-details .qr,
+  .reservering-details .kassa-panel {
     order: -1;
   }
 
   .reservering-details .qr,
+  .reservering-details .kassa-panel,
   .reservering-card,
   .reservering-details__voorstelling {
     margin-bottom: 24px;

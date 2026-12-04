@@ -124,6 +124,23 @@ describe("Details", () => {
     });
   });
 
+  it("voor de kassa staat 'Gezien bij kassa' direct onder de QR-code, met naam en aantal kaarten (niet scrollen na het scannen)", async () => {
+    inloggen("kassa");
+    const w = await mountDetails();
+    const kassa = w.find(".qr + .kassa-panel");
+    expect(kassa.exists()).toBe(true);
+    expect(kassa.text()).toContain("Anna · 2 kaarten");
+    expect(kassa.find("button").text()).toBe("Gezien bij kassa");
+  });
+
+  it("een al ingenomen kaart: de kassa ziet daar de waarschuwing in plaats van de knop", async () => {
+    inloggen("kassa");
+    const w = await mountDetails(reservering({ ingenomen: "2030-02-01T19:30:00Z" }));
+    const kassa = w.find(".qr + .kassa-panel");
+    expect(kassa.text()).toContain("ingenomen op");
+    expect(knoppen(w)).not.toContain("Gezien bij kassa");
+  });
+
   it("een bezoeker kan geen kaarten innemen", async () => {
     const w = await mountDetails();
     expect(knoppen(w)).not.toContain("Gezien bij kassa");
