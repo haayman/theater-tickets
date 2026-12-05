@@ -1,0 +1,27 @@
+# Redis tijdens ontwikkelen. Starten: pnpm redis:up
+# (servers gebruiken deploy/docker-compose.yml, met een eigen Redis per organisatie)
+#
+# Eén Redis voor alle thema's: de queue-sleutels hebben een prefix per organisatie
+# en omgeving (APP_NAME, bv. "semprecrescendo-development:verwerkRefunds").
+name: theater-tickets
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    # - appendonly: jobs overleven een herstart
+    # - noeviction: Redis mag nooit stilletjes jobs weggooien (eis van BullMQ)
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      # alleen lokaal bereikbaar; 6380 om niet te botsen met een bestaande redis op 6379
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:

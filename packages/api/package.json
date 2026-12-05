@@ -18,7 +18,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json --watch",
+    "dev": "tsc -p tsconfig.build.json && { tsc -p tsconfig.build.json --watch --preserveWatchOutput & NODE_ENV=development NODE_CONFIG_DIR=$PWD/config:$THEME_DIR/config node --watch-path=dist dist/server.js; }",
+    "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "bash scripts/test.sh",
     "test:coverage": "bash scripts/test.sh --coverage"

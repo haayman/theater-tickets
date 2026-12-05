@@ -18,10 +18,9 @@ coverage/
 .env.local
 .env.*.local
 
-# Config files - ignore all app configs, only keep package/api defaults
-apps/*/api/config/*
-apps/*/client/config/*
-!**/config/package.json
+# Instellingen met geheimen: alleen de standaardwaarden van de API in git. Per
+# thema staan tijdens ontwikkelen .env en config/ in themes/<naam> (niet in git).
+themes/*/config/
 packages/*/config/*
 !packages/*/config/default.js
 !packages/*/config/test.js
@@ -51,5 +50,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Lock files (keep pnpm-lock.yaml in root, ignore in subdirs)
-apps/*/pnpm-lock.yaml
 packages/*/pnpm-lock.yaml
+
+# lokale bestanden van vóór themes/ (.env, config/*.js): verplaatsen naar themes/<naam>
+apps/

@@ -1,0 +1,61 @@
+/*
+ * Sempre Crescendo, naar semprecrescendo-diepenveen.nl: diepblauw met koper,
+ * vette schreefloze koppen, kalenderblaadjes in blauw, knoppen in koper.
+ */
+/* de kleuren zelf staan in theme.json (Vuetify: --v-theme-*) */
+:root {
+  --loglist-even: white;
+  --loglist-odd: #eee;
+  --loglist-hover: #ddd;
+}
+
+h1,
+h2,
+h3 {
+  color: rgb(var(--v-theme-heading));
+  font-weight: 800;
+}
+
+/* kleine kopjes in koper, zoals "VOLGENDE CONCERT" op de website */
+.tt-section-title {
+  color: rgb(var(--v-theme-muted));
+  opacity: 1;
+}
+
+/* de bestelkaart met een koperen rand bovenaan */
+.booking-card {
+  border-top: 3px solid #b0862f !important;
+}
+
+/* kalenderblaadje zoals in de agenda van de website */
+.uitvoering-tile__date {
+  background: rgb(var(--v-theme-primary)) !important;
+  color: #fff !important;
+}
+
+/* hoofdknop in koper, met de hoeken van de website */
+.booking-card__footer .v-btn.bg-primary {
+  background-color: rgb(var(--v-theme-button)) !important;
+  border-radius: 4px;
+}
+
+/* knoppen die een link zijn (v-btn met to/href) houden hun eigen kleur */
+a:not(.v-btn),
+.v-application a:not(.v-btn) {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+}
+a:not(.v-btn):hover,
+.v-application a:not(.v-btn):hover {
+  text-decoration: underline;
+}
+
+/* ingebed in de website (iframe): geen eigen rondingen of achtergrond */
+.iframe .rounded-lg,
+.iframe .v-card {
+  border-radius: 0px !important;
+}
+
+.iframe .v-table {
+  background: none;
+}

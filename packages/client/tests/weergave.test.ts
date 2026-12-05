@@ -6,9 +6,12 @@
  * Echt: de componenten, pagina's, modellen, useAuth en de meldingenbus.
  * Nep: Vuetify (stubs), useAPI (vaste antwoorden) en de router.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Mock } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { addDays, subDays } from "date-fns";
-import { nuxtGlobals, runtimeConfig } from "./helpers/vue";
+import { nuxtGlobals } from "./helpers/vue";
 import { mountOptions } from "./helpers/mount";
 import NavBar from "~/components/NavBar.vue";
 import VoorstellingList from "~/components/voorstelling/VoorstellingList.vue";
@@ -35,6 +38,7 @@ import BeheerVoorstellingWijzigen from "~/pages/beheer/voorstelling/[id].vue";
 import Queues from "~/pages/beheer/queues.vue";
 import { Uitvoering, Voorstelling } from "~/models";
 import { useNotifyBus } from "~/composables/useNotifyBus";
+import { useSiteTheme } from "~/composables/useSiteTheme";
 
 let nuxt: ReturnType<typeof nuxtGlobals>;
 let wrapper: VueWrapper | undefined;
@@ -108,14 +112,17 @@ describe("navigatie", () => {
   });
 
   // het logo is een link naar de voorstellingen: een schermlezer noemt de naam van de site, niet "logo"
-  it("het logo heeft de naam van de site als alt-tekst", async () => {
-    runtimeConfig.public.logo = "/logo.png";
-    try {
-      const w = await mountPagina(NavBar);
-      expect(w.find(".tt-navbar__logo img").attributes("alt")).toBe("Sempre Crescendo");
-    } finally {
-      runtimeConfig.public.logo = undefined;
-    }
+  it("het logo uit het thema heeft de naam van de site als alt-tekst", async () => {
+    useSiteTheme().value = { name: "Sempre Crescendo", logo: "logo.png", colors: {} };
+    const w = await mountPagina(NavBar);
+    const logo = w.find(".tt-navbar__logo img");
+    expect(logo.attributes("alt")).toBe("Sempre Crescendo");
+    expect(logo.attributes("src")).toBe("/theme/logo.png");
+  });
+
+  it("zonder logo in het thema geen (lege) link", async () => {
+    const w = await mountPagina(NavBar);
+    expect(w.find(".tt-navbar__logo").exists()).toBe(false);
   });
 
   it("toont op mobiel een menu voor ingelogde gebruikers", async () => {
@@ -583,44 +590,60 @@ describe("beheerpagina's", () => {
 });
 
 describe("Vuetify-plugin", () => {
+  /** theme.json van een echt thema (themes/<naam>) */
+  const themeJson = (name: string) => JSON.parse(readFileSync(resolve(import.meta.dirname, `../../../themes/${name}/theme.json`), "utf8"));
+
   /**
-   * Draait de plugin voor een organisatie en geeft terug wat Vuetify meekrijgt
-   * en welke lettertypes in de <head> komen. Het thema komt uit het echte
-   * themabestand (app/assets/<client>.theme.ts).
+   * Draait de plugin met het antwoord van /theme/theme.json (of een fout) en geeft
+   * terug wat Vuetify meekrijgt en wat er in de <head> komt.
    */
-  async function runPlugin(client: string) {
-    const original = runtimeConfig.public.client;
-    runtimeConfig.public.client = client;
+  async function runPlugin(themeResponse: () => Promise<unknown>) {
+    vi.stubGlobal("$fetch", vi.fn(themeResponse));
     const useHead = vi.fn();
     vi.stubGlobal("useHead", useHead);
-    try {
-      const { default: vuetifyPlugin } = await import("~/plugins/vuetify");
-      let beforeCreate: ((args: { vuetifyOptions: Record<string, unknown> }) => Promise<void>) | undefined;
-      await (vuetifyPlugin as unknown as (app: unknown) => Promise<void>)({
-        hook: (_name: string, callback: typeof beforeCreate) => (beforeCreate = callback),
-      });
-      const vuetifyOptions: Record<string, unknown> = {};
-      await beforeCreate!({ vuetifyOptions });
-      const fontLinks = useHead.mock.calls.flatMap(([head]) => head.link.map((link: { href: string }) => link.href));
-      return { vuetifyOptions, fontLinks };
-    } finally {
-      runtimeConfig.public.client = original;
-    }
+    const { default: vuetifyPlugin } = await import("~/plugins/vuetify");
+    let beforeCreate: ((args: { vuetifyOptions: Record<string, unknown> }) => void) | undefined;
+    await (vuetifyPlugin as unknown as (app: unknown) => Promise<void>)({
+      hook: (_name: string, callback: typeof beforeCreate) => (beforeCreate = callback),
+    });
+    const vuetifyOptions: Record<string, unknown> = {};
+    beforeCreate!({ vuetifyOptions });
+    const [head] = useHead.mock.calls[0]!;
+    const links: string[] = head.link.map((link: { href: string }) => link.href);
+    return { vuetifyOptions, title: head.title, links, fetchedUrl: ($fetch as unknown as Mock).mock.calls[0]![0] };
   }
 
-  it("zet het md3-blueprint en het thema van de organisatie", async () => {
-    const { vuetifyOptions } = await runPlugin("semprecrescendo");
+  it("haalt het thema op van de server en zet het md3-blueprint en de kleuren", async () => {
+    const { vuetifyOptions, fetchedUrl } = await runPlugin(async () => themeJson("semprecrescendo"));
+    expect(fetchedUrl).toBe("/theme/theme.json");
     expect(vuetifyOptions.blueprint).toBeDefined();
-    expect(vuetifyOptions.theme).toMatchObject({ defaultTheme: "light" });
+    expect(vuetifyOptions.theme).toMatchObject({
+      defaultTheme: "light",
+      themes: { light: { colors: { primary: "#2c4069" }, variables: { "high-emphasis-opacity": 1 } } },
+    });
+  });
+
+  it("zet de naam van de organisatie in de titel en in het thema voor de navigatie", async () => {
+    const { title } = await runPlugin(async () => themeJson("semprecrescendo"));
+    expect(title).toBe("Sempre Crescendo - Reserveren");
+    expect(useSiteTheme().value.name).toBe("Sempre Crescendo");
+  });
+
+  it("laadt favicon en eigen opmaak uit het thema", async () => {
+    const { links } = await runPlugin(async () => themeJson("semprecrescendo"));
+    expect(links).toEqual(["/theme/favicon.ico", "/theme/site.css"]);
   });
 
   it("laadt het eigen lettertype van een organisatie die er een heeft", async () => {
-    const { fontLinks } = await runPlugin("jatheater");
-    expect(fontLinks).toEqual([expect.stringContaining("Libre+Franklin")]);
+    const { links } = await runPlugin(async () => themeJson("jatheater"));
+    expect(links).toContainEqual(expect.stringContaining("Libre+Franklin"));
   });
 
-  it("laadt geen extra lettertype voor een organisatie zonder eigen lettertype", async () => {
-    const { fontLinks } = await runPlugin("semprecrescendo");
-    expect(fontLinks).toEqual([]);
+  it("zonder thema op de server: neutrale opmaak in plaats van een kapotte site", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { vuetifyOptions, title } = await runPlugin(() => Promise.reject(new Error("404")));
+    expect(title).toBe("Theater tickets - Reserveren");
+    expect(vuetifyOptions.theme).toMatchObject({ defaultTheme: "light", themes: { light: { colors: {} } } });
   });
 });
+

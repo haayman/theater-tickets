@@ -1,8 +1,9 @@
 /**
  * De kleuren van de mails komen uit het thema van de organisatie
- * (apps/<naam>/theme.json, gedeeld met de site; zie css/theme.css).
+ * (themes/<naam>/theme.json, gedeeld met de site; zie css/theme.css).
  * In de tests is er geen thema-bestand; het thema gaat hier als parameter mee.
  */
+import config from "config";
 import { Mailer } from "../src/mail/mailer.js";
 import { findTemplate, reserveringMailParams } from "../src/mail/reservering-mail.js";
 import type { Reservering } from "../src/entities/Reservering.js";
@@ -63,5 +64,11 @@ describe("de organisatie in de mail", () => {
     const html = await teruggestort({ theme });
     expect(html).not.toContain("Met vriendelijke groet");
     expect(html).not.toContain("PlusLeo");
+  });
+
+  // het logo staat in public/ van het thema; de site serveert dat onder /theme/
+  it("het logo komt van de site, uit het thema", async () => {
+    const html = await teruggestort({ theme: { ...theme, logo: "logo.png" } });
+    expect(html).toContain(`src="${config.get("server.url")}/theme/logo.png"`);
   });
 });

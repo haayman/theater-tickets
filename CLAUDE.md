@@ -1,7 +1,8 @@
 # theater-tickets
 
 pnpm-monorepo: `packages/api` (NestJS + MikroORM + BullMQ), `packages/client`
-(Nuxt-layer), en per organisatie een app in `apps/<naam>/{api,client}`.
+(Nuxt), en per organisatie een thema in `themes/<naam>` (theme.json, public/,
+emails/), dat de app bij het opstarten leest via `THEME_DIR`.
 
 ## Afspraken
 

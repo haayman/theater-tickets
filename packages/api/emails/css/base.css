@@ -1,7 +1,7 @@
 /*
  * Basis voor alle mails: alleen wat de templates gebruiken (kaarten, een tabel,
  * een knop). Neutraal en licht; de kleuren van een organisatie staan in
- * apps/<naam>/api/emails/css/site.css. Geen CSS-variabelen: veel mailprogramma's
+ * themes/<naam>/emails/css/site.css. Geen CSS-variabelen: veel mailprogramma's
  * kennen die niet.
  */
 body,

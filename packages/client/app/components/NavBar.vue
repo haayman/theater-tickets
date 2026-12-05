@@ -4,8 +4,8 @@
       <div class="tt-navbar__inner">
         <v-app-bar-nav-icon v-if="user && $vuetify.display.mobile" @click="drawer = !drawer" />
         <!-- zonder logo geen (lege) link -->
-        <nuxt-link v-if="config.public.logo" :to="{ name: 'index' }" class="tt-navbar__logo">
-          <img :src="config.public.logo" :alt="config.public.name || 'Voorstellingen'" >
+        <nuxt-link v-if="logoUrl" :to="{ name: 'index' }" class="tt-navbar__logo">
+          <img :src="logoUrl" :alt="site.name || 'Voorstellingen'" >
         </nuxt-link>
 
         <template v-if="!(user && $vuetify.display.mobile)">
@@ -47,7 +47,10 @@
 </template>
 
 <script setup lang="ts">
-const config = useRuntimeConfig();
+import { themeUrl } from "~/utils/siteTheme";
+
+const site = useSiteTheme();
+const logoUrl = computed(() => site.value.logo && themeUrl(site.value.logo));
 
 const { user, isAdministrator, logout } = useAuth();
 

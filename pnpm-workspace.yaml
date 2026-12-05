@@ -1,7 +1,5 @@
 packages:
   - "packages/*"
-  - "apps/*/client"
-  - "apps/*/api"
 
 # Geen enkel pakket draait een buildscript bij installeren: allemaal werken ze met
 # meegeleverde binaries (getest 2026-12-05 met verse installatie: tests, build,

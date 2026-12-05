@@ -1,0 +1,149 @@
+# Eén organisatie: API, site, MySQL, Redis en een dagelijkse backup.
+# Uitleg en de inhoud van .env: zie "Installatie" in README.md.
+#
+# In dezelfde map:
+#   .env         alle instellingen en wachtwoorden
+#   theme/       het thema (theme.json, public/, emails/); ander pad: THEME_DIR in .env
+#   config/      optioneel: production.js en/of local.js voor de API
+#   initdb/      database voor de eerste start
+#   backup.sh    het backupscript (deploy/backup.sh uit de repository)
+
+x-app: &app
+  image: ghcr.io/haayman/theater-tickets:${TICKETS_TAG:-latest}
+  restart: unless-stopped
+  # de app kan niets wegschrijven en geen rechten bijkrijgen
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+  start_interval: 2s
+
+services:
+  api:
+    <<: *app
+    volumes:
+      - ${THEME_DIR:-./theme}:/theme:ro
+      - ./config:/config:ro
+    environment:
+      TZ: Europe/Amsterdam
+      API_PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: tickets
+      DB_USER: tickets
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      MOLLIE_KEY: ${MOLLIE_KEY}
+      SERVER_URL: ${SERVER_URL:?SERVER_URL ontbreekt in .env}
+      SERVER_BANK: ${SERVER_BANK:-${SERVER_URL}}
+      EMAIL_AFZENDER: ${EMAIL_AFZENDER:-}
+      EMAIL_AFZENDER_EMAIL: ${EMAIL_AFZENDER_EMAIL:-}
+      EMAIL_SUBJECT_PREFIX: ${EMAIL_SUBJECT_PREFIX:-}
+      EMAIL_BCC: ${EMAIL_BCC:-}
+      # leeg: de mailserver uit config/production.js
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-}
+      MAIL_SECURE: ${MAIL_SECURE:-}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      TERUGGAVE_TERMIJN: ${TERUGGAVE_TERMIJN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # gezond als de API een vraag aan de database kan beantwoorden
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/voorstelling').then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    # backend voor de database en Redis, default voor internet (Mollie, mail)
+    networks: [backend, default]
+
+  client:
+    <<: *app
+    command: ["node", "/app/client/server/index.mjs"]
+    volumes:
+      - ${THEME_DIR:-./theme}:/theme:ro
+    environment:
+      TZ: Europe/Amsterdam
+      PORT: 3000
+      NUXT_API_BASE_URL: http://api:3000
+      NUXT_PUBLIC_TERUGGAVE_TERMIJN: ${TERUGGAVE_TERMIJN:-14}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/theme/theme.json').then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+    depends_on:
+      api: { condition: service_healthy }
+    # alleen bereikbaar via de reverse proxy op deze machine
+    ports: ["127.0.0.1:${CLIENT_PORT:-3000}:3000"]
+    networks: [default]
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Amsterdam
+      MYSQL_DATABASE: tickets
+      MYSQL_USER: tickets
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # alleen bij een lege database (de eerste start): *.sql en *.sql.gz op naam
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # via TCP: slaagt pas als de definitieve server draait (niet de init-server)
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql -h127.0.0.1 -uroot -e 'SELECT 1' tickets"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 5m
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # appendonly: jobs overleven een herstart; noeviction: eis van BullMQ
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+
+  backup:
+    image: mysql:8.4
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    # de dumps zijn van deze gebruiker, zodat je ze zonder sudo kunt kopiëren
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    environment:
+      TZ: Europe/Amsterdam
+      MYSQL_PWD: ${DB_ROOT_PASSWORD}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      mysql: { condition: service_healthy }
+    networks: [backend]
+
+networks:
+  # database en Redis kunnen niet bij internet en zijn niet van buiten bereikbaar
+  backend:
+    internal: true
+
+volumes:
+  mysql-data:
+  redis-data:

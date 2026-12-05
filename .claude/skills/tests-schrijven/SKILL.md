@@ -23,8 +23,8 @@ cd packages/client && pnpm test:watch             # herhalen bij wijzigingen
 cd packages/client && pnpm test:coverage          # met dekkingscontrole
 cd packages/client && pnpm lint && pnpm typecheck
 
-# build van de app
-cd apps/semprecrescendo/client && pnpm build
+# build van API en site
+pnpm build
 ```
 
 Docker draait in deze omgeving soms alleen via `sg docker -c '<commando>'`

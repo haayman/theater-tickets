@@ -1,5 +1,5 @@
 /**
- * Koppeling van omgevingsvariabelen (o.a. uit apps/<app>/.env) aan de config.
+ * Koppeling van omgevingsvariabelen aan de config.
  * Een variabele die niet gezet is, laat de waarde uit de configbestanden staan.
  */
 const number = (name) => ({ __name: name, __format: "number" });

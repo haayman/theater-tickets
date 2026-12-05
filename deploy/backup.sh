@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dagelijkse dump van de database naar /backups (een map of mountpoint op de host).
-# Draait in de backup-container (zie compose.yaml).
+# Draait in de backup-container (zie docker-compose.yml).
 #
 #   backup.sh        wacht tot BACKUP_TIME en maakt dan elke dag een dump
 #   backup.sh now    maakt meteen één dump en stopt
