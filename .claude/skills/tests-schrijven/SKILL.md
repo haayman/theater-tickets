@@ -7,7 +7,7 @@ description: Hoe in deze repo (theater-tickets) tests worden geschreven en gedra
 
 Gebaseerd op `docs/testing.md` van fietsersbond-deventer/issues-kaart, toegespitst
 op deze monorepo. Node-versie uit `.nvmrc` (pnpm draait scripts er automatisch mee
-via `use-node-version` in `.npmrc`).
+via `devEngines.runtime` in `package.json`).
 
 ## Commando's
 

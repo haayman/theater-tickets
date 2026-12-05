@@ -36,6 +36,7 @@
     "dotenv": "catalog:",
     "ejs": "catalog:",
     "email-templates": "catalog:",
+    "ioredis": "catalog:",
     "jsonwebtoken": "catalog:",
     "localtunnel": "catalog:",
     "mollie-api-typescript": "catalog:",
