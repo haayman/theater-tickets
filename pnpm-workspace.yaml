@@ -3,6 +3,17 @@ packages:
   - "apps/*/client"
   - "apps/*/api"
 
+# Geen enkel pakket draait een buildscript bij installeren: allemaal werken ze met
+# meegeleverde binaries (getest 2026-12-05 met verse installatie: tests, build,
+# watcher). Alleen op true zetten als iets zonder buildscript echt niet werkt.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false
+  esbuild: false
+  msgpackr-extract: false
+  unrs-resolver: false
+  vue-demi: false
+
 catalog:
   # rich-text-editor in het beheer; vast op een versie van minstens twee weken oud
   "@tiptap/pm": 3.34.0
@@ -74,9 +85,3 @@ catalog:
   zxcvbn: ^4.4.2
 
 # Afwijkende majors voor packages/api (nog te upgraden)
-onlyBuiltDependencies:
-  - "@swc/core"
-  - "@parcel/watcher"
-  - esbuild
-  - unrs-resolver
-  - vue-demi
