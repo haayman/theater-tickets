@@ -1,0 +1,28 @@
+# Alles wat niet nodig is voor de build, en vooral: geen geheimen in de image.
+**/node_modules
+**/.nuxt
+**/.output
+**/dist
+**/coverage
+**/.mikro-orm-cache
+.git
+.github
+.claude
+.vscode
+
+# geheimen en lokale config (zie .gitignore)
+**/.env
+**/.env.*
+!**/.env.example
+apps/*/api/config/*
+apps/*/client/config/*
+!**/config/package.json
+packages/*/config/*
+!packages/*/config/default.js
+!packages/*/config/test.js
+!packages/*/config/custom-environment-variables.js
+!packages/*/config/package.json
+
+# serverbestanden en backups
+deploy/initdb
+deploy/backups

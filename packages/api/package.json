@@ -6,6 +6,13 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "emails",
+    "config/default.js",
+    "config/custom-environment-variables.js",
+    "config/package.json"
+  ],
   "exports": {
     ".": "./dist/index.js"
   },
