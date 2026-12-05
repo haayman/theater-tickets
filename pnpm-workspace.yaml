@@ -55,6 +55,8 @@ catalog:
   date-fns: ^4.4.0
   dotenv: ^18.0.10
   ejs: ^7.0.2
+  # verbinding van BullMQ met redis (optionele peer: moet er expliciet in)
+  ioredis: ^5.9.2
   email-templates: ^13.0.1
   eslint: ^10.16.0
   jsdom: ^31.0.1
