@@ -14,15 +14,13 @@
 **/.env
 **/.env.*
 !**/.env.example
-apps/*/api/config/*
-apps/*/client/config/*
-!**/config/package.json
 packages/*/config/*
 !packages/*/config/default.js
 !packages/*/config/test.js
 !packages/*/config/custom-environment-variables.js
 !packages/*/config/package.json
 
+# thema's horen niet in de image (compose koppelt ze aan /theme), net als
 # serverbestanden en backups
-deploy/initdb
-deploy/backups
+themes
+deploy

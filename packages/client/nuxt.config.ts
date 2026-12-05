@@ -2,8 +2,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadEnv } from "dotenv";
 
-// Gedeelde waardes staan in apps/<app>/.env (één niveau boven api/ en client/)
-loadEnv({ path: resolve(process.cwd(), "..", ".env"), quiet: true });
+// tijdens ontwikkelen staan de instellingen in themes/<naam>/.env (THEME_DIR, zie de
+// package.json in de root); in de container komen ze uit de omgeving
+if (process.env.THEME_DIR) loadEnv({ path: resolve(process.env.THEME_DIR, ".env"), quiet: true });
 
 process.env.title = "Frontend";
 
@@ -11,13 +12,13 @@ process.env.title = "Frontend";
 const layerDir = dirname(fileURLToPath(import.meta.url));
 
 const config = defineNuxtConfig({
-  compatibilityDate: "2025-04-25",
+  compatibilityDate: "2026-01-31",
   ssr: false,
   app: {
     // pageTransition: { name: "page", mode: "out-in" },
     head: {
-      //      titleTemplate: "%s - " + process.env.APP_TITLE,
-      title: process.env.APP_TITLE || "Theater tickets",
+      // naam, favicon en eigen opmaak van de organisatie zet plugins/vuetify.ts
+      title: "Reserveren",
       // de site is Nederlands (voorlezen, afbreken, datumvelden)
       htmlAttrs: { lang: "nl" },
       meta: [
@@ -29,8 +30,6 @@ const config = defineNuxtConfig({
         },
       ],
       link: [
-        // public/favicon.ico van de app
-        { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
         // lettertype voor alle sites; een site kan in haar thema een eigen
         // lettertype meegeven (fonts, zie plugins/vuetify.ts)
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -59,10 +58,7 @@ const config = defineNuxtConfig({
           },
         },
       },
-      client: process.env.APP_CLIENT,
-      // naam van de organisatie, bv. de alt-tekst van het logo
-      name: process.env.APP_NAME,
-      logo: process.env.APP_LOGO,
+      // NUXT_PUBLIC_TERUGGAVE_TERMIJN
       teruggave_termijn: process.env.TERUGGAVE_TERMIJN,
     },
   },
@@ -74,7 +70,7 @@ const config = defineNuxtConfig({
 
   css: ["@mdi/font/css/materialdesignicons.css", resolve(layerDir, "app/assets/scss/main.scss")],
 
-  // Vuetify via de module; md3-blueprint en het thema per organisatie zet
+  // Vuetify via de module; md3-blueprint en het thema van de organisatie zet
   // plugins/vuetify.ts (vuetify:before-create)
   vuetify: {
     vuetifyOptions: {
@@ -100,6 +96,10 @@ const config = defineNuxtConfig({
   vite: {
     server: {
       allowedHosts: true,
+      // achter een https-proxy tijdens ontwikkelen: HMR_CLIENT_PORT=443 in themes/<naam>/.env
+      ...(process.env.HMR_CLIENT_PORT && {
+        hmr: { protocol: "wss", clientPort: Number(process.env.HMR_CLIENT_PORT), port: 24626, path: "hmr/" },
+      }),
     },
     optimizeDeps: {
       include: ["vue", "vuetify"],

@@ -6,8 +6,8 @@
  *
  *   node dist/cli/create-admin.js <gebruikersnaam> <e-mail> [naam]
  *
- * In de container (zie deploy/README.md):
- *   docker compose exec api node /app/node_modules/@theater-tickets/api/dist/cli/create-admin.js anna anna@voorbeeld.nl "Anna"
+ * In de container (zie README.md):
+ *   docker compose exec api node /app/api/dist/cli/create-admin.js anna anna@voorbeeld.nl "Anna"
  */
 import "reflect-metadata";
 import { realpathSync } from "node:fs";

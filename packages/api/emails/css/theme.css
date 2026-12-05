@@ -1,5 +1,5 @@
 <%#
-  De kleuren en het lettertype van de organisatie, uit apps/<naam>/theme.json
+  De kleuren en het lettertype van de organisatie, uit themes/<naam>/theme.json
   (dezelfde waarden als de site). Gewone waarden, geen CSS-variabelen: veel
   mailprogramma's kennen die niet. Zonder thema blijft de basis-opmaak staan.
 %>

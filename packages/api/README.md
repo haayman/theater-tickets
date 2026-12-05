@@ -27,11 +27,11 @@ Het doel is om de zaal zo vol mogelijk te krijgen.
 
 ## requirements
 - MySQL (schema in `database/schema.sql`, plus de triggers en de procedure in `database/`)
-- Redis voor de queues: `pnpm redis:up` in de root start een container (zie `compose.yaml`)
+- Redis voor de queues: `pnpm redis:up` in de root start een container (zie `docker-compose.yml`)
 - Node.js 22 (zie `.nvmrc` in de root)
 
-De instellingen per app staan in `apps/<app>/.env` (zie `.env.example` en
-`config/custom-environment-variables.js`).
+Tijdens ontwikkelen staan de instellingen per organisatie in `themes/<naam>/.env`
+(zie `.env.example` daar en `config/custom-environment-variables.js`).
 
 ## tests
 `pnpm test` start een wegwerp-MySQL en -Redis in Docker (`docker-compose.test.yml`),

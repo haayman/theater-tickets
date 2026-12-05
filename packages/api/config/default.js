@@ -2,26 +2,36 @@ const fs = require("fs");
 const path = require("path");
 
 /**
- * Gedeelde configuratie voor alle apps.
+ * Gedeelde configuratie voor alle organisaties.
  *
- * Per app staan de waarden in apps/<app>/.env (en optioneel .env.<NODE_ENV>),
- * één niveau boven api/ en client/. Zie custom-environment-variables.js voor
- * welke variabele bij welke instelling hoort, en apps/<app>/.env.example.
+ * THEME_DIR wijst naar het thema van de organisatie (themes/<naam>, in de container
+ * /theme): theme.json, public/ en eventueel emails/. Zonder THEME_DIR: de neutrale
+ * basisopmaak.
  *
- * Volgorde (laatste wint): dit bestand < config/<NODE_ENV>.js < apps/<app>/api/config/*.js
- * < variabelen uit .env / de omgeving.
+ * Volgorde (laatste wint): dit bestand < config/<NODE_ENV>.js < de andere mappen in
+ * NODE_CONFIG_DIR (production.js, local.js) < omgevingsvariabelen (zie
+ * custom-environment-variables.js).
  */
-const appRoot = path.resolve(process.cwd(), "..");
-for (const file of [`.env.${process.env.NODE_ENV}`, ".env"]) {
-  // bestaande omgevingsvariabelen worden niet overschreven
-  require("dotenv").config({ path: path.join(appRoot, file), quiet: true });
+const themeDir = process.env.THEME_DIR ? path.resolve(process.env.THEME_DIR) : null;
+
+// tijdens ontwikkelen staan de instellingen in themes/<naam>/.env (niet in git);
+// bestaande omgevingsvariabelen worden niet overschreven
+if (themeDir) {
+  for (const file of [`.env.${process.env.NODE_ENV}`, ".env"]) {
+    require("dotenv").config({ path: path.join(themeDir, file), quiet: true });
+  }
 }
 
-// app-specifieke mailtemplates (apps/<app>/api/emails) gaan voor de gedeelde
-const appEmails = path.resolve(process.cwd(), "emails");
+const themeFile = (...parts) => {
+  const file = themeDir && path.join(themeDir, ...parts);
+  return file && fs.existsSync(file) ? file : null;
+};
 
-// kleuren en lettertype van de organisatie (apps/<app>/theme.json), gedeeld met de site
-const appTheme = path.resolve(process.cwd(), "..", "theme.json");
+// mailtemplates van het thema gaan voor de gedeelde
+const themeEmails = themeFile("emails");
+
+// kleuren, lettertype en logo van de organisatie, gedeeld met de site
+const themeJson = themeFile("theme.json");
 
 module.exports = {
   name: "theater-tickets",
@@ -69,12 +79,9 @@ module.exports = {
   },
 
   // geen bestand: de mails in de neutrale basis-opmaak
-  theme_file: fs.existsSync(appTheme) ? appTheme : null,
+  theme_file: themeJson,
 
-  email_roots: [
-    ...(fs.existsSync(appEmails) ? [appEmails] : []),
-    path.resolve(__dirname, "..", "emails"),
-  ],
+  email_roots: [...(themeEmails ? [themeEmails] : []), path.resolve(__dirname, "..", "emails")],
 
   // aantal dagen voor de uitvoering waarbinnen kaarten niet meer worden terugbetaald
   teruggave_termijn: 14,

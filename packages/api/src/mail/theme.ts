@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import config from "config";
 
-/** kleuren en lettertype van de organisatie, uit apps/<app>/theme.json (gedeeld met de site) */
+/** kleuren en lettertype van de organisatie, uit themes/<naam>/theme.json (gedeeld met de site) */
 export type Theme = {
+  name?: string;
+  logo?: string;
   dark: boolean;
   font: string;
   colors: Record<string, string>;

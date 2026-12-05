@@ -2,7 +2,7 @@ name: CI
 
 # Bij elke PR: controles, tests en een proefbuild van de image.
 # Na een merge naar master: de image naar ghcr.io. Elke server haalt hem zelf op
-# met deploy/update.sh (zie deploy/README.md).
+# met docker compose pull (zie README.md).
 on:
   push:
     branches: [master]

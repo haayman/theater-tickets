@@ -1,0 +1,431 @@
+# theater-tickets
+
+Kaartverkoop voor theatergroepen en muziekverenigingen. Eén app bedient meerdere
+organisaties; elke organisatie heeft een eigen database en een eigen thema (naam,
+logo, kleuren, mails).
+
+- voorstellingen en uitvoeringen beheren
+- online reserveren en betalen via Mollie
+- tickets met QR-code per mail, met agenda-uitnodiging
+- kassa-scherm om tickets bij de ingang te controleren
+- annuleren en terugbetalen, wachtlijst en kaarten te koop aanbieden
+- gebruikers met de rollen beheerder, kassa en speler
+
+## Opbouw
+
+| Map | Inhoud |
+|---|---|
+| `packages/api` | API: NestJS, MikroORM (MySQL), BullMQ (Redis) voor mail en betalingen |
+| `packages/client` | site en beheer: Nuxt met Vuetify |
+| `themes/<naam>` | thema per organisatie, zie [themes/README.md](themes/README.md) |
+| `deploy` | `docker-compose.yml` voor een server, backup- en databasescripts |
+
+De Docker-image `ghcr.io/haayman/theater-tickets` bevat de API en de site, zonder
+thema of instellingen. Bij elke merge naar `master` test GitHub Actions de code en
+publiceert een nieuwe image (`:latest` en `:<commit>`).
+
+## Installatie
+
+Per organisatie draaien vijf containers: API, site, MySQL, Redis en een
+backup-container. Het thema en de instellingen staan op de server en worden in de
+containers gekoppeld. MySQL en Redis zijn alleen intern bereikbaar; de site luistert
+op `127.0.0.1` voor een reverse proxy op dezelfde machine.
+
+In de voorbeelden heet de organisatie `semprecrescendo`.
+
+### Vereisten
+
+- Linux met Docker en de compose-plugin
+- een reverse proxy met HTTPS, bijvoorbeeld nginx
+- een Mollie-account en een mailserver of Gmail-account
+
+### 1. Map aanmaken
+
+```sh
+mkdir -p /srv/tickets/semprecrescendo
+cd /srv/tickets/semprecrescendo
+mkdir config initdb backups
+```
+
+De map ziet er na de installatie zo uit:
+
+```
+docker-compose.yml   de containers
+.env                 instellingen en wachtwoorden
+theme/               het thema (of een andere map, zie THEME_DIR)
+config/              optioneel: production.js en local.js
+initdb/              database voor de eerste start
+backup.sh            backupscript
+backups/             dagelijkse dumps
+```
+
+### 2. docker-compose.yml en backup.sh
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/haayman/theater-tickets/master/deploy/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/haayman/theater-tickets/master/deploy/backup.sh
+```
+
+<details>
+<summary>Inhoud van docker-compose.yml</summary>
+
+```yaml
+# Eén organisatie: API, site, MySQL, Redis en een dagelijkse backup.
+# Uitleg en de inhoud van .env: zie "Installatie" in README.md.
+#
+# In dezelfde map:
+#   .env         alle instellingen en wachtwoorden
+#   theme/       het thema (theme.json, public/, emails/); ander pad: THEME_DIR in .env
+#   config/      optioneel: production.js en/of local.js voor de API
+#   initdb/      database voor de eerste start
+#   backup.sh    het backupscript (deploy/backup.sh uit de repository)
+
+x-app: &app
+  image: ghcr.io/haayman/theater-tickets:${TICKETS_TAG:-latest}
+  restart: unless-stopped
+  # de app kan niets wegschrijven en geen rechten bijkrijgen
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+  start_interval: 2s
+
+services:
+  api:
+    <<: *app
+    volumes:
+      - ${THEME_DIR:-./theme}:/theme:ro
+      - ./config:/config:ro
+    environment:
+      TZ: Europe/Amsterdam
+      API_PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: tickets
+      DB_USER: tickets
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      MOLLIE_KEY: ${MOLLIE_KEY}
+      SERVER_URL: ${SERVER_URL:?SERVER_URL ontbreekt in .env}
+      SERVER_BANK: ${SERVER_BANK:-${SERVER_URL}}
+      EMAIL_AFZENDER: ${EMAIL_AFZENDER:-}
+      EMAIL_AFZENDER_EMAIL: ${EMAIL_AFZENDER_EMAIL:-}
+      EMAIL_SUBJECT_PREFIX: ${EMAIL_SUBJECT_PREFIX:-}
+      EMAIL_BCC: ${EMAIL_BCC:-}
+      # leeg: de mailserver uit config/production.js
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-}
+      MAIL_SECURE: ${MAIL_SECURE:-}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      TERUGGAVE_TERMIJN: ${TERUGGAVE_TERMIJN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # gezond als de API een vraag aan de database kan beantwoorden
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/voorstelling').then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    # backend voor de database en Redis, default voor internet (Mollie, mail)
+    networks: [backend, default]
+
+  client:
+    <<: *app
+    command: ["node", "/app/client/server/index.mjs"]
+    volumes:
+      - ${THEME_DIR:-./theme}:/theme:ro
+    environment:
+      TZ: Europe/Amsterdam
+      PORT: 3000
+      NUXT_API_BASE_URL: http://api:3000
+      NUXT_PUBLIC_TERUGGAVE_TERMIJN: ${TERUGGAVE_TERMIJN:-14}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/theme/theme.json').then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+    depends_on:
+      api: { condition: service_healthy }
+    # alleen bereikbaar via de reverse proxy op deze machine
+    ports: ["127.0.0.1:${CLIENT_PORT:-3000}:3000"]
+    networks: [default]
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Amsterdam
+      MYSQL_DATABASE: tickets
+      MYSQL_USER: tickets
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # alleen bij een lege database (de eerste start): *.sql en *.sql.gz op naam
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # via TCP: slaagt pas als de definitieve server draait (niet de init-server)
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql -h127.0.0.1 -uroot -e 'SELECT 1' tickets"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 5m
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # appendonly: jobs overleven een herstart; noeviction: eis van BullMQ
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+
+  backup:
+    image: mysql:8.4
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    # de dumps zijn van deze gebruiker, zodat je ze zonder sudo kunt kopiëren
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    environment:
+      TZ: Europe/Amsterdam
+      MYSQL_PWD: ${DB_ROOT_PASSWORD}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      mysql: { condition: service_healthy }
+    networks: [backend]
+
+networks:
+  # database en Redis kunnen niet bij internet en zijn niet van buiten bereikbaar
+  backend:
+    internal: true
+
+volumes:
+  mysql-data:
+  redis-data:
+```
+
+</details>
+
+### 3. Thema
+
+Een bestaand thema uit deze repository, met git (alleen die ene map):
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/haayman/theater-tickets.git repo
+git -C repo sparse-checkout set themes/semprecrescendo
+```
+
+Zet dan in `.env`: `THEME_DIR=./repo/themes/semprecrescendo`. Bijwerken:
+`git -C repo pull`.
+
+Of zonder git:
+
+```sh
+mkdir theme
+curl -fsSL https://github.com/haayman/theater-tickets/archive/refs/heads/master.tar.gz \
+  | tar -xz -C theme --strip-components=3 theater-tickets-master/themes/semprecrescendo
+```
+
+Of maak een eigen thema in `theme/`; zie [themes/README.md](themes/README.md).
+
+### 4. .env
+
+```sh
+# adres van de site
+SERVER_URL=https://kaarten.voorbeeld.nl
+CLIENT_PORT=4002                        # per organisatie op deze server een andere poort
+
+# geheimen: maak elk met  openssl rand -base64 32
+DB_PASSWORD=
+DB_ROOT_PASSWORD=
+JWT_PRIVATE_KEY=
+MOLLIE_KEY=live_…
+
+# afzender van de mails
+EMAIL_AFZENDER=Sempre Crescendo
+EMAIL_AFZENDER_EMAIL=kaarten@voorbeeld.nl
+EMAIL_SUBJECT_PREFIX=[Sempre Crescendo]
+# EMAIL_BCC=
+
+# mailserver (SMTP); laat MAIL_HOST weg bij een mailserver in config/production.js
+MAIL_HOST=smtp.voorbeeld.nl
+MAIL_PORT=587
+MAIL_SECURE=false
+MAIL_USER=kaarten@voorbeeld.nl
+MAIL_PASSWORD=
+
+# dagen voor de uitvoering waarbinnen kaarten niet meer worden terugbetaald
+TERUGGAVE_TERMIJN=14
+
+# backups
+BACKUP_DIR=./backups
+BACKUP_UID=1000                         # eigenaar van de dumps (id -u)
+BACKUP_GID=1000                         # (id -g)
+# BACKUP_TIME=03:00
+# BACKUP_KEEP_DAYS=14
+
+# optioneel
+# TICKETS_TAG=latest                    # of een commit, om een versie vast te zetten
+# THEME_DIR=./theme                     # map van het thema
+# LOG_LEVEL=info
+```
+
+Maak het bestand alleen leesbaar voor jezelf: `chmod 600 .env`.
+
+### 5. Eventueel config/production.js
+
+Voor instellingen die niet in `.env` passen. Volgorde, laatste wint: standaardwaarden
+< `production.js` < `local.js` < `.env`. Het bestand moet leesbaar zijn voor de
+container (`chmod 644`); zet wachtwoorden daarom in `.env`.
+
+Gmail in plaats van SMTP: laat `MAIL_HOST`, `MAIL_PORT` en `MAIL_SECURE` weg uit
+`.env`, zet in `MAIL_USER` het Gmail-adres en in `MAIL_PASSWORD` een
+[app-wachtwoord](https://myaccount.google.com/apppasswords), en maak
+`config/production.js`:
+
+```js
+module.exports = {
+  // naar nodemailer; user en pass komen uit MAIL_USER en MAIL_PASSWORD
+  mail_transport: { service: "gmail" },
+};
+```
+
+Alles in `mail_transport` gaat ongewijzigd naar
+[nodemailer](https://nodemailer.com/smtp/), dus ook andere instellingen kunnen hier:
+
+```js
+module.exports = {
+  mail_transport: {
+    host: "smtp.voorbeeld.nl",
+    port: 465,
+    secure: true,
+    tls: { minVersion: "TLSv1.2" },
+  },
+  email: { bcc: "archief@voorbeeld.nl" },
+};
+```
+
+### 6. Database
+
+MySQL laadt de bestanden in `initdb/` bij de eerste start. Maak het bestand op een
+machine met een checkout van deze repository:
+
+```sh
+# nieuwe organisatie: lege database
+deploy/schema-init.sh > 01-schema.sql
+
+# of een bestaande database overzetten
+deploy/export-database.sh <database> 01-semprecrescendo.sql.gz -u <gebruiker> -p
+```
+
+Kopieer het naar `initdb/` op de server en maak het leesbaar:
+`chmod 644 initdb/*`. Een onleesbaar bestand geeft geen foutmelding maar een lege
+database.
+
+### 7. Starten
+
+```sh
+docker compose up -d --wait
+```
+
+Bij een overgezette database: controleer de inhoud en verwijder daarna de export uit
+`initdb/`.
+
+```sh
+docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" tickets -e "SELECT COUNT(*) FROM reserveringen"'
+```
+
+### 8. Beheerder aanmaken
+
+```sh
+docker compose exec api node /app/api/dist/cli/create-admin.js anna anna@voorbeeld.nl "Anna de Vries"
+```
+
+Het commando toont een link waarmee de beheerder een wachtwoord instelt. Geef die
+link alleen aan die persoon.
+
+### 9. Reverse proxy
+
+Stuur het domein door naar `http://127.0.0.1:<CLIENT_PORT>`. De site geeft `/api`
+door aan de API.
+
+## Beheer
+
+Voer de commando's uit in de map van de organisatie.
+
+| Taak | Commando |
+|---|---|
+| Nieuwste versie | `docker compose pull && docker compose up -d --wait` |
+| Bepaalde versie | `TICKETS_TAG=<commit>` in `.env`, dan `docker compose up -d --wait` |
+| Thema bijwerken | `git -C repo pull`, dan `docker compose restart api` (voor de mails) |
+| Status | `docker compose ps` |
+| Logs | `docker compose logs -f api` (of `client`, `mysql`, `backup`) |
+| Herstarten | `docker compose restart api client` |
+| Direct een backup | `docker compose exec backup bash /backup.sh now` |
+
+### Backups
+
+Elke dag om `BACKUP_TIME` (standaard 03:00) komt er een dump
+`tickets-<datum-tijd>.sql.gz` in `BACKUP_DIR`. Dumps ouder dan `BACKUP_KEEP_DAYS`
+(standaard 14) worden verwijderd. Kopieer ze regelmatig naar een andere machine.
+
+Terugzetten (overschrijft de huidige database):
+
+```sh
+docker compose stop api
+gunzip -c backups/tickets-….sql.gz \
+  | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" tickets'
+docker compose start api
+```
+
+Een dump werkt ook in `initdb/` om de organisatie op een andere server te
+installeren.
+
+Er zijn geen databasemigraties: schemawijzigingen voer je met de hand uit.
+
+## Ontwikkelen
+
+Vereisten: pnpm, Docker en een MySQL-server. pnpm installeert de Node-versie uit
+`.nvmrc` zelf.
+
+```sh
+pnpm install
+cp themes/semprecrescendo/.env.example themes/semprecrescendo/.env   # invullen
+pnpm redis:up                  # Redis in Docker (docker-compose.yml in de root)
+pnpm dev:semprecrescendo       # API en site met het thema semprecrescendo
+```
+
+Instellingen die niet in `.env` passen, staan in `themes/<naam>/config/`
+(`development.js`). `.env` en `config/` staan niet in git. Een lege database maak je
+met `deploy/schema-init.sh`.
+
+Een nieuw thema toevoegen aan de repository: maak `themes/<naam>` en voeg in
+`package.json` een script `dev:<naam>` toe.
+
+## Testen
+
+```sh
+cd packages/api && pnpm test                       # API, met tijdelijke MySQL en Redis in Docker
+cd packages/api && pnpm test:coverage              # API, met dekking
+cd packages/client && pnpm test                    # site
+cd packages/client && pnpm lint && pnpm typecheck
+```
+
+De image lokaal bouwen: `docker build -t theater-tickets .`

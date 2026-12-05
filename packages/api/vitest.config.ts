@@ -15,7 +15,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts"],
       // alleen declaraties en het opstarten (tests starten de app zelf; tunnel alleen in ontwikkeling)
-      exclude: ["**/*.d.ts", "src/main.ts", "src/logging.ts", "src/tunnel.ts"],
+      exclude: ["**/*.d.ts", "src/main.ts", "src/server.ts", "src/logging.ts", "src/tunnel.ts"],
       reporter: ["text", "html", "json-summary"],
       // ondergrens (stand 2026-12-05: 95/85/96/95); verhoog hem als de dekking stijgt
       thresholds: { statements: 92, branches: 82, functions: 94, lines: 92 },

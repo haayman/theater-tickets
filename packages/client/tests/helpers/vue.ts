@@ -5,12 +5,12 @@
  * Nep, met vaste waarden die een suite kan overschrijven:
  * - useRuntimeConfig: dezelfde public-config als nuxt.config (api.base "/api")
  * - useRouter/useRoute: een router die alleen bijhoudt waarheen genavigeerd wordt
- * - useCookie: een ref per naam
+ * - useCookie en useState: een ref per naam
  * - navigateTo: registreert de bestemming (navigatedTo) en de opties (navigateOptions)
  * - $fetch: vi.fn(), standaard zonder antwoord
  * - useAPI: get/post/put/del als vi.fn(); geef per test een antwoord met
  *   bv. `api.get.mockResolvedValue(...)`
- * Echt: useAuth (op localStorage), useServerChanges (met een nep-EventSource,
+ * Echt: useAuth (op localStorage), useSiteTheme (op useState), useServerChanges (met een nep-EventSource,
  * te bedienen via `serverEvents`) en de utils (formatMoney, required, …).
  */
 import * as Vue from "vue";
@@ -18,6 +18,7 @@ import { mount } from "@vue/test-utils";
 import { vi, type Mock } from "vitest";
 import { NOTIFY_EVENT_BUS_KEY, useNotifyBus } from "../../app/composables/useNotifyBus";
 import { useAuth } from "../../app/composables/useAuth";
+import { useSiteTheme } from "../../app/composables/useSiteTheme";
 import { useServerChanges } from "../../app/composables/useServerChanges";
 import * as filters from "../../app/utils/filters";
 import * as dateListUtils from "../../app/utils/formatDateList";
@@ -33,9 +34,6 @@ export const runtimeConfig = {
       base: "/api",
       routes: { auth: { login: "/auth/login" }, profile: { index: "/auth/me" } },
     },
-    client: "semprecrescendo",
-    name: "Sempre Crescendo",
-    logo: undefined as string | undefined,
     teruggave_termijn: "14",
   },
 };
@@ -88,6 +86,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   const navigatedTo: unknown[] = [];
   const navigateOptions: unknown[] = [];
   const cookies = new Map<string, Vue.Ref>();
+  const states = new Map<string, Vue.Ref>();
 
   vi.stubGlobal("useRuntimeConfig", () => runtimeConfig);
   vi.stubGlobal("useRouter", () => router);
@@ -95,6 +94,10 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   vi.stubGlobal("useCookie", (name: string) => {
     if (!cookies.has(name)) cookies.set(name, Vue.ref(null));
     return cookies.get(name);
+  });
+  vi.stubGlobal("useState", (name: string, init?: () => unknown) => {
+    if (!states.has(name)) states.set(name, Vue.ref(init?.()));
+    return states.get(name);
   });
   vi.stubGlobal("navigateTo", (to: unknown, options?: unknown) => {
     navigatedTo.push(to);
@@ -112,6 +115,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   const api: FakeApi = { get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() };
   vi.stubGlobal("useAPI", () => api);
   vi.stubGlobal("useAuth", useAuth);
+  vi.stubGlobal("useSiteTheme", useSiteTheme);
   vi.stubGlobal("useServerChanges", useServerChanges);
   const serverEvents = fakeServerEvents();
   for (const [name, fn] of Object.entries({ ...filters, ...dateListUtils, ...plainTextUtils, ...paymentStatusUtils, ...validation, ...parseErrorUtils })) {

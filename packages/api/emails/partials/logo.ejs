@@ -1,8 +1,8 @@
-<%# het logo van de organisatie (theme.json: "logo", een pad in client/public) %>
+<%# het logo van de organisatie (theme.json: "logo", een bestand in public/ van het thema; de site serveert dat onder /theme/) %>
 <% if (locals.theme && theme.logo) { %>
 <tr>
   <td class="logo">
-    <img src="<%= siteUrl %><%= theme.logo %>" alt="" height="56" />
+    <img src="<%= siteUrl %>/theme/<%= theme.logo %>" alt="" height="56" />
   </td>
 </tr>
 <% } %>
