@@ -57,6 +57,8 @@ jobs:
 
   image:
     name: Image
+    # pas na geslaagde tests: anders kan er na een merge een kapotte image op ghcr.io komen
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
