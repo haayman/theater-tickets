@@ -13,7 +13,8 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
     "typecheck": "tsc --noEmit",
-    "test": "bash scripts/test.sh"
+    "test": "bash scripts/test.sh",
+    "test:coverage": "bash scripts/test.sh --coverage"
   },
   "dependencies": {
     "@bull-board/api": "catalog:",
@@ -56,6 +57,7 @@
     "@types/node": "catalog:",
     "@types/nodemailer": "catalog:",
     "@types/supertest": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "community-faker": "catalog:",
     "nodemailer-mock": "catalog:",
     "supertest": "catalog:",

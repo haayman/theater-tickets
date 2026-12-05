@@ -305,3 +305,79 @@ describe("/api/user", () => {
     });
   });
 });
+
+describe("gegevens opvragen met de link uit de wachtwoord-vergeten-mail", () => {
+  /** gebruiker in de database */
+  async function createUser(username: string, role: "admin" | "speler" = "speler") {
+    const user = em.create(User, {
+      username,
+      name: username,
+      email: `${username}@mail.example`,
+      password: "test-user-passphrase",
+      role,
+    });
+    await em.persist(user).flush();
+    return user;
+  }
+
+  it("zonder inloggen, met de juiste hash, zie je je eigen gegevens", async () => {
+    const anna = await createUser("anna");
+    const res = await request(app.http).get(`/api/user/${anna.id}?hash=${anna.getHash()}`);
+    expect(res.status).toBe(200);
+    expect(res.body.username).toBe("anna");
+  });
+
+  it("zonder inloggen en zonder hash krijg je 403", async () => {
+    const anna = await createUser("anna");
+    const res = await request(app.http).get(`/api/user/${anna.id}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("met de hash van een ander krijg je 403", async () => {
+    const anna = await createUser("anna");
+    const bert = await createUser("bert");
+    const res = await request(app.http).get(`/api/user/${anna.id}?hash=${bert.getHash()}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("een ingelogde speler ziet de gegevens van een ander niet", async () => {
+    const anna = await createUser("anna");
+    const bert = await createUser("bert");
+    const res = await request(app.http)
+      .get(`/api/user/${anna.id}`)
+      .set("Authorization", `Bearer ${bert.getAuthToken()}`);
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("gebruiker verwijderen", () => {
+  it("een beheerder verwijdert een gebruiker", async () => {
+    const anna = em.create(User, {
+      username: "anna",
+      name: "Anna",
+      email: "anna@mail.example",
+      password: "test-user-passphrase",
+      role: "speler",
+    });
+    await em.persist(anna).flush();
+
+    const res = await request(app.http).delete(`/api/user/${anna.id}`).set("Authorization", authToken);
+
+    expect(res.status).toBe(200);
+    expect(await app.em.fork().findOne(User, { id: anna.id })).toBeNull();
+  });
+
+  it("een onbekende gebruiker geeft 404", async () => {
+    const res = await request(app.http)
+      .delete("/api/user/00000000-0000-0000-0000-000000000000")
+      .set("Authorization", authToken);
+    expect(res.status).toBe(404);
+  });
+
+  it("een speler kan geen gebruikers verwijderen", async () => {
+    const res = await request(app.http)
+      .delete("/api/user/00000000-0000-0000-0000-000000000000")
+      .set("Authorization", getAuthToken("speler"));
+    expect(res.status).toBe(403);
+  });
+});
