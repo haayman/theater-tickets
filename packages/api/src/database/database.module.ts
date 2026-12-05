@@ -15,28 +15,30 @@ type ConnectionConfig = {
   debug?: boolean;
 };
 
+/** verbinding met de database uit config `database.connection`; ook voor de cli */
+export function mikroOrmOptions() {
+  const { host, port, user, database, password, debug } = config.get<ConnectionConfig>("database.connection");
+  return {
+    driver: MySqlDriver,
+    entities,
+    metadataProvider: ReflectMetadataProvider,
+    host,
+    port,
+    user,
+    password,
+    dbName: database,
+    // zoals in de oude app: datums in lokale tijd, relaties via aparte queries
+    forceUtcTimezone: false,
+    loadStrategy: LoadStrategy.SELECT_IN,
+    debug: !!debug,
+  };
+}
+
 @Module({
   imports: [
     MikroOrmModule.forRootAsync({
       driver: MySqlDriver,
-      useFactory: () => {
-        const { host, port, user, database, password, debug } =
-          config.get<ConnectionConfig>("database.connection");
-        return {
-          driver: MySqlDriver,
-          entities,
-          metadataProvider: ReflectMetadataProvider,
-          host,
-          port,
-          user,
-          password,
-          dbName: database,
-          // zoals in de oude app: datums in lokale tijd, relaties via aparte queries
-          forceUtcTimezone: false,
-          loadStrategy: LoadStrategy.SELECT_IN,
-          debug: !!debug,
-        };
-      },
+      useFactory: mikroOrmOptions,
     }),
   ],
 })
