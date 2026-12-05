@@ -1,19 +1,11 @@
-<%- include(findTemplate('partials/header'))%>
+<%# de mail met de kaarten: voorstelling, het kaartje met de QR-code, één knop %>
+<%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td>
-    <table class="card row no-print">
-      <tr>
-        <td>
-          <p>Hallo <%= reservering.naam %></p>
-          <p>Dit zijn de gegevens van je reservering</p>
-        </td>
-      </tr>
-    </table>
-  </td>
+  <td class="intro">Hallo <%= reservering.naam %>, hier zijn je kaarten.</td>
 </tr>
-
-<%- include(findTemplate('partials/voorstelling')) %> <%-
-include(findTemplate('partials/qrcode'))%> <%-
-include(findTemplate('partials/reservering')) %> <%-
-include(findTemplate('partials/bewaar'))%> <%-
-include(findTemplate('partials/footer'))%>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/ticket-stub')) %>
+<%- include(findTemplate('partials/details')) %>
+<%- include(findTemplate('partials/actions')) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

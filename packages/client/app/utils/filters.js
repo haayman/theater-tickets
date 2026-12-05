@@ -1,5 +1,5 @@
-/* eslint-disable import/no-duplicates */
-import formatter from "date-fns/format";
+ 
+import { format as formatter } from "date-fns";
 import { nl } from "date-fns/locale";
 
 const locales = { nl };
@@ -57,7 +57,7 @@ export function formatDate(value, format = "Pp") {
     return formatter(value, format, {
       locale: locales[curLocale],
     });
-  } catch (e) {
+  } catch {
     return value;
   }
 }

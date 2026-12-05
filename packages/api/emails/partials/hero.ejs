@@ -1,0 +1,24 @@
+<%# de voorstelling bovenaan: poster, titel, datum en locatie %>
+<tr>
+  <td>
+    <table class="row card hero">
+      <tr class="stack">
+        <% if (voorstelling.poster) { %>
+        <td class="hero-poster">
+          <img src="<%= voorstelling.poster %>" alt="poster <%= voorstelling.title %>" width="120" />
+        </td>
+        <% } %>
+        <td>
+          <h1><%= voorstelling.title %></h1>
+          <p class="hero-date"><%= format(reservering.uitvoering.aanvang, "EEEE d MMMM yyyy", { locale: nl }) %></p>
+          <% if (voorstelling.locatie) { %>
+          <div class="hero-location"><%- voorstelling.locatie %></div>
+          <% } %>
+          <% if (voorstelling.url) { %>
+          <p class="hero-link"><a href="<%= voorstelling.url %>" target="_blank">Meer over de voorstelling</a></p>
+          <% } %>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

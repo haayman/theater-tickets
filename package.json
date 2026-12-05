@@ -4,12 +4,17 @@
   "private": true,
   "description": "Monorepo for theater ticketing system supporting multiple organizations",
   "scripts": {
-    "dev:semprecrescendo": "pnpm --filter @semprecrescendo/client dev & pnpm --filter @semprecrescendo/api dev",
-    "dev:plusleo": "pnpm --filter @plusleo/client dev & pnpm --filter @plusleo/api dev",
-    "dev:jatheater": "pnpm --filter @jatheater/client dev & pnpm --filter @jatheater/api dev",
-    "build:semprecrescendo": "pnpm --filter @semprecrescendo/client build && pnpm --filter @semprecrescendo/api build",
-    "build:plusleo": "pnpm --filter @plusleo/client build && pnpm --filter @plusleo/api build",
-    "build:jatheater": "pnpm --filter @jatheater/client build && pnpm --filter @jatheater/api build"
+    "build:packages": "pnpm --filter @theater-tickets/api build",
+    "dev:semprecrescendo": "pnpm build:packages && pnpm --parallel --filter @theater-tickets/api --filter @semprecrescendo/client --filter @semprecrescendo/api dev",
+    "dev:plusleo": "pnpm build:packages && pnpm --parallel --filter @theater-tickets/api --filter @plusleo/client --filter @plusleo/api dev",
+    "dev:jatheater": "pnpm build:packages && pnpm --parallel --filter @theater-tickets/api --filter @jatheater/client --filter @jatheater/api dev",
+    "build:semprecrescendo": "pnpm build:packages && pnpm --filter @semprecrescendo/client build && pnpm --filter @semprecrescendo/api build",
+    "build:plusleo": "pnpm build:packages && pnpm --filter @plusleo/client build && pnpm --filter @plusleo/api build",
+    "build:jatheater": "pnpm build:packages && pnpm --filter @jatheater/client build && pnpm --filter @jatheater/api build",
+    "redis:up": "docker compose up -d --wait redis"
   },
-  "packageManager": "pnpm@10.11.0"
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=22.17.0"
+  }
 }

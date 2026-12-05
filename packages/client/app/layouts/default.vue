@@ -3,7 +3,7 @@
     <NavBar />
 
     <v-main>
-      <v-container>
+      <v-container class="tt-page">
         <slot />
       </v-container>
       <NotifcationRenderer />
@@ -22,40 +22,15 @@
   opacity: 0;
 }
 
-.v-main .v-container {
-  max-width: 1000px;
+.v-main .tt-page {
+  max-width: var(--tt-page-width);
+  padding-top: 32px;
+  padding-bottom: 64px;
 }
 
-/*--------------------------------------------------------------
-## Netbook
---------------------------------------------------------------*/
-@media only screen and (max-width: 1024px) {
-  html {
-    font-size: 90%;
-  }
-}
-/*--------------------------------------------------------------
-## iPad
---------------------------------------------------------------*/
-@media only screen and (max-width: 960px) {
-  html {
-    font-size: 85%;
-  }
-}
-/*--------------------------------------------------------------
-## iPad
---------------------------------------------------------------*/
-@media only screen and (max-width: 768px) {
-  html {
-    font-size: 80%;
-  }
-}
-/*--------------------------------------------------------------
-## iPad
---------------------------------------------------------------*/
-@media only screen and (max-width: 480px) {
-  html {
-    font-size: 75%;
+@media (max-width: 600px) {
+  .v-main .tt-page {
+    padding-top: 16px;
   }
 }
 </style>

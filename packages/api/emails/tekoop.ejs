@@ -1,0 +1,11 @@
+<%# na annuleren zonder terugbetaling: de kaarten staan te koop en blijven van de bezoeker tot ze verkocht zijn %>
+<%- include(findTemplate('partials/logo')) %>
+<tr>
+  <td class="intro">Hallo <%= reservering.naam %>, je kaarten staan te koop. Zodra ze verkocht zijn, krijg je je geld terug. Tot die tijd blijven ze van jou.</td>
+</tr>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/ticket-stub')) %>
+<%- include(findTemplate('partials/details')) %>
+<%- include(findTemplate('partials/actions'), { tickets: false }) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

@@ -1,19 +1,17 @@
 <template>
-  <v-card>
-    <v-card-title v-if="isAuthenticated">{{ voorstelling.title }}</v-card-title>
+  <div class="reserveren-uitvoeringen">
+    <p v-if="isAuthenticated" class="font-weight-bold mb-2">{{ voorstelling.title }}</p>
 
-    <v-card-text>
-      <div v-if="displayErrors.uitvoering" class="invalid-feedback">
-        {{ displayErrors.uitvoering }}
-      </div>
+    <div v-if="displayErrors.uitvoering" class="text-error mb-2">
+      {{ displayErrors.uitvoering }}
+    </div>
 
-      <uitvoeringen
-        v-if="voorstelling"
-        v-model:uitvoering-id="reservering.uitvoering_id"
-        :voorstelling="voorstelling"
-      />
-    </v-card-text>
-  </v-card>
+    <uitvoeringen
+      v-if="voorstelling"
+      v-model:uitvoering-id="reservering.uitvoering_id"
+      :voorstelling="voorstelling"
+    />
+  </div>
 </template>
 <script setup lang="ts">
 import { useVModel } from "@vueuse/core";

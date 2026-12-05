@@ -1,46 +1,150 @@
 <template>
-  <v-card>
-    <v-card-text>
-      <v-container>
-        <v-row>
-          <v-col>
-            <h1>{{ voorstelling.title }}</h1>
+  <article class="voorstelling-info">
+    <header class="voorstelling-info__header">
+      <img
+        v-if="voorstelling.poster"
+        :src="voorstelling.poster"
+        :alt="`poster ${voorstelling.title}`"
+        class="voorstelling-info__poster"
+      >
+      <div class="voorstelling-info__titles">
+        <h1 class="voorstelling-info__title">{{ voorstelling.title }}</h1>
+        <p v-if="dates" class="voorstelling-info__meta">
+          <v-icon size="small">mdi-calendar-blank-outline</v-icon>
+          {{ dates }}
+        </p>
+      </div>
+    </header>
 
-            <p
-              v-if="voorstelling.description"
-              class="mt-3"
-              style="white-space: pre-wrap"
-              v-html="voorstelling.description"
-            ></p>
+    <section v-if="voorstelling.description" class="voorstelling-info__section">
+      <ExpandableText
+        :html="voorstelling.descriptionHtml"
+        collapsed-height="11em"
+        class="voorstelling-info__description"
+      />
+    </section>
 
-            <template v-if="voorstelling.locatie">
-              <h3 class="mt-3">Locatie</h3>
-              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.locatie"></p>
-            </template>
+    <div v-if="voorstelling.locatie || voorstelling.opmerkingen" class="voorstelling-info__practical">
+      <section v-if="voorstelling.locatie" class="voorstelling-info__fact">
+        <h2 class="tt-section-title">
+          <v-icon size="small">mdi-map-marker-outline</v-icon>
+          Locatie
+        </h2>
+        <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+        <p v-html="voorstelling.locatieHtml" />
+      </section>
 
-            <template v-if="voorstelling.opmerkingen">
-              <h3 class="mt-3">Opmerkingen</h3>
-              <p class="mt-3" style="white-space: pre-wrap" v-html="voorstelling.opmerkingen"></p>
-            </template>
+      <section v-if="voorstelling.opmerkingen" class="voorstelling-info__fact">
+        <h2 class="tt-section-title">
+          <v-icon size="small">mdi-information-outline</v-icon>
+          Opmerkingen
+        </h2>
+        <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+        <p v-html="voorstelling.opmerkingenHtml" />
+      </section>
+    </div>
 
-            <p v-if="voorstelling.url" class="mt-3">
-              <a :href="voorstelling.url" target="_blank">&raquo; Meer informatie</a>
-            </p>
-          </v-col>
-
-          <v-col v-if="voorstelling.poster" md="6">
-            <img :src="voorstelling.poster" style="width: 100%; object-fit: cover" />
-          </v-col>
-        </v-row>
-      </v-container>
-    </v-card-text>
-  </v-card>
+    <v-btn
+      v-if="voorstelling.url"
+      :href="voorstelling.url"
+      target="_blank"
+      variant="tonal"
+      color="primary"
+      append-icon="mdi-open-in-new"
+      class="mt-6"
+    >
+      Meer informatie
+    </v-btn>
+  </article>
 </template>
 
 <script setup lang="ts">
-import { Voorstelling } from "~/models";
+import type { Voorstelling } from "~/models";
 
-defineProps<{
+const props = defineProps<{
   voorstelling: Voorstelling;
 }>();
+
+/** de speeldagen, bv. "21, 22 en 30 december 2026" */
+const dates = computed(() =>
+  formatDateList(props.voorstelling.uitvoeringen.map((uitvoering) => uitvoering.aanvang)),
+);
 </script>
+
+<style lang="scss" scoped>
+.voorstelling-info__header {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+
+.voorstelling-info__poster {
+  width: 180px;
+  flex-shrink: 0;
+  border-radius: var(--tt-radius-small);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+.voorstelling-info__title {
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.voorstelling-info__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  opacity: 0.8;
+  margin: 0;
+}
+
+.voorstelling-info__section {
+  margin-bottom: 24px;
+}
+
+.voorstelling-info__description :deep(.expandable__content) {
+  white-space: pre-wrap;
+  font-size: 1rem;
+  line-height: 1.7;
+  max-width: 68ch;
+}
+
+// auto-fill: één vak (alleen locatie of alleen opmerkingen) blijft half zo breed
+.voorstelling-info__practical {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.voorstelling-info__fact {
+  padding: 16px 20px;
+  border-radius: var(--tt-radius-small);
+  background: var(--tt-tint);
+
+  .tt-section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  p {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .voorstelling-info__header {
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .voorstelling-info__poster {
+    width: 110px;
+  }
+}
+</style>

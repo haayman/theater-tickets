@@ -1,33 +1,29 @@
 <template>
-  <v-container class="overzicht">
-    <v-row>
-      <v-col>
-        <div class="aantal">
-          <v-icon>mdi-ticket-outline</v-icon> {{ aantalKaarten }} {{ kaarten(aantalKaarten) }}
-          <transition name="fade">
-            <span v-if="aantalTekoop" class="tekoop">
-              waarvan {{ aantalTekoop }} {{ kaarten(aantalTekoop) }} in de verkoop {{ staan }}
-            </span>
-          </transition>
+  <div class="overzicht">
+    <div class="aantal">
+      <v-icon size="small">mdi-ticket-outline</v-icon>
+      <span>{{ aantalKaarten }} {{ kaarten(aantalKaarten) }}</span>
+      <transition name="fade">
+        <span v-if="aantalTekoop" class="tekoop">
+          waarvan {{ aantalTekoop }} {{ kaarten(aantalTekoop) }} in de verkoop {{ staan }}
+        </span>
+      </transition>
+    </div>
+    <div class="bedragen">
+      <div class="totaal money">{{ formatMoney(totaalBedrag) }}</div>
+      <transition name="fade">
+        <div v-if="betaald" class="betaald">betaald {{ formatMoney(betaald) }}</div>
+      </transition>
+      <transition name="fade">
+        <div v-if="betaald && teBetalen" class="tebetalen">
+          {{ saldoTekst }} <span class="money">{{ formatMoney(Math.abs(teBetalen)) }}</span>
         </div>
-      </v-col>
-      <v-spacer />
-      <v-col class="bedragen">
-        <div class="totaal text-right money">{{ formatMoney(totaalBedrag) }}</div>
-        <transition name="fade">
-          <div v-if="betaald" class="betaald text-right">betaald {{ formatMoney(betaald) }}</div>
-        </transition>
-        <transition name="fade">
-          <div v-if="betaald && teBetalen" class="tebetalen text-right">
-            {{ saldoTekst }} <span class="money">{{ formatMoney(Math.abs(teBetalen)) }}</span>
-          </div>
-        </transition>
-      </v-col>
-    </v-row>
-  </v-container>
+      </transition>
+    </div>
+  </div>
 </template>
 <script setup lang="ts">
-import { Reservering } from "~/models";
+import type { Reservering } from "~/models";
 
 const props = defineProps<{
   reservering: Reservering;
@@ -74,16 +70,39 @@ onMounted(() => {
   originalTekoop.value = aantalTekoop.value;
 });
 </script>
+
 <style lang="scss">
 .overzicht {
-  font-size: large;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+
+  .aantal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .tekoop {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    opacity: 0.7;
+  }
 
   .bedragen {
-    div {
-      margin-bottom: 1em;
-    }
+    text-align: right;
+    font-size: 0.875rem;
+  }
+
+  .totaal {
+    font-size: 1.5rem;
+    line-height: 1.2;
   }
 }
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.5s ease;

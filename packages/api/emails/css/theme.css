@@ -1,0 +1,63 @@
+<%#
+  De kleuren en het lettertype van de organisatie, uit apps/<naam>/theme.json
+  (dezelfde waarden als de site). Gewone waarden, geen CSS-variabelen: veel
+  mailprogramma's kennen die niet. Zonder thema blijft de basis-opmaak staan.
+%>
+<% if (locals.theme) { const color = theme.colors; %>
+body,
+.body {
+  background-color: <%= color.background %>;
+  color: <%= color["on-background"] %>;
+  font-family: <%- theme.font %>;
+}
+
+.card {
+  background-color: <%= color.surface %>;
+  color: <%= color["on-surface"] %>;
+}
+
+.card-header td {
+  color: <%= color.muted %>;
+}
+
+h1 {
+  color: <%= color.heading %>;
+}
+
+a {
+  color: <%= color.primary %> !important;
+}
+
+.table tr + tr > th,
+.table tr + tr > td {
+  border-top-color: <%= color.border %>;
+}
+
+.ticket-info .label,
+.muted,
+.footer,
+.online-version {
+  color: <%= color.muted %>;
+}
+
+.card td.ticket-qr,
+.card td.ticket-note {
+  border-color: <%= color.border %>;
+}
+
+@media only screen and (max-width: 480px) {
+  .card td.ticket-qr {
+    border-bottom-color: <%= color.border %> !important;
+  }
+}
+
+.btn-secondary {
+  border-color: <%= color.primary %>;
+  color: <%= color.primary %> !important;
+}
+
+.btn-primary {
+  background-color: <%= color.button %>;
+  color: <%= color["on-button"] %> !important;
+}
+<% } %>

@@ -1,31 +1,16 @@
-<%- include(findTemplate('partials/header'))%>
+<%# de betaling is (nog) niet gelukt: opnieuw betalen is de enige knop %>
+<%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td>
-    <table class="card row">
-      <tr class="card-body">
-        <td>
-          Hallo <%= reservering.naam %><br />
-          <br />
-          De betaling voor je bestelling lijkt nog niet gelukt<br />
-          Zou je het nog een keer willen proberen?<br /><br />
-          <a
-            class="btn btn-primary text-center"
-            href="<%= reservering.getBetalingUrl() %>"
-            >Betalen</a
-          >
-          <br /><br />
-          Als je al betaald hebt, klik dan op <br /><br />
-          <a
-            class="btn btn-primary text-center"
-            href="<%= reservering.getResendUrl()%>"
-            >Ik heb al betaald</a
-          >
-        </td>
-      </tr>
-    </table>
+  <td class="intro">Hallo <%= reservering.naam %>, de betaling voor je bestelling lijkt nog niet gelukt. Wil je het nog een keer proberen?</td>
+</tr>
+<tr class="no-print">
+  <td class="actions">
+    <a class="btn btn-primary" href="<%= reservering.getBetalingUrl() %>">Betalen</a>
+    <p>Al betaald? <a href="<%= reservering.getDoneUrl() %>">Bekijk of je betaling is gelukt</a></p>
   </td>
 </tr>
-
-<%- include(findTemplate('partials/reservering')) %> <%-
-include(findTemplate('partials/payments')) %> <%-
-include(findTemplate('partials/footer'))%>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/ticket-stub'), { qr: false }) %>
+<%- include(findTemplate('partials/payments')) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

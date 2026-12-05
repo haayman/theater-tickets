@@ -1,68 +1,52 @@
 <template>
-  <v-dialog v-model="dialog" max-width="600px">
+  <v-dialog v-model="dialog" max-width="560px" scrollable>
     <template #activator>
-      <v-icon small @click.stop="dialog = !dialog"> mdi-help-circle-outline</v-icon>
+      <v-btn
+        variant="text"
+        size="small"
+        prepend-icon="mdi-help-circle-outline"
+        class="help-link"
+        @click.stop="dialog = true"
+      >
+        Hoe werkt het?
+      </v-btn>
     </template>
-    <v-card>
+    <v-card class="tt-dialog">
       <v-card-title>Hoe werkt het?</v-card-title>
 
       <v-card-text>
-        <h3>Hoe werkt het?</h3>
-
-        <h4>Makkelijk aan te passen</h4>
-
         <p>
-          Je kunt kaarten kopen, maar je zit niet aan je aankoop vast. Het is altijd mogelijk om
-          aanpassingen te doen:
+          Je zit niet vast aan je bestelling. Via de link in de bevestigingsmail kun je altijd nog:
         </p>
-
         <ul>
-          <li v-if="datumAanpasbaar">Datum aanpassen</li>
-
-          <li>Kaarten annuleren (zie hieronder)</li>
-
-          <li>Kaarten bijkopen</li>
+          <li v-if="datumAanpasbaar">een andere datum kiezen</li>
+          <li>kaarten bijkopen</li>
+          <li>kaarten annuleren (zie hieronder)</li>
         </ul>
 
         <h3>Annuleren</h3>
+        <p><strong>Tot {{ teruggaveTermijn }} dagen voor de voorstelling</strong> annuleer je gratis, één of meer kaarten. Je krijgt het geld teruggestort.</p>
+        <p><strong>Daarna</strong> bieden we de kaarten aan voor doorverkoop. Zodra iemand anders ze koopt, krijg je je geld terug.</p>
 
-        <strong>Tot {{ teruggaveTermijn }} dagen voor de voorstelling</strong>
-        :
+        <h3>Hoe annuleer ik?</h3>
         <ul>
-          <li>Je kunt gratis annuleren (1 of meerdere kaarten)</li>
-
-          <li>Het geld wordt teruggestort</li>
-        </ul>
-
-        <strong>minder dan {{ teruggaveTermijn }} dagen voor de voorstelling: </strong>
-
-        <ul>
-          <li>De kaarten worden voor doorverkoop aangeboden</li>
-
-          <li>Zodra iemand anders de kaarten koopt krijg je je geld terug</li>
-        </ul>
-
-        <h3>Hoe annuleren?</h3>
-
-        <ul>
-          <li>Als je alle kaarten wilt annuleren, klik dan op de knop 'Alle kaarten annuleren</li>
-
+          <li>Alles annuleren: klik op <em>Alle kaarten annuleren</em>.</li>
           <li>
-            Als je bv. maar één kaart wilt annuleren, verander dan het aantal kaarten dat je gekocht
-            hebt. Maak bijvoorbeeld van 3 kaarten een 2. Het verschil zal teruggestort of verkocht
-            worden.
+            Een deel annuleren: verlaag het aantal kaarten, bijvoorbeeld van 3 naar 2. Het verschil
+            wordt teruggestort of te koop aangeboden.
           </li>
         </ul>
       </v-card-text>
 
       <v-card-actions>
-        <v-btn color="primary" @click="dialog = false">OK</v-btn>
+        <v-spacer />
+        <v-btn color="primary" variant="flat" @click="dialog = false">Begrepen</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 <script setup lang="ts">
-import { Voorstelling } from "~/models";
+import type { Voorstelling } from "~/models";
 
 const config = useRuntimeConfig();
 

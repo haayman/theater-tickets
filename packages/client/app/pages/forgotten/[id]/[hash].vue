@@ -1,4 +1,9 @@
 <template>
+  <div>
+  <!-- de link kon niet worden geladen (verlopen of ongeldig) -->
+  <v-alert v-if="!user && errors.general" color="error" class="mx-auto" max-width="400">
+    {{ errors.general }}
+  </v-alert>
   <v-form v-if="user" class="{saving:user.saving}" @submit.prevent="save">
     <v-card class="mx-auto" max-width="400" outlined>
       <v-card-title>Wachtwoord instellen</v-card-title>
@@ -23,7 +28,7 @@
           autocomplete="new-password"
           :append-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
           @click:append="showPassword = !showPassword"
-        ></v-text-field>
+        />
 
         <v-progress-linear
           :background-opacity="opacity"
@@ -31,7 +36,7 @@
           :value="color.value"
           :height="8"
           rounded
-        ></v-progress-linear>
+        />
 
         <div v-if="showSuggestions" class="mt-3 text-muted font-italic">
           <ul>
@@ -57,6 +62,7 @@
       </v-card-actions>
     </v-card>
   </v-form>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -107,13 +113,8 @@ async function save() {
     const { id, hash } = route.params;
     await put(`/user/${id}?hash=${hash}`, user.value?.toJSON());
     saved.value = true;
-  } catch (error: any) {
-    const errs = error.errors || {};
-
-    if (error.message) {
-      errs.general = error.message;
-    }
-    errors.value = errs;
+  } catch (error) {
+    errors.value = { general: parseError(error) };
   }
 }
 

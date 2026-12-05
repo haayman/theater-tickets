@@ -1,0 +1,31 @@
+<%# het kaartje: de QR-code voor de ingang, met een stippellijn ernaast datum, tijd en kaarten; qr: false zonder code (wachtlijst, nog niet betaald) %>
+<% const withQr = locals.qr !== false; %>
+<tr>
+  <td>
+    <table class="row card ticket">
+      <tr class="stack">
+        <% if (withQr) { %>
+        <td class="ticket-qr">
+          <a href="<%= reservering.getTicketUrl() %>"><img src="<%= reservering.getQrUrl() %>" alt="QR-code voor de ingang" width="160" height="160" /></a>
+        </td>
+        <% } %>
+        <td class="ticket-info">
+          <span class="label">Datum</span>
+          <span class="value"><%= format(reservering.uitvoering.aanvang, "EEEE d MMMM", { locale: nl }) %></span>
+          <span class="label">Aanvang</span>
+          <span class="value"><%= format(reservering.uitvoering.aanvang, "HH:mm") %> <span class="muted">· deur open <%= format(reservering.uitvoering.deur_open, "HH:mm") %></span></span>
+          <span class="label">Kaarten</span>
+          <span class="value"><% reservering.ticketAggregates.filter((ticket) => ticket.aantal).forEach((ticket) => { %><%= ticket %><br /><% }) %></span>
+        </td>
+      </tr>
+      <% if (withQr) { %>
+      <tr>
+        <td colspan="2" class="ticket-note">
+          Laat de code zien bij de ingang, op je telefoon of geprint.
+          Geen code te zien? Laad de plaatjes of open <a href="<%= reservering.getTicketUrl() %>">je kaarten online</a>.
+        </td>
+      </tr>
+      <% } %>
+    </table>
+  </td>
+</tr>

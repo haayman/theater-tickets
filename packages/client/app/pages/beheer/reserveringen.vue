@@ -1,18 +1,18 @@
 <template>
   <div>
-    <v-card v-if="uitvoeringen">
-      <BeheerUitvoeringenList
-        :uitvoeringen="uitvoeringen"
-        :uitvoering-id="uitvoeringId"
-        @refresh="fetch()"
-      ></BeheerUitvoeringenList>
-    </v-card>
+    <PageHeader title="Reserveringen" subtitle="Kies een uitvoering om alleen die reserveringen te zien." />
+
+    <BeheerUitvoeringenList
+      v-if="uitvoeringen.length"
+      :uitvoeringen="uitvoeringen"
+      :uitvoering-id="uitvoeringId"
+      @refresh="fetch()"
+    />
 
     <BeheerReserveringenList
-      class="mt-3"
       :loading="loading"
       :reserveringen="gereserveerd"
-      :uitvoering_id="uitvoeringId"
+      :uitvoering-id="uitvoeringId"
       @refresh="fetch()"
     >
       Gereserveerd
@@ -20,18 +20,20 @@
 
     <BeheerReserveringenList
       v-if="wachtlijst.length"
-      class="mt-3"
       :loading="loading"
       :reserveringen="wachtlijst"
-      :uitvoering_id="uitvoeringId"
+      :uitvoering-id="uitvoeringId"
     >
       Wachtlijst
     </BeheerReserveringenList>
+
+    <p v-if="!loading && !reserveringen.length" class="reserveringen-leeg">Nog geen reserveringen.</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { useDebounceFn } from "@vueuse/core";
 import type { IUitvoering } from "@/models/Uitvoering";
 import { Uitvoering } from "@/models/Uitvoering";
 import type { IReservering } from "@/models/Reservering";
@@ -71,22 +73,25 @@ async function fetch(setLoading = false) {
   loading.value = false;
 }
 
-const updater = setInterval(() => {
-  fetch(false); // geen spinner
-}, 60000); // elke minuut bijwerken
-
-onBeforeUnmount(() => {
-  clearInterval(updater);
+// bijwerken zodra de server een wijziging meldt (elke reservering hoort bij een
+// uitvoering), en na een onderbreking van de verbinding. Eén actie geeft vaak
+// meerdere meldingen kort na elkaar: wacht tot het 300 ms stil is, dan één keer.
+const refresh = useDebounceFn(() => fetch(false), 300); // geen spinner
+useServerChanges().listen({
+  onChange(change) {
+    if (change.type === "uitvoering") refresh();
+  },
+  onConnect(reconnected) {
+    if (reconnected) refresh();
+  },
 });
 
 const route = useRoute();
-fetch();
 
+// immediate: haalt ook bij het openen op, meteen met het juiste filter
 watch(
   () => route.query.uitvoering_id,
-  // eslint-disable-next-line camelcase
   (uitvoering_id) => {
-    // eslint-disable-next-line camelcase
     uitvoeringId.value = uitvoering_id ? +uitvoering_id : null;
     fetch();
   },
@@ -95,3 +100,11 @@ watch(
   },
 );
 </script>
+
+<style scoped>
+.reserveringen-leeg {
+  padding: 32px;
+  text-align: center;
+  opacity: 0.7;
+}
+</style>

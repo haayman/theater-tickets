@@ -1,13 +1,9 @@
 <template>
-  <div>
-    <div class="alert alert-danger">
-      Reservering is niet gevonden. Waarschijnlijk heb je het geannuleerd?
-    </div>
+  <ResultMessage title="Bestelling niet gevonden" tone="warning">
+    <p>Deze bestelling bestaat niet (meer). Misschien is hij geannuleerd?</p>
 
-    <nuxt-link :to="{ name: 'reserveren' }" class="btn btn-primary" tag="button">
-      Nieuwe reservering
-    </nuxt-link>
-  </div>
+    <template #actions>
+      <v-btn color="primary" variant="tonal" to="/">Naar de voorstellingen</v-btn>
+    </template>
+  </ResultMessage>
 </template>
-
-<script></script>

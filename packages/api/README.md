@@ -26,6 +26,13 @@ Ook hier wordt het belang van de vereniging gediend: als iemand met 4 kaarten in
 Het doel is om de zaal zo vol mogelijk te krijgen.
 
 ## requirements
-Deze code is afhankelijk van een mysql database en redis voor queue management. Er zijn nog geen scripts of docker bestanden om dit automatisch op te zetten.
-Er zijn wel scripts in de database/ directory om de striggers in de database te laden.
+- MySQL (schema in `database/schema.sql`, plus de triggers en de procedure in `database/`)
+- Redis voor de queues: `pnpm redis:up` in de root start een container (zie `compose.yaml`)
+- Node.js 22 (zie `.nvmrc` in de root)
 
+De instellingen per app staan in `apps/<app>/.env` (zie `.env.example` en
+`config/custom-environment-variables.js`).
+
+## tests
+`pnpm test` start een wegwerp-MySQL en -Redis in Docker (`docker-compose.test.yml`),
+laadt het schema en draait de tests met Vitest.

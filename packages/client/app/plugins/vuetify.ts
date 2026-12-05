@@ -1,34 +1,26 @@
-import "@mdi/font/css/materialdesignicons.css";
-// import "vuetify/styles";
-import { createVuetify } from "vuetify";
 import { md3 } from "vuetify/blueprints";
-import { nl, en } from "vuetify/locale";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 
-import "~/assets/scss/main.scss";
-
+/**
+ * Vuetify wordt opgezet door vuetify-nuxt-module (zie nuxt.config.ts). Hier
+ * alleen wat niet in de config kan: het md3-blueprint, en het thema en de
+ * stijlen van de organisatie (runtimeConfig.public.client).
+ *
+ * Het themabestand exporteert `theme` (kleuren voor Vuetify) en eventueel
+ * `fonts`: de url van een eigen lettertype (bv. Google Fonts) voor de site.
+ */
 export default defineNuxtPlugin(async (nuxtApp) => {
   const {
     public: { client },
   } = useRuntimeConfig();
 
-  const { theme } = await import(`~/assets/${client}.theme.ts`);
-  console.log({ theme });
-  await import(`~/assets/scss/${client}.scss`);
+  const { theme, fonts } = await import(`~/assets/${client}.theme.ts`);
+  if (fonts) {
+    useHead({ link: [{ rel: "stylesheet", href: fonts }] });
+  }
 
-  const vuetify = createVuetify({
-    components,
-    directives,
-    blueprint: md3,
-    ssr: true,
-    locale: {
-      locale: "nl",
-      fallback: "en",
-      messages: { nl, en },
-    },
-    theme,
+  nuxtApp.hook("vuetify:before-create", async ({ vuetifyOptions }) => {
+    await import(`~/assets/scss/${client}.scss`);
+    vuetifyOptions.blueprint = md3;
+    vuetifyOptions.theme = theme;
   });
-
-  nuxtApp.vueApp.use(vuetify);
 });

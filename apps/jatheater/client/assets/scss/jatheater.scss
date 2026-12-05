@@ -1,0 +1,107 @@
+/*
+ * Ja!Theater, naar jatheater.nl: Libre Franklin, witte koppen in vette
+ * hoofdletters, rustig grijs; oranje als accent (knoppen, links, datums).
+ * Gedempt: lichtgrijs in plaats van wit; knoppen oranje op een zacht oranje
+ * vlak, alleen de hoofdknop van het bestellen vol oranje (met donkere tekst).
+ */
+:root {
+  --tt-font-body: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --tt-tint: rgba(255, 255, 255, 0.05);
+  --tt-border: rgba(255, 255, 255, 0.1);
+}
+
+h1,
+h2,
+h3 {
+  color: rgb(var(--v-theme-heading));
+  font-weight: 700;
+}
+
+h1,
+h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* de titel op de kaart van een voorstelling is een h2, maar gewoon geschreven */
+h2.voorstelling__title {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.tt-section-title {
+  color: #d4d4d4;
+}
+
+/* knoppen: oranje tekst op een zacht oranje vlak, niet wit op fel oranje */
+.v-btn.bg-primary {
+  background-color: rgba(var(--v-theme-primary), 0.1) !important;
+  color: rgb(var(--v-theme-primary)) !important;
+  box-shadow: none;
+
+  &:hover {
+    background-color: rgba(var(--v-theme-primary), 0.18) !important;
+  }
+}
+
+/* de hoofdknop van het bestellen: vol oranje, donkere tekst leest beter dan wit */
+.booking-card__footer .v-btn.bg-primary {
+  background-color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-on-button)) !important;
+
+  &:hover {
+    background-color: #f68d45 !important;
+  }
+}
+
+/* datumblaadje: iets minder oranje vlak, zodat de kleine letters leesbaar zijn (4,6:1) */
+.uitvoeringen .uitvoering-tile__date {
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+/*
+ * uitverkocht en bijna vol in het grijs van de tekst: rood botst met het
+ * oranje, en oranje lijkt een link. Bijna vol valt op door vet.
+ */
+.uitvoeringen .uitvoering-tile--full .uitvoering-tile__status {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.uitvoeringen .uitvoering-tile--few .uitvoering-tile__status {
+  color: inherit;
+  font-weight: 600;
+}
+
+.tt-navbar {
+  background: #262626 !important;
+}
+
+// knoppen die een link zijn (v-btn met to/href) houden hun eigen kleur
+a:not(.v-btn),
+.v-application a:not(.v-btn) {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/*
+ * links in lopende tekst (omschrijving, de editor): in de tekstkleur met een
+ * dunne oranje onderstreping; oranje bij hover. Losse links blijven oranje.
+ */
+.v-application .rich-text__content .tiptap a,
+.v-application .voorstelling__description a,
+.v-application .voorstelling-info__description a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--v-theme-primary), 0.7);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: rgb(var(--v-theme-primary));
+  }
+}

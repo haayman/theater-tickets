@@ -1,19 +1,15 @@
 <template>
   <Details :show-qr="false">
     <template #default="{ reservering }">
-      <v-card class="mt-3">
-        <v-card-title>Betaling is mislukt</v-card-title>
+      <ResultMessage title="De betaling is mislukt" tone="error">
+        <p>Je kaarten zijn nog niet betaald. Probeer het nog een keer.</p>
 
-        <v-card-text>
-          De betaling is mislukt.
-          <br />
-          Klik
-          <nuxt-link :to="{ name: 'reserveren-id-betalen', params: { id: reservering.id } }">
-            hier
-          </nuxt-link>
-          om het nogmaals te proberen
-        </v-card-text>
-      </v-card>
+        <template #actions>
+          <v-btn color="primary" :to="{ name: 'reserveren-id-betalen', params: { id: reservering.id } }">
+            Opnieuw betalen
+          </v-btn>
+        </template>
+      </ResultMessage>
     </template>
   </Details>
 </template>

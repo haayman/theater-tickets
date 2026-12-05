@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <v-card class="mx-auto" max-width="400" outlined>
-      <v-card-title>Login</v-card-title>
+      <v-card-title tag="h1">Login</v-card-title>
 
       <v-card-text>
         <v-alert v-if="error" type="error"> {{ error }} </v-alert>
@@ -33,7 +33,7 @@
     </v-card>
 
     <v-card v-if="forgotten" class="mx-auto mt-2" max-width="400" outlined>
-      <v-card-title>Wachtwoord vergeten</v-card-title>
+      <v-card-title tag="h2">Wachtwoord vergeten</v-card-title>
 
       <v-card-text>
         <v-form @submit.prevent="sendForgotten">
@@ -84,7 +84,7 @@ async function sendForgotten() {
     });
     forgottenSent.value = true;
   } catch (e: any) {
-    error.value = e.response?.statusText || e.message;
+    error.value = parseError(e);
   }
 }
 </script>

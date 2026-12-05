@@ -4,6 +4,7 @@
     <%- include(findTemplate('partials/head'))%>
   </head>
   <body>
+    <%- include(findTemplate('partials/preheader'), { voorstelling: reservering.uitvoering.voorstelling }) %>
     <table class="body p-3">
       <tr>
         <td class="float-center" align="center" valign="top">

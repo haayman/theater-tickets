@@ -1,6 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const config = useRuntimeConfig();
-  const apiBaseUrl = process.env.API_BASE_URL;
+  const { apiBaseUrl } = useRuntimeConfig(event);
 
   // Get the full path (keep /api prefix)
   const path = event.path;

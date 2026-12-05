@@ -4,6 +4,7 @@
   "description": "Sempre Crescendo ticket client",
   "author": "Arjen Haayman",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "nuxt dev --host",
     "build": "nuxt build",

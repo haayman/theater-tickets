@@ -1,0 +1,2 @@
+<%# wat annuleren oplevert: geld terug tot de termijn (teruggave_termijn), daarna te koop zetten %>
+<% if (reservering.teruggeefbaar) { %>Annuleer je uiterlijk <%= format(reservering.lastRefundDate, "EEEE d MMMM", { locale: nl }) %>, dan krijg je je geld terug. Daarna zetten we je kaarten te koop.<% } else { %>Annuleer je, dan zetten we je kaarten te koop; je krijgt je geld terug zodra ze verkocht zijn.<% } %>

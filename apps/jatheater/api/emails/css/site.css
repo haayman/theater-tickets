@@ -1,0 +1,5 @@
+/* Ja!Theater: de titel in hoofdletters, zoals op de site (kleuren: apps/jatheater/theme.json) */
+h1 {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}

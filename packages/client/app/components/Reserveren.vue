@@ -1,145 +1,106 @@
 <template>
-  <div>
-    <voorstelling-header v-if="!user" :voorstelling="voorstelling" />
+  <div class="booking-page">
+    <voorstelling-header :voorstelling="voorstelling" class="booking-page__info" />
 
-    <v-card v-if="reservering" class="mt-3">
-      <v-form ref="form" v-model="valid" validate-on="input" @submit.prevent="onSubmit">
-        <v-card-title>
-          Kaarten
+    <div v-if="reservering" class="booking-page__aside">
+      <v-form
+        ref="form"
+        v-model="valid"
+        validate-on="input"
+        class="booking-card tt-panel"
+        @submit.prevent="onSubmit"
+      >
+        <header class="booking-card__header">
+          <h2>{{ reservering.id ? "Je bestelling" : "Kaarten bestellen" }}</h2>
           <DialogHelp :voorstelling="voorstelling" />
-        </v-card-title>
+        </header>
 
-        <v-card-text>
-          <v-alert v-if="reservering.ingenomen" color="warning">
-            Deze kaart{{ reservering.aantal > 1 ? "en zijn" : " is" }} al ingenomen op
-            {{ formatDate(reservering.ingenomen, "Pp") }}
+        <v-alert v-if="reservering.ingenomen" type="warning" class="mb-4">
+          Deze kaart{{ reservering.aantal > 1 ? "en zijn" : " is" }} al ingenomen op
+          {{ formatDate(reservering.ingenomen, "Pp") }}
+        </v-alert>
+
+        <section class="booking-card__section">
+          <h3 class="tt-section-title">{{ voorstelling.uitvoeringen.length === 1 ? "Datum" : "Kies een datum" }}</h3>
+          <ReserverenUitvoeringen
+            :reservering="reservering"
+            :voorstelling="voorstelling"
+            :display-errors="displayErrors"
+          />
+        </section>
+
+        <section class="booking-card__section">
+          <h3 class="tt-section-title">Kaarten</h3>
+          <tickets :reservering="reservering" :rules="rules.aantal" />
+        </section>
+
+        <section class="booking-card__section">
+          <h3 class="tt-section-title">Je gegevens</h3>
+          <ReserverenNaam :reservering="reservering" :display-errors="displayErrors" :rules="rules" />
+          <ReserverenOpmerkingen :reservering="reservering" />
+        </section>
+
+        <transition name="fade">
+          <v-alert v-if="wachtrijNodig" type="warning" title="Er zijn onvoldoende plaatsen beschikbaar" class="mb-4">
+            Je kunt op de wachtlijst. Betalen hoeft pas als er genoeg plaatsen vrijkomen.
+            <div class="alert-help"><DialogWachtlijst /></div>
+
+            <v-checkbox
+              v-model="reservering.wachtlijst"
+              :rules="rules.wachtlijst"
+              label="Zet me op de wachtlijst"
+              density="compact"
+              hide-details="auto"
+              class="mt-2"
+            />
           </v-alert>
+        </transition>
 
-          <!-- groot scherm -->
-          <v-container v-if="$vuetify.display.mdAndUp">
-            <v-row>
-              <v-col>
-                <ReserverenNaam
-                  :reservering="reservering"
-                  :display-errors="displayErrors"
-                  :rules="rules"
-                />
-              </v-col>
-              <v-col>
-                <ReserverenUitvoeringen
-                  :reservering="reservering"
-                  :voorstelling="voorstelling"
-                  :display-errors="displayErrors"
-                />
-              </v-col>
-            </v-row>
-            <v-row>
-              <v-col>
-                <ReserverenOpmerkingen :reservering="reservering" />
-              </v-col>
-              <v-col>
-                <v-card class="mt-3">
-                  <v-card-text>
-                    <tickets :reservering="reservering" :rules="rules.aantal" />
-                  </v-card-text>
-                </v-card>
+        <transition name="fade">
+          <v-alert v-if="wachtlijst" type="info" title="Je staat op de wachtlijst" class="mb-4">
+            Je krijgt automatisch bericht als er plaatsen vrijkomen.
+            <div class="alert-help"><DialogWachtlijst /></div>
+          </v-alert>
+        </transition>
 
-                <v-card class="mt-3">
-                  <v-card-text>
-                    <tickets-summary :reservering="reservering" />
-                  </v-card-text>
-                </v-card>
-              </v-col>
-            </v-row>
-          </v-container>
+        <transition name="fade">
+          <v-alert v-if="bijbetalingStatus && !loading" class="mb-4" type="info">
+            <!-- eslint-disable-next-line vue/no-v-html -- SanitizedHTML -->
+            <div v-html="bijbetalingStatus" />
+          </v-alert>
+        </transition>
 
-          <!-- mobiel -->
-          <v-container v-else>
-            <ReserverenNaam
-              :reservering="reservering"
-              :display-errors="displayErrors"
-              :rules="rules"
-            />
-            <ReserverenUitvoeringen
-              class="mt-3"
-              :reservering="reservering"
-              :voorstelling="voorstelling"
-              :display-errors="displayErrors"
-            />
-            <v-card class="mt-3">
-              <v-card-text>
-                <tickets :reservering="reservering" :rules="rules.aantal" />
-              </v-card-text>
-            </v-card>
+        <v-alert v-if="displayErrors['general']" type="error" class="mb-4">{{
+          displayErrors.general
+        }}</v-alert>
 
-            <v-card class="mt-3">
-              <v-card-text>
-                <tickets-summary :reservering="reservering" />
-              </v-card-text>
-            </v-card>
-            <ReserverenOpmerkingen :reservering="reservering" />
-          </v-container>
-          <transition name="fade">
-            <v-alert v-if="wachtrijNodig" type="warning" dense class="mt-3">
-              <h4 class="alert-heading">Let op!</h4>
-              Er zijn onvoldoende plaatsen beschikbaar. Je komt op de wachtlijst
-              <DialogWachtlijst />
+        <footer class="booking-card__footer">
+          <tickets-summary :reservering="reservering" />
 
-              <br />
+          <v-btn
+            color="primary"
+            type="submit"
+            size="x-large"
+            block
+            :loading="loading"
+            :disabled="!!reservering.ingenomen || valid === false"
+          >
+            {{ submitText }}
+          </v-btn>
 
-              <v-checkbox
-                v-model="reservering.wachtlijst"
-                :rules="rules.wachtlijst"
-                label="Akkoord"
-              />
-            </v-alert>
-          </transition>
-
-          <transition name="fade">
-            <v-alert v-if="wachtlijst" type="info" dense class="mt-3">
-              Je staat op de wachtlijst
-              <DialogWachtlijst />
-            </v-alert>
-          </transition>
-
-          <transition name="fade">
-            <v-alert
-              v-if="bijbetalingStatus && !loading"
-              class="mt-3"
-              type="warning"
-              v-html="bijbetalingStatus"
-            />
-          </transition>
-
-          <v-alert v-if="displayErrors['general']" type="error">{{
-            displayErrors.general
-          }}</v-alert>
-          <v-container>
-            <v-row>
-              <v-btn
-                color="primary"
-                type="submit"
-                :loading="loading"
-                :disabled="!!reservering.ingenomen || valid === false"
-              >
-                {{ submitText }}
-              </v-btn>
-
-              <v-spacer />
-
-              <v-btn
-                v-if="reservering.id"
-                color="secondary"
-                :disabled="!!reservering.ingenomen"
-                @click.prevent="annuleren"
-              >
-                Alle kaarten annuleren
-              </v-btn>
-            </v-row>
-          </v-container>
-        </v-card-text>
+          <v-btn
+            v-if="reservering.id"
+            variant="text"
+            block
+            class="booking-card__cancel mt-2"
+            :disabled="!!reservering.ingenomen"
+            @click.prevent="annuleren"
+          >
+            Alle kaarten annuleren
+          </v-btn>
+        </footer>
       </v-form>
-    </v-card>
+    </div>
   </div>
 </template>
 
@@ -149,6 +110,7 @@ import type { Uitvoering } from "~/models";
 import { Ticket } from "~/models";
 import type { Reservering } from "~/models/Reservering";
 import type { Voorstelling } from "~/models/Voorstelling";
+import { SanitizedHTML } from "~/types/SanitizedHTML";
 
 const props = defineProps<{
   voorstelling: Voorstelling;
@@ -227,8 +189,12 @@ const rules = {
   email: [required, email],
   wachtlijst: [required],
   aantal: [
-    () => aantalKaarten.value > 0 || "Geen kaarten geselecteerd",
-    () => !teveelKaarten.value || "Teveel kaarten",
+    () =>
+      aantalKaarten.value > 0 ||
+      (reservering.value.id
+        ? "Kies hoeveel kaarten je wilt, of annuleer hieronder alle kaarten"
+        : "Kies hoeveel kaarten je wilt"),
+    () => !teveelKaarten.value || "Er zijn niet zoveel kaarten beschikbaar",
   ],
 };
 
@@ -240,7 +206,9 @@ const submitText = computed(() => {
   }
 });
 
-const bijbetalingStatus = computed(() => {
+const bijbetalingStatus = computed(() => SanitizedHTML.from(bijbetalingTekst()));
+
+function bijbetalingTekst() {
   if (reservering.value?.id && !wachtlijst?.value) {
     const bedrag = totaalBedrag.value;
     if (bedrag < 0 && !reservering.value.teruggeefbaar) {
@@ -248,7 +216,7 @@ const bijbetalingStatus = computed(() => {
     }
   }
   return "";
-});
+}
 
 watch(
   uitvoering_id,
@@ -269,8 +237,9 @@ props.voorstelling.prijzen?.forEach((prijs) => {
 
 originalAantal.value = aantalKaarten.value;
 
-if (props.voorstelling.uitvoeringen.length === 1 && !reservering.value?.uitvoering_id) {
-  reservering.value.uitvoering_id = props.voorstelling.uitvoeringen[0].id as number;
+const enigeUitvoering = props.voorstelling.uitvoeringen.length === 1 ? props.voorstelling.uitvoeringen[0] : undefined;
+if (enigeUitvoering && reservering.value && !reservering.value.uitvoering_id) {
+  reservering.value.uitvoering_id = enigeUitvoering.id as number;
 }
 
 function validate() {
@@ -279,43 +248,73 @@ function validate() {
   return valid;
 }
 
+const serverChanges = useServerChanges();
+/** na een minuut zonder betaallink: opgeven */
+const PAYMENT_TIMEOUT = 60_000;
+
+/**
+ * Na versturen: naar de details (niets te betalen, of wachtlijst) of naar
+ * Mollie (zodra de betaallink er is). Kijkt meteen na, en daarna opnieuw bij
+ * elke melding van de server over deze reservering; geen polling.
+ */
 function getNextPage() {
-  if (!reservering.value) return;
-  let maxRetries = 100;
-  const id = reservering.value?.id;
+  if (!reservering.value?.id) return;
+  const id = reservering.value.id;
   const { get } = useAPI();
   const router = useRouter();
-  const timer = setInterval(async () => {
+  let checking = false;
+  let finished = false;
+
+  const finish = () => {
+    finished = true;
+    clearTimeout(timeout);
+    stopListening();
+  };
+
+  async function check() {
+    if (checking || finished) return;
+    checking = true;
     try {
-      const reservering = await get<Reservering>(`/reservering/${id}`, {
+      const actueel = await get<Reservering>(`/reservering/${id}`, {
         params: {
           include: ["tickets"],
         },
       });
-
-      if (reservering.wachtlijst || !(reservering.openstaandBedrag > 0)) {
-        clearInterval(timer);
+      if (finished) return;
+      if (actueel.wachtlijst || !(actueel.openstaandBedrag > 0)) {
+        finish();
         loading.value = false;
         if (user.value) {
           router.push({ name: "beheer-reserveringen" });
         } else {
-          router.push({
-            name: "reserveren-id-details",
-            params: { id },
-          });
+          router.push({ name: "reserveren-id-details", params: { id } });
         }
-        // message.value = "Reservering is opgeslagen";
-      } else if (reservering.paymentUrl) {
-        clearInterval(timer);
-        document.location.href = reservering.paymentUrl;
+      } else if (actueel.paymentUrl) {
+        finish();
+        await navigateTo(actueel.paymentUrl, { external: true });
       }
     } catch (e: any) {
       displayErrors.value.general = e.message;
+    } finally {
+      checking = false;
     }
-    if (!--maxRetries) {
-      clearInterval(timer);
-    }
-  }, 1000);
+  }
+
+  const timeout = setTimeout(() => {
+    finish();
+    loading.value = false;
+    displayErrors.value.general = "Het starten van de betaling duurt te lang. Probeer het later nog eens.";
+  }, PAYMENT_TIMEOUT);
+
+  // eerst luisteren, dan nakijken: zo kan er tussendoor geen melding verloren gaan
+  const stopListening = serverChanges.listen({
+    reservering: id,
+    onChange: (change) => {
+      if (change.type === "reservering") check();
+    },
+    onConnect: () => check(),
+  });
+  check();
 }
 
 async function onSubmit() {
@@ -338,18 +337,9 @@ async function onSubmit() {
       getNextPage();
     } catch (e: any) {
       loading.value = false;
-      const errors = e.errors || {};
-
-      if (e.response) {
-        // error is afkomstig van de server
-        const data = e.response.data?.data;
-        if (data && data.message) {
-          errors.general = data.message;
-        } else if (e.message) {
-          errors.general = e.message;
-        }
-      }
-      displayErrors.value = errors;
+      // ofetch: de tekst van de API staat in e.data (platte tekst of { message })
+      const melding = typeof e?.data === "string" ? e.data : e?.data?.message;
+      displayErrors.value = { general: melding || e?.message };
     }
   } else {
     nextTick(() => {
@@ -363,11 +353,11 @@ async function onSubmit() {
 
 async function annuleren() {
   if (!reservering.value) return;
-  if (confirm("Weet je zeker dat je deze reservering wilt annuleren?")) {
+  if (confirm("Weet je zeker dat je deze bestelling wilt annuleren?")) {
     const { del } = useAPI();
     const router = useRouter();
     await del(`/reservering/${reservering.value.id}`);
-    if (user) {
+    if (user.value) {
       router.push({
         name: "beheer-reserveringen",
       });
@@ -385,10 +375,74 @@ async function annuleren() {
 }
 </script>
 
-<style scoped>
-.total td {
-  border-top: 2px double grey !important;
-  font-style: italic;
+<style lang="scss" scoped>
+/* informatie links, bestellen rechts (blijft in beeld bij scrollen) */
+.booking-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  gap: 48px;
+  align-items: start;
+}
+
+.booking-page .booking-page__aside {
+  position: sticky;
+  top: 96px;
+}
+
+@media (max-width: 960px) {
+  .booking-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .booking-page .booking-page__aside {
+    position: static;
+  }
+}
+
+.booking-card {
+  padding: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+.booking-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+
+  .help-link {
+    margin-right: -10px;
+    opacity: 0.8;
+  }
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0;
+  }
+}
+
+.booking-card__section {
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--tt-border);
+}
+
+/* hulpknop in een melding: tekst lijnt uit met de meldingstekst */
+.alert-help {
+  margin: 4px 0 0 -10px;
+}
+
+/* rustig: annuleren vraagt toch nog om bevestiging */
+.booking-card__cancel {
+  color: rgb(var(--v-theme-on-surface)) !important;
+  opacity: 0.7;
+  font-weight: 500;
+
+  &:hover {
+    opacity: 1;
+  }
 }
 
 .fade-enter-active,

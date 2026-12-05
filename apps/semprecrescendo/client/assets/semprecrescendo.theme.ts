@@ -1,19 +1,16 @@
+/** Sempre Crescendo: de kleuren staan in apps/semprecrescendo/theme.json (ook voor de mails) */
+import site from "../../theme.json";
+
 export const theme = {
   defaultTheme: "light",
   themes: {
     light: {
-      colors: {
-        primary: "#4169e3",
-        surface: "#f7f7f7",
-      },
-    },
-    dark: {
-      colors: {
-        background: "#222222",
-        surface: "#3e3e3e",
-        primary: "#F47E2C",
-        secondary: "#272727",
-        anchor: "#F47E2C",
+      colors: site.colors,
+      // Vuetify maakt tekst standaard iets doorzichtig (0,87); samen met onze
+      // gedempte tekst (opacity 0,7) werd het grijs te licht op wit
+      variables: {
+        "high-emphasis-opacity": 1,
+        "medium-emphasis-opacity": 0.7,
       },
     },
   },

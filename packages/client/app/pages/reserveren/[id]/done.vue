@@ -1,6 +1,7 @@
-<template></template>
+<!-- stuurt alleen door -->
+<template><div /></template>
 <script setup lang="ts">
-import { Reservering } from "~/models";
+import type { Reservering } from "~/models";
 
 const { get } = useAPI();
 const router = useRouter();

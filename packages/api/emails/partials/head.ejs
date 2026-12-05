@@ -1,16 +1,21 @@
-<!-- views/partials/head.ejs -->
+<%# opmaak: de basis, de kleuren van de organisatie (theme.json, zie css/theme.css) en eventueel eigen regels in apps/<naam>/api/emails/css/site.css (standaard leeg) %>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Type" content="text/html charset=UTF-8" />
 
-<title>Kaarten</title>
+<%# het onderwerp; de online versie heeft er geen, dan de voorstelling %>
+<title><%= locals.subject || (locals.reservering ? reservering.uitvoering.voorstelling.title : "") %></title>
 
 <meta
   name="viewport"
   content="width=device-width, initial-scale=1, shrink-to-fit=no"
 />
 
+<%# licht of donker zoals de site: mailprogramma's met een donkere modus keren de kleuren dan niet zelf om %>
+<meta name="color-scheme" content="<%= locals.theme && theme.dark ? 'dark' : 'light' %>" />
+<meta name="supported-color-schemes" content="<%= locals.theme && theme.dark ? 'dark' : 'light' %>" />
+
 <style>
-  /* prettier-ignore */
-  <%- include(findTemplate("css/darkly-emails.css")) %>
-  <%- include(findTemplate("css/foundation-emails.css")) %>
+  <%- include(findTemplate("css/base.css")) %>
+  <%- include(findTemplate("css/theme.css")) %>
+  <%- include(findTemplate("css/site.css")) %>
 </style>

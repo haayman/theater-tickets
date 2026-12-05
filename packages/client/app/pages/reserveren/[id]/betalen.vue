@@ -1,34 +1,25 @@
-<script>
-export default {
-  watch: {
-    $route: {
-      handler: "get",
-      immediate: true,
-    },
-  },
+<!-- vraagt een (nieuwe) betaling aan en stuurt door naar Mollie -->
+<template><div /></template>
 
-  methods: {
-    async get() {
-      try {
-        const id = this.$route.params.id;
-        const result = await fetch(`/api/reservering/${id}/newPayment`, {
-          method: "post",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-        }).then((response) => response.json());
-        if (result.paymentUrl) {
-          document.location.href = result.paymentUrl;
-        } else {
-          this.$router.push({ name: "reserveren-id-betaald", params: { id } });
-        }
-      } catch (e) {
-        console.error(e);
-        this.$router.replace({ name: "not-found" }, this.$route.params);
-      }
-    },
-  },
-  render: null,
-};
+<script setup lang="ts">
+const { post } = useAPI();
+const router = useRouter();
+const route = useRoute();
+
+onMounted(async () => {
+  const id = route.params.id as string;
+  try {
+    const { paymentUrl } = await post<{ paymentUrl?: string }>(`/reservering/${id}/newPayment`, {});
+    if (paymentUrl) {
+      // replace: deze doorstuurpagina niet in de geschiedenis, anders stuurt
+      // "terug" vanuit Mollie meteen weer naar Mollie
+      await navigateTo(paymentUrl, { external: true, replace: true });
+    } else {
+      router.push({ name: "reserveren-id-betaald", params: { id } });
+    }
+  } catch (e) {
+    console.error(e);
+    router.replace({ name: "not-found", params: route.params });
+  }
+});
 </script>

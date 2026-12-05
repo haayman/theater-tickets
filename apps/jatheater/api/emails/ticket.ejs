@@ -1,20 +1,12 @@
-<%- include(findTemplate('partials/header'))%>
+<%# Ja!Theater: de generieke ticketmail, met "blijf op de hoogte" %>
+<%- include(findTemplate('partials/logo')) %>
 <tr>
-  <td>
-    <table class="card row no-print">
-      <tr>
-        <td>
-          <p>Hallo <%= reservering.naam %></p>
-          <p>Dit zijn de gegevens van je reservering</p>
-        </td>
-      </tr>
-    </table>
-  </td>
+  <td class="intro">Hallo <%= reservering.naam %>, hier zijn je kaarten.</td>
 </tr>
-
-<%- include(findTemplate('partials/voorstelling')) %> <%-
-include(findTemplate('partials/qrcode'))%> <%-
-include(findTemplate('partials/reservering')) %> <%-
-include(findTemplate('partials/bewaar'))%> <%-
-include(findTemplate('partials/blijf-op-de-hoogte'))%> <%-
-include(findTemplate('partials/footer'))%>
+<%- include(findTemplate('partials/hero')) %>
+<%- include(findTemplate('partials/ticket-stub')) %>
+<%- include(findTemplate('partials/details')) %>
+<%- include(findTemplate('partials/actions')) %>
+<%- include(findTemplate('partials/blijf-op-de-hoogte')) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

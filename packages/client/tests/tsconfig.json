@@ -1,0 +1,10 @@
+{
+  // Tests: dezelfde instellingen als de app (aliassen, auto-import-typen),
+  // plus de globals van Vitest (describe, it, expect, vi) en Node.
+  "extends": "../.nuxt/tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "node"],
+    "noEmit": true
+  },
+  "include": ["./**/*.ts", "../vitest.config.ts", "../.nuxt/nuxt.d.ts", "../app/**/*"]
+}

@@ -1,0 +1,45 @@
+<%# wat er verder over deze reservering te zeggen is; alleen als er iets is %>
+<% const openstaand = reservering.status !== 'open' && reservering.openstaandBedrag > 0 && !reservering.wachtlijst;
+   if (openstaand || voorstelling.opmerkingen || reservering.wachtlijst || reservering.opmerking_gebruiker || reservering.opmerking) { %>
+<tr>
+  <td>
+    <table class="row card">
+      <tr class="card-body">
+        <td>
+          <table class="table">
+            <% if (openstaand) { %>
+            <tr>
+              <th>Nog te betalen</th>
+              <td>
+                <p><%= formatMoney(reservering.openstaandBedrag) %></p>
+                <a class="btn btn-primary" href="<%= reservering.getBetalingUrl() %>">Betalen</a>
+              </td>
+            </tr>
+            <% } %> <% if (reservering.wachtlijst) { %>
+            <tr>
+              <th>Wachtlijst</th>
+              <td><b>Je staat op de wachtlijst</b></td>
+            </tr>
+            <% } %> <% if (voorstelling.opmerkingen) { %>
+            <tr>
+              <th>Over de voorstelling</th>
+              <td><%- voorstelling.opmerkingen %></td>
+            </tr>
+            <% } %> <% if (reservering.opmerking_gebruiker) { %>
+            <tr>
+              <th>Jouw opmerking</th>
+              <td><%= reservering.opmerking_gebruiker %></td>
+            </tr>
+            <% } %> <% if (reservering.opmerking) { %>
+            <tr>
+              <th>Reactie</th>
+              <td><%= reservering.opmerking %></td>
+            </tr>
+            <% } %>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<% } %>

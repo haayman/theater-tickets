@@ -1,0 +1,16 @@
+<html>
+
+<body>
+  <p>
+    Hoi <%= user.name %>,
+  </p>
+  <p>
+    Er is een account voor je aangemaakt voor de kaartverkoop. Je gebruikersnaam is
+    <strong><%= user.username %></strong>.
+  </p>
+  <p>
+    Klik op <a href="<%= user.getEditLink() %>">deze link</a> om je wachtwoord in te stellen.
+  </p>
+</body>
+
+</html>
