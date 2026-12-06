@@ -5,13 +5,8 @@ export type LoginBody = {
   password: string;
 };
 
+/** antwoord van inloggen en van verversen (POST /auth/refresh) */
 export type LoginResponse = {
-  token: string;
-};
-
-export type ProfileResponse = {
-  error?: string;
-  loggedIn: boolean;
   token: string;
   user: User;
 };

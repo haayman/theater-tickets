@@ -3,9 +3,11 @@ import { EntityManager } from "@mikro-orm/mysql";
 import request from "supertest";
 import { createTestApp, TestApp } from "./testApp.js";
 import { User } from "../src/entities/User.js";
+import { generatePassword } from "../src/helpers/password.js";
 import getAuthToken from "./getAuthToken.js";
 import faker from "community-faker";
 import nodemailerMock from "nodemailer-mock";
+import crypto from "node:crypto";
 
 let authToken;
 let em: EntityManager;
@@ -38,14 +40,14 @@ describe("/api/user", () => {
             username: "user1",
             name: faker.name.findName(),
             email: "user@plusleo.nl",
-            password: "test1",
+            password: generatePassword(),
             role: "speler",
           },
           {
             username: "user2",
             name: "User 2",
             email: "user2@plusleo.nl",
-            password: "test2",
+            password: generatePassword(),
             role: "speler",
           },
         ];
@@ -74,7 +76,7 @@ describe("/api/user", () => {
           username: "user1",
           name: faker.name.findName(),
           email: "user@plusleo.nl",
-          password: "test1",
+          password: generatePassword(),
           role: "speler",
         });
         await em.persist(user).flush();
@@ -215,21 +217,24 @@ describe("/api/user", () => {
   describe("wachtwoord: alleen de gebruiker zelf stelt het in", () => {
     beforeEach(() => nodemailerMock.mock.reset());
 
-    /** gebruiker in de database, met een bekend wachtwoord */
+    /** het wachtwoord dat de gebruiker al heeft; bij elke run een ander, zodat er geen in de code staat */
+    const OUD = generatePassword();
+
+    /** gebruiker in de database, met wachtwoord OUD */
     async function bestaandeGebruiker(role: "admin" | "speler" = "speler") {
       const user = em.create(User, {
         username: "anna",
         name: "Anna",
         email: "anna@mail.example",
-        password: "oud-wachtwoord",
+        password: OUD,
         role,
       });
       await em.persist(user).flush();
       return user;
     }
 
-    /** sterk genoeg voor de minimale eis (zxcvbn-score 3) */
-    const STERK = "paarse-olifant-fietst-naar-Zwolle";
+    /** sterk genoeg voor de minimale eis (zxcvbn-score 3); bij elke run een ander, zodat er geen in de code staat */
+    const STERK = generatePassword();
 
     const wachtwoordKlopt = async (id: string, wachtwoord: string) =>
       (await app.em.fork().findOneOrFail(User, { id })).checkPassword(wachtwoord);
@@ -248,12 +253,14 @@ describe("/api/user", () => {
     });
 
     it("een wachtwoord dat de beheerder bij het aanmaken meestuurt, wordt niet gebruikt", async () => {
+      const doorBeheerder = generatePassword();
+      const bert = { username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa" };
       const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
-        .send({ username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa", password: "door-beheerder" });
+        .send({ ...bert, password: doorBeheerder });
       expect(res.status).toBe(200);
-      expect(await wachtwoordKlopt(res.body.id, "door-beheerder")).toBe(false);
+      expect(await wachtwoordKlopt(res.body.id, doorBeheerder)).toBe(false);
     });
 
     it("een beheerder kan het wachtwoord van een ander niet wijzigen", async () => {
@@ -261,9 +268,9 @@ describe("/api/user", () => {
       const res = await request(app.http)
         .put(`/api/user/${anna.id}`)
         .set("Authorization", authToken)
-        .send({ password: "door-beheerder" });
+        .send({ password: generatePassword() });
       expect(res.status).toBe(403);
-      expect(await wachtwoordKlopt(anna.id, "oud-wachtwoord")).toBe(true);
+      expect(await wachtwoordKlopt(anna.id, OUD)).toBe(true);
     });
 
     it("een beheerder kan de rest wel wijzigen", async () => {
@@ -289,16 +296,16 @@ describe("/api/user", () => {
     it("een te zwak wachtwoord wordt geweigerd", async () => {
       const anna = await bestaandeGebruiker();
       const res = await request(app.http)
-        .put(`/api/user/${anna.id}?hash=${anna.getHash()}`)
+        .put(`/api/user/${anna.id}?token=${anna.getResetToken()}`)
         .send({ password: "anna1234" });
       expect(res.status).toBe(400);
-      expect(await wachtwoordKlopt(anna.id, "oud-wachtwoord")).toBe(true);
+      expect(await wachtwoordKlopt(anna.id, OUD)).toBe(true);
     });
 
     it("met de link uit de mail kan de gebruiker zijn wachtwoord instellen", async () => {
       const anna = await bestaandeGebruiker();
       const res = await request(app.http)
-        .put(`/api/user/${anna.id}?hash=${anna.getHash()}`)
+        .put(`/api/user/${anna.id}?token=${anna.getResetToken()}`)
         .send({ password: STERK });
       expect(res.status).toBe(200);
       expect(await wachtwoordKlopt(anna.id, STERK)).toBe(true);
@@ -313,7 +320,7 @@ describe("gegevens opvragen met de link uit de wachtwoord-vergeten-mail", () => 
       username,
       name: username,
       email: `${username}@mail.example`,
-      password: "test-user-passphrase",
+      password: generatePassword(),
       role,
     });
     await em.persist(user).flush();
@@ -322,7 +329,7 @@ describe("gegevens opvragen met de link uit de wachtwoord-vergeten-mail", () => 
 
   it("zonder inloggen, met de juiste hash, zie je je eigen gegevens", async () => {
     const anna = await createUser("anna");
-    const res = await request(app.http).get(`/api/user/${anna.id}?hash=${anna.getHash()}`);
+    const res = await request(app.http).get(`/api/user/${anna.id}?token=${anna.getResetToken()}`);
     expect(res.status).toBe(200);
     expect(res.body.username).toBe("anna");
   });
@@ -336,7 +343,7 @@ describe("gegevens opvragen met de link uit de wachtwoord-vergeten-mail", () => 
   it("met de hash van een ander krijg je 403", async () => {
     const anna = await createUser("anna");
     const bert = await createUser("bert");
-    const res = await request(app.http).get(`/api/user/${anna.id}?hash=${bert.getHash()}`);
+    const res = await request(app.http).get(`/api/user/${anna.id}?token=${bert.getResetToken()}`);
     expect(res.status).toBe(403);
   });
 
@@ -356,7 +363,7 @@ describe("gebruiker verwijderen", () => {
       username: "anna",
       name: "Anna",
       email: "anna@mail.example",
-      password: "test-user-passphrase",
+      password: generatePassword(),
       role: "speler",
     });
     await em.persist(anna).flush();
@@ -379,5 +386,103 @@ describe("gebruiker verwijderen", () => {
       .delete("/api/user/00000000-0000-0000-0000-000000000000")
       .set("Authorization", getAuthToken("speler"));
     expect(res.status).toBe(403);
+  });
+});
+
+const MINUUT = 60 * 1000;
+const UUR = 60 * MINUUT;
+const DAG = 24 * UUR;
+
+describe("de link om een wachtwoord in te stellen", () => {
+  /** sterk genoeg voor de minimale eis (zxcvbn-score 3); bij elke run een ander, zodat er geen in de code staat */
+  const STERK = generatePassword();
+
+  async function bestaandeGebruiker() {
+    const user = em.create(User, {
+      username: "anna",
+      name: "Anna",
+      email: "anna@mail.example",
+      password: generatePassword(),
+      role: "admin",
+    });
+    await em.persist(user).flush();
+    return user;
+  }
+
+  it("is niet uit te rekenen uit id en e-mailadres", async () => {
+    const anna = await bestaandeGebruiker();
+    // de oude link: sha1(id + e-mail), zonder geheim
+    const uitgerekend = crypto.createHash("sha1").update(anna.id).update(anna.email).digest("hex");
+
+    const res = await request(app.http).put(`/api/user/${anna.id}?token=${uitgerekend}`).send({ password: STERK });
+
+    expect(res.status).toBe(403);
+  });
+
+  it("werkt maar één keer: na het instellen van een wachtwoord is hij ongeldig", async () => {
+    const anna = await bestaandeGebruiker();
+    const token = anna.getResetToken();
+    await request(app.http).put(`/api/user/${anna.id}?token=${token}`).send({ password: STERK }).expect(200);
+
+    const res = await request(app.http).put(`/api/user/${anna.id}?token=${token}`).send({ password: `${STERK}-2` });
+
+    expect(res.status).toBe(403);
+  });
+
+  it("met een aangepaste verlooptijd werkt hij niet", async () => {
+    const anna = await bestaandeGebruiker();
+    const [, signature] = anna.getResetToken().split(".");
+    const langer = `${Date.now() + 365 * DAG}.${signature}`;
+
+    const res = await request(app.http).get(`/api/user/${anna.id}?token=${langer}`);
+
+    expect(res.status).toBe(403);
+  });
+
+  describe("verloopt", () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** de echte tijd bij het begin van de test: later() rekent daarvandaan */
+    let begin: number;
+    beforeEach(() => {
+      begin = Date.now();
+    });
+
+    /** doet alsof het `ms` later is dan het begin van de test (alleen de klok, timers lopen gewoon) */
+    function later(ms: number) {
+      vi.useFakeTimers({ toFake: ["Date"], now: begin + ms });
+    }
+
+    it("de link uit 'wachtwoord vergeten' na een uur", async () => {
+      const anna = await bestaandeGebruiker();
+      const token = anna.getResetToken();
+      later(UUR + MINUUT);
+
+      const res = await request(app.http).get(`/api/user/${anna.id}?token=${token}`);
+
+      expect(res.status).toBe(403);
+      expect(res.text).toMatch(/verlopen/);
+    });
+
+    it("de link uit 'wachtwoord vergeten' werkt binnen het uur", async () => {
+      const anna = await bestaandeGebruiker();
+      const token = anna.getResetToken();
+      later(UUR - MINUUT);
+
+      const res = await request(app.http).get(`/api/user/${anna.id}?token=${token}`);
+
+      expect(res.status).toBe(200);
+    });
+
+    it("de link uit de welkomstmail werkt na zes dagen nog, na een week niet meer", async () => {
+      const anna = await bestaandeGebruiker();
+      const token = anna.getWelcomeLink().split("/").pop();
+
+      later(6 * DAG);
+      expect((await request(app.http).get(`/api/user/${anna.id}?token=${token}`)).status).toBe(200);
+
+      later(7 * DAG + MINUUT);
+      expect((await request(app.http).get(`/api/user/${anna.id}?token=${token}`)).status).toBe(403);
+    });
   });
 });

@@ -5,6 +5,7 @@ import getAuthToken from "./getAuthToken.js";
 import { createVoorstelling, REFUNDABLE, VOLWASSENE, VRIJKAART } from "./reservering/createVoorstelling.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./reservering/initialize.js";
 import { User, Voorstelling } from "../src/entities/index.js";
+import { generatePassword } from "../src/helpers/password.js";
 
 let app: TestApp;
 let voorstelling: Voorstelling;
@@ -47,6 +48,23 @@ describe("reservering", () => {
         "tickets.0.aantal: moet minimaal 0 zijn",
       ]),
     );
+  });
+
+  // de kolommen zijn varchar(255): langer zou MySQL afkappen of weigeren
+  it("weigert tekst die langer is dan in de database past", async () => {
+    const res = await request(app.http)
+      .post("/api/reservering")
+      .send({ ...geldig(), naam: "a".repeat(256), opmerking_gebruiker: "b".repeat(256) });
+
+    expect(res.status).toBe(400);
+    expect(res.text.split("\n")).toEqual(
+      expect.arrayContaining(["naam: mag maximaal 255 tekens zijn", "opmerking_gebruiker: mag maximaal 255 tekens zijn"]),
+    );
+  });
+
+  it("een naam van precies 255 tekens past", async () => {
+    const res = await request(app.http).post("/api/reservering").send({ ...geldig(), naam: "a".repeat(255) });
+    expect(res.status).toBe(200);
   });
 
   it("negeert velden die de client niet mag zetten", async () => {
@@ -99,19 +117,20 @@ describe("gebruiker", () => {
       username: "speler1",
       name: "Speler",
       email: "speler@mail.example",
-      password: "oud",
+      password: generatePassword(),
       role: "speler",
     });
     await em.flush();
 
+    const nieuw = generatePassword();
     const res = await request(app.http)
-      .put(`/api/user/${user.id}?hash=${user.getHash()}`)
-      .send({ password: "paarse-olifant-fietst-naar-Zwolle", role: "admin" });
+      .put(`/api/user/${user.id}?token=${user.getResetToken()}`)
+      .send({ password: nieuw, role: "admin" });
 
     expect(res.status).toBe(200);
     const na = await app.em.fork().findOneOrFail(User, { id: user.id });
     expect(na.role).toBe("speler");
-    expect(await na.checkPassword("paarse-olifant-fietst-naar-Zwolle")).toBe(true);
+    expect(await na.checkPassword(nieuw)).toBe(true);
   });
 });
 
@@ -124,5 +143,15 @@ describe("mail", () => {
 
     expect(res.status).toBe(400);
     expect(res.text).toBe("uitvoeringIds: kies minstens één uitvoering");
+  });
+});
+
+describe("grootte van een verzoek", () => {
+  // de standaardgrens van Express (body-parser): 100 kB
+  it("een body van meer dan 100 kB wordt geweigerd", async () => {
+    const res = await request(app.http)
+      .post("/api/auth")
+      .send({ username: "anna", password: "a".repeat(101 * 1024) });
+    expect(res.status).toBe(413);
   });
 });

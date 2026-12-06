@@ -94,9 +94,9 @@ const color = computed(() => {
 });
 
 onMounted(async () => {
-  const { id, hash } = route.params;
+  const { id, token } = route.params;
   try {
-    const data = await get<IUser>(`/user/${id}/?hash=${hash}`);
+    const data = await get<IUser>(`/user/${id}?token=${token}`);
     user.value = new User(data);
     user.value.password = "";
   } catch (e) {
@@ -110,8 +110,8 @@ async function save() {
   if (!user.value) return;
 
   try {
-    const { id, hash } = route.params;
-    await put(`/user/${id}?hash=${hash}`, user.value?.toJSON());
+    const { id, token } = route.params;
+    await put(`/user/${id}?token=${token}`, user.value?.toJSON());
     saved.value = true;
   } catch (error) {
     errors.value = { general: parseError(error) };

@@ -87,6 +87,9 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    # de API maakt bij migraties triggers en procedures aan als gewone gebruiker; met
+    # binary logging mag dat alleen met deze instelling (er is geen replicatie)
+    command: ["--log-bin-trust-function-creators=1"]
     environment:
       TZ: Europe/Amsterdam
       MYSQL_DATABASE: tickets

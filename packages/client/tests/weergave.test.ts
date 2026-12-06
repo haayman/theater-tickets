@@ -737,9 +737,10 @@ describe("Vuetify-plugin", () => {
     expect(links).toEqual(["/theme/favicon.ico", "/theme/site.css"]);
   });
 
+  // fontUrl: een stylesheet met een lettertype, op de eigen site (de CSP staat niets van buiten toe)
   it("laadt het eigen lettertype van een organisatie die er een heeft", async () => {
-    const { links } = await runPlugin(async () => themeJson("jatheater"));
-    expect(links).toContainEqual(expect.stringContaining("Libre+Franklin"));
+    const { links } = await runPlugin(async () => ({ ...themeJson("semprecrescendo"), fontUrl: "/theme/fonts.css" }));
+    expect(links).toContain("/theme/fonts.css");
   });
 
   it("zonder thema op de server: neutrale opmaak in plaats van een kapotte site", async () => {

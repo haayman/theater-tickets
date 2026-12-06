@@ -26,7 +26,8 @@ describe("beheerder aanmaken vanaf de commandoregel", () => {
 
     const stored = await app.em.fork().findOneOrFail(User, { id: user.id });
     expect(stored).toMatchObject({ username: "anna", name: "Anna", email: "anna@mail.example", role: "admin" });
-    expect(link).toContain(`/forgotten/${user.id}/${stored.getHash()}`);
+    const token = link.split(`/forgotten/${user.id}/`)[1];
+    expect(stored.checkResetToken(token)).toBe(true);
   });
 
   it("zonder naam wordt de gebruikersnaam de naam", async () => {
@@ -35,12 +36,13 @@ describe("beheerder aanmaken vanaf de commandoregel", () => {
   });
 
   it("met de link stelt de beheerder een wachtwoord in en kan dan inloggen", async () => {
-    const { user } = await create({ username: "anna", email: "anna@mail.example" });
+    const { user, link } = await create({ username: "anna", email: "anna@mail.example" });
+    const token = link.split("/").pop();
     // bij elke run een ander sterk wachtwoord, zodat er geen in de code staat
     const password = generatePassword();
 
     await request(app.http)
-      .put(`/api/user/${user.id}?hash=${user.getHash()}`)
+      .put(`/api/user/${user.id}?token=${token}`)
       .send({ password })
       .expect(200);
 

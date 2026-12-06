@@ -2,7 +2,7 @@ import { ApiUnreachableError, isApiUnreachable } from "./apiError";
 
 /**
  * De melding van de API uit een fout van ofetch/useAPI: de API stuurt platte
- * tekst ("invalid hash") of JSON met `message`. Anders de foutmelding zelf.
+ * tekst ("Deze link is verlopen of ongeldig") of JSON met `message`. Anders de foutmelding zelf.
  * Is de API niet bereikbaar, dan een melding daarover (zie apiError).
  */
 export function parseError(error: unknown): string {

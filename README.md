@@ -158,6 +158,9 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    # de API maakt bij migraties triggers en procedures aan als gewone gebruiker; met
+    # binary logging mag dat alleen met deze instelling (er is geen replicatie)
+    command: ["--log-bin-trust-function-creators=1"]
     environment:
       TZ: Europe/Amsterdam
       MYSQL_DATABASE: tickets
@@ -228,14 +231,14 @@ Of maak een eigen thema in `theme/`; zie [themes/README.md](themes/README.md).
 ### 4. .env
 
 ```sh
-# adres van de site
+# adres van de site; met https gaat de sessie-cookie alleen over https
 SERVER_URL=https://kaarten.voorbeeld.nl
 CLIENT_PORT=4002                        # per organisatie op deze server een andere poort
 
 # geheimen: maak elk met  openssl rand -base64 32
 DB_PASSWORD=
 DB_ROOT_PASSWORD=
-JWT_PRIVATE_KEY=
+JWT_PRIVATE_KEY=                        # ondertekent inlogtokens en wachtwoordlinks
 MOLLIE_KEY=live_…
 
 # afzender van de mails
@@ -297,14 +300,13 @@ module.exports = {
 
 ### 6. Database
 
-MySQL laadt de bestanden in `initdb/` bij de eerste start. Maak het bestand op een
-machine met een checkout van deze repository:
+Een nieuwe organisatie heeft hier niets nodig: de API bouwt het schema bij de eerste
+start op met de migraties (zie [Databasemigraties](#databasemigraties)).
+
+Een bestaande database overzetten: MySQL laadt de bestanden in `initdb/` bij de
+eerste start. Maak de export op een machine met een checkout van deze repository:
 
 ```sh
-# nieuwe organisatie: lege database
-deploy/schema-init.sh > 01-schema.sql
-
-# of een bestaande database overzetten
 deploy/export-database.sh <database> 01-semprecrescendo.sql.gz -u <gebruiker> -p
 ```
 
@@ -351,6 +353,42 @@ link alleen aan die persoon.
 
 Stuur het domein door naar `http://127.0.0.1:<CLIENT_PORT>`. De site geeft `/api`
 door aan de API.
+
+De proxy moet het adres van de bezoeker in `X-Forwarded-For` zetten: de API telt
+daarmee hoe vaak iemand iets probeert (rate limiting, bv. inloggen). Zonder die
+header delen alle bezoekers één teller, en wat een bezoeker zelf in de header zet,
+zou de API dan geloven.
+
+Caddy doet het vanzelf:
+
+```
+kaarten.voorbeeld.nl {
+    reverse_proxy 127.0.0.1:<CLIENT_PORT>
+}
+```
+
+Apache (`mod_proxy_http`) ook: die voegt `X-Forwarded-For` standaard toe
+(`ProxyAddHeaders On`):
+
+```apache
+<VirtualHost *:443>
+    ServerName kaarten.voorbeeld.nl
+    # … SSL-instellingen …
+    ProxyPreserveHost On
+    ProxyPass        / http://127.0.0.1:<CLIENT_PORT>/
+    ProxyPassReverse / http://127.0.0.1:<CLIENT_PORT>/
+</VirtualHost>
+```
+
+Bij nginx moet het erbij:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:<CLIENT_PORT>;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
 
 ## Beheer
 
@@ -399,22 +437,69 @@ docker compose start api
 Een dump werkt ook in `initdb/` om de organisatie op een andere server te
 installeren.
 
-Er zijn geen databasemigraties: schemawijzigingen voer je met de hand uit.
+### Databasemigraties
+
+De API voert bij het starten de openstaande migraties uit, vóórdat hij verzoeken
+aanneemt; na `docker compose pull && docker compose up -d` is de database dus bij.
+Een mislukte migratie houdt de API tegen (zie `docker compose logs api`).
+
+De migraties staan in `packages/api/database/migrations` en draaien op volgorde van
+de naam (`0002_…`, `0003_…`). Wat al gedraaid is, staat in de tabel `migrations`.
+
+- `.sql`: een of meer statements, ook triggers en procedures (zonder `DELIMITER`).
+- `.js`: voor wat niet in SQL past, zoals gegevens omzetten. Het bestand exporteert
+  een default-functie die de verbinding krijgt (`mysql2/promise`):
+
+  ```js
+  export default async function (connection) {
+    const [rows] = await connection.query("SELECT id, description FROM voorstellingen");
+    // …
+  }
+  ```
+
+Een migratie die eenmaal op een server heeft gedraaid, pas je niet meer aan: maak een
+nieuwe. MySQL voert schemawijzigingen niet in een transactie uit; een migratie die
+halverwege faalt, maak je met de hand af of draai je terug.
+
+`0001_initial_schema.sql` is het schema van vóór de migraties. Bij een database die al
+bestond (wel tabellen, nog geen tabel `migrations`) wordt die alleen genoteerd.
+
+MySQL moet draaien met `--log-bin-trust-function-creators=1` (staat in
+`deploy/docker-compose.yml`): anders mag de gebruiker van de API met binary logging
+geen triggers of procedures aanmaken. Een bestaande installatie: neem die regel over
+in de eigen `docker-compose.yml`.
 
 ## Ontwikkelen
 
-Vereisten: pnpm, Docker en een MySQL-server. pnpm installeert de Node-versie uit
-`.nvmrc` zelf.
+Vereisten: pnpm en Docker. pnpm installeert de Node-versie uit `.nvmrc` zelf.
 
 ```sh
 pnpm install
 cp themes/semprecrescendo/.env.example themes/semprecrescendo/.env   # invullen
-pnpm dev:semprecrescendo       # Redis in Docker, dan API en site met het thema semprecrescendo
+pnpm dev:semprecrescendo       # MySQL en Redis in Docker, dan API en site met het thema semprecrescendo
 ```
 
 Instellingen die niet in `.env` passen, staan in `themes/<naam>/config/`
-(`development.js`). `.env` en `config/` staan niet in git. Een lege database maak je
-met `deploy/schema-init.sh`.
+(`development.js`). `.env` en `config/` staan niet in git.
+
+MySQL en Redis draaien in Docker (`docker-compose.yml` in de root, los te starten
+met `pnpm docker:up`). MySQL is bereikbaar op `127.0.0.1:3307`: de database
+`tickets_dev`, gebruiker `tickets`, wachtwoord `tickets` (zie `dev/mysql-init.sql`).
+Alle thema's gebruiken die ene database, zodat je de sites met dezelfde
+voorstellingen en reserveringen kunt vergelijken. Een lege database krijgt zijn
+schema bij de eerste start van de API (de migraties).
+
+Gegevens van een andere database overzetten, bijvoorbeeld een export van de server.
+Doe dit vóór de eerste start van de API, of maak de database eerst leeg (`DROP
+DATABASE` en `CREATE DATABASE`):
+
+```sh
+deploy/export-database.sh <database> /tmp/export.sql.gz -h <server> -u <gebruiker> -p
+gunzip -c /tmp/export.sql.gz | docker compose exec -T mysql mysql -utickets -ptickets tickets_dev
+```
+
+Opnieuw beginnen met lege databases: `docker compose down -v` (verwijdert ook de
+wachtrijen in Redis).
 
 Een nieuw thema toevoegen aan de repository: maak `themes/<naam>` en voeg in
 `package.json` een script `dev:<naam>` toe.
@@ -429,3 +514,26 @@ cd packages/client && pnpm lint && pnpm typecheck
 ```
 
 De image lokaal bouwen: `docker build -t theater-tickets .`
+
+## Kwetsbaarheden en updates
+
+- **pnpm audit**: bij elke PR (en elke maandag op master) op de lockfile. Een
+  kwetsbaarheid met niveau high of critical houdt de PR tegen; lokaal: `pnpm audit`.
+- **Trivy**: scant de gebouwde image (Debian, Node en alle node_modules) vóór het
+  pushen naar ghcr.io, en elke maandag de image die de servers draaien. Alleen
+  high/critical waarvoor een oplossing bestaat, houdt de build tegen.
+- **Renovate** (`renovate.json`): PR's voor nieuwe versies van dependencies,
+  GitHub Actions en Node (.nvmrc, Dockerfile en `devEngines` samen), op
+  maandagochtend; voor een bekende kwetsbaarheid meteen. Een nieuwe versie pas
+  na 3 dagen. Nooit automatisch gemerged. Vereist de
+  [Renovate-app](https://github.com/apps/renovate) op de repository.
+- **overrides** in `pnpm-workspace.yaml`: een veilige versie van een
+  dependency van een dependency, zolang dat pakket zelf nog een kwetsbare vraagt.
+  Weghalen zodra het niet meer nodig is (`pnpm audit` na weghalen).
+
+GitHub Actions staan vast op een commit (SHA) in plaats van een tag: een tag kan
+worden verplaatst (zo is trivy-action in maart 2026 gekaapt). Renovate werkt de
+SHA's bij.
+
+Rood in de wekelijkse controle: Renovate-PR mergen of de versie met de hand
+bijwerken, en na de merge op elke server `docker compose pull && docker compose up -d --wait`.

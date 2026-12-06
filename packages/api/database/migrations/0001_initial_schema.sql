@@ -1,3 +1,7 @@
+-- Het schema van vóór de migraties: tabellen, de procedure update_counts en de
+-- triggers die de tellingen per uitvoering bijwerken. Een bestaande database heeft
+-- dit al; daar noteert de runner deze migratie alleen (zie runMigrations.ts).
+
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -9,7 +13,6 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-DROP TABLE IF EXISTS `logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `logs` (
@@ -23,7 +26,6 @@ CREATE TABLE `logs` (
   CONSTRAINT `logs_reserveringid_foreign` FOREIGN KEY (`reservering_id`) REFERENCES `reserveringen` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `payments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `payments` (
@@ -41,7 +43,6 @@ CREATE TABLE `payments` (
   CONSTRAINT `payments_reserveringid_foreign` FOREIGN KEY (`reservering_id`) REFERENCES `reserveringen` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `prijzen`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `prijzen` (
@@ -57,7 +58,6 @@ CREATE TABLE `prijzen` (
   CONSTRAINT `prijzen_voorstellingid_foreign` FOREIGN KEY (`voorstelling_id`) REFERENCES `voorstellingen` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `reserveringen`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `reserveringen` (
@@ -80,7 +80,6 @@ CREATE TABLE `reserveringen` (
   CONSTRAINT `reserveringen_uitvoeringid_foreign` FOREIGN KEY (`uitvoering_id`) REFERENCES `uitvoeringen` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `statusupdates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `statusupdates` (
@@ -93,7 +92,6 @@ CREATE TABLE `statusupdates` (
   CONSTRAINT `statusupdates_reserveringid_foreign` FOREIGN KEY (`reservering_id`) REFERENCES `reserveringen` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `tickets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `tickets` (
@@ -116,7 +114,6 @@ CREATE TABLE `tickets` (
   CONSTRAINT `tickets_reserveringid_foreign` FOREIGN KEY (`reservering_id`) REFERENCES `reserveringen` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `uitvoeringen`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `uitvoeringen` (
@@ -137,7 +134,6 @@ CREATE TABLE `uitvoeringen` (
   CONSTRAINT `uitvoeringen_voorstellingid_foreign` FOREIGN KEY (`voorstelling_id`) REFERENCES `voorstellingen` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users` (
@@ -153,7 +149,6 @@ CREATE TABLE `users` (
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf16;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `voorstellingen`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `voorstellingen` (
@@ -182,3 +177,80 @@ CREATE TABLE `voorstellingen` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+
+CREATE PROCEDURE `update_counts`(IN `V_uitvoering_id` INT)
+BEGIN
+    DECLARE V_tekoop, V_gereserveerd, V_wachtlijst int;
+    
+    SET V_tekoop = (
+        SELECT count(*) 
+        FROM tickets t 
+        WHERE t.tekoop 
+            AND NOT t.geannuleerd 
+            AND NOT t.verkocht 
+            AND t.reservering_id IN (
+                SELECT id from reserveringen where uitvoering_id = V_uitvoering_id AND NOT wachtlijst));
+
+    SET V_gereserveerd =  (
+        SELECT count(*) 
+        FROM tickets t 
+        WHERE 
+            NOT t.geannuleerd 
+            AND NOT t.verkocht 
+            AND NOT t.saldo > 0
+            AND t.reservering_id IN (
+            SELECT id from reserveringen where uitvoering_id = V_uitvoering_id AND NOT wachtlijst));
+
+    SET V_wachtlijst = (
+        SELECT count(*) FROM tickets t WHERE 
+            NOT t.geannuleerd 
+            AND NOT t.verkocht 
+            AND t.reservering_id IN (
+                SELECT id from reserveringen where uitvoering_id = V_uitvoering_id AND wachtlijst));
+
+    update uitvoeringen 
+        set te_koop = V_tekoop,       
+            gereserveerd =  V_gereserveerd, 
+            wachtlijst =  V_wachtlijst
+        WHERE id=V_uitvoering_id; 
+END;
+
+CREATE TRIGGER `uitvoeringen_before_insert` BEFORE INSERT ON `uitvoeringen`
+ FOR EACH ROW BEGIN
+    SET NEW.vrije_plaatsen = NEW.aantal_plaatsen;
+END;
+
+CREATE TRIGGER `uitvoeringen_before_update` BEFORE UPDATE ON `uitvoeringen`
+ FOR EACH ROW BEGIN
+    SET NEW.vrije_plaatsen = NEW.aantal_plaatsen - NEW.gereserveerd + NEW.te_koop;
+#    IF NEW.vrije_plaatsen < 0 THEN
+#        SIGNAL SQLSTATE '04500' SET MESSAGE_TEXT = 'aantal vrije plaatsen < 0';
+#    END IF;
+END;
+
+CREATE TRIGGER `reserveringen_after_update` AFTER UPDATE ON `reserveringen`
+ FOR EACH ROW BEGIN
+    IF NEW.wachtlijst <> OLD.wachtlijst OR NEW.uitvoering_id <> OLD.uitvoering_id THEN
+        CALL update_counts(NEW.uitvoering_id);
+    END IF;
+    IF NEW.uitvoering_id <> OLD.uitvoering_id THEN
+        CALL update_counts(OLD.uitvoering_id);
+    END IF;
+
+END;
+
+CREATE TRIGGER `tickets_after_delete` AFTER DELETE ON `tickets`
+ FOR EACH ROW BEGIN
+    CALL update_counts(( SELECT MAX( uitvoering_id) FROM reserveringen WHERE id=OLD.reservering_id ));
+END
+;
+
+CREATE TRIGGER `tickets_after_insert` AFTER INSERT ON `tickets`
+ FOR EACH ROW BEGIN
+    CALL update_counts(( SELECT MAX(uitvoering_id) FROM reserveringen WHERE id=NEW.reservering_id ));
+END;
+
+CREATE TRIGGER `tickets_after_update` AFTER UPDATE ON `tickets`
+ FOR EACH ROW BEGIN
+    CALL update_counts(( SELECT MAX(uitvoering_id) FROM reserveringen WHERE id=NEW.reservering_id ));
+END;

@@ -4,7 +4,7 @@
  * thema in een tijdelijke map; de route krijgt de h3-functies als globals, zoals
  * Nitro ze automatisch importeert.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -73,15 +73,38 @@ describe("themabestanden van de site", () => {
   });
 
   it("een ongewijzigd bestand geeft 304 zonder inhoud", async () => {
-    const lastModified = (await get("/theme/site.css")).headers.get("last-modified")!;
-    const response = await fetch(baseUrl + "/theme/site.css", { headers: { "if-modified-since": lastModified } });
+    const etag = (await get("/theme/site.css")).headers.get("etag")!;
+    const response = await fetch(baseUrl + "/theme/site.css", { headers: { "if-none-match": etag } });
     expect(response.status).toBe(304);
   });
 
   it("een gewijzigd bestand komt opnieuw mee", async () => {
-    const response = await fetch(baseUrl + "/theme/site.css", { headers: { "if-modified-since": new Date(0).toUTCString() } });
+    const response = await fetch(baseUrl + "/theme/site.css", { headers: { "if-none-match": '"een-oudere-versie"' } });
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("h1 { color: red; }");
+  });
+
+  // bv. eerst pnpm dev:jatheater, daarna dev:semprecrescendo; na een checkout
+  // hebben de bestanden van alle thema's dezelfde wijzigingstijd
+  it("na het wisselen van thema komt het nieuwe thema mee, ook met dezelfde wijzigingstijd", async () => {
+    const eerste = await get("/theme/theme.json");
+    // wat de browser bij de volgende keer meestuurt om te vragen of zijn kopie nog klopt
+    const validators = { "if-none-match": eerste.headers.get("etag")! };
+
+    const anderThema = mkdtempSync(join(tmpdir(), "thema-"));
+    const anderBestand = join(anderThema, "theme.json");
+    writeFileSync(anderBestand, JSON.stringify({ name: "Ander theater", colors: {} }));
+    const { mtime } = statSync(join(themeDir, "theme.json"));
+    utimesSync(anderBestand, mtime, mtime);
+    process.env.THEME_DIR = anderThema;
+    try {
+      const response = await fetch(baseUrl + "/theme/theme.json", { headers: validators });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ name: "Ander theater", colors: {} });
+    } finally {
+      process.env.THEME_DIR = themeDir;
+      rmSync(anderThema, { recursive: true });
+    }
   });
 
   it("een bestand dat niet bestaat geeft 404", async () => {

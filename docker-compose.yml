@@ -1,11 +1,38 @@
-# Redis tijdens ontwikkelen. pnpm dev start hem zelf (of los: pnpm redis:up)
-# (servers gebruiken deploy/docker-compose.yml, met een eigen Redis per organisatie)
+# MySQL en Redis tijdens ontwikkelen. pnpm dev start ze zelf (of los: pnpm docker:up)
+# (servers gebruiken deploy/docker-compose.yml, met een eigen MySQL en Redis per organisatie)
 #
+# Eén MySQL-database voor alle thema's, om de sites met dezelfde gegevens te
+# vergelijken (dev/mysql-init.sql).
 # Eén Redis voor alle thema's: de queue-sleutels hebben een prefix per organisatie
 # en omgeving (APP_NAME, bv. "semprecrescendo-development:verwerkRefunds").
 name: theater-tickets
 
 services:
+  mysql:
+    image: mysql:8.4
+    # zoals op de servers: de API maakt bij migraties triggers en procedures aan
+    command: ["--log-bin-trust-function-creators=1"]
+    environment:
+      TZ: Europe/Amsterdam
+      # alleen lokaal bereikbaar en alleen voor ontwikkelen: geen geheim
+      MYSQL_ROOT_PASSWORD: tickets
+    ports:
+      # 3307 om niet te botsen met een bestaande MySQL op 3306
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # databases en gebruiker, alleen bij de eerste start
+      - ./dev/mysql-init.sql:/docker-entrypoint-initdb.d/01-dev.sql:ro
+    restart: unless-stopped
+    healthcheck:
+      # via TCP: slaagt pas als de definitieve server draait (niet de init-server)
+      test: ["CMD", "mysql", "-h127.0.0.1", "-utickets", "-ptickets", "-e", "SELECT 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 2m
+
+
   redis:
     image: redis:7.4-alpine
     # - appendonly: jobs overleven een herstart
@@ -24,4 +51,5 @@ services:
       retries: 10
 
 volumes:
+  mysql-data:
   redis-data:

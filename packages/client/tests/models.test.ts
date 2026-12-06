@@ -157,7 +157,8 @@ describe("User", () => {
 
   it("stuurt het wachtwoord alleen mee als het is ingevuld", () => {
     expect(new User({ username: "u" }).toJSON()).not.toHaveProperty("password");
-    expect(new User({ username: "u", password: "geheim" }).toJSON()).toMatchObject({ password: "geheim" });
+    const wachtwoord = crypto.randomUUID();
+    expect(new User({ password: wachtwoord }).toJSON()).toMatchObject({ password: wachtwoord });
   });
 });
 

@@ -13,6 +13,7 @@ import { FakeQueues, fakeQueuesModule } from "./fakeQueues.js";
 import { PROCESSORS } from "../src/queues/processors/index.js";
 import { MOLLIE_CLIENT } from "../src/mollie/mollie-client.js";
 import { MollieClient as MockMollieClient } from "./mollie/MockMollieClient.js";
+import { RateLimitGuard } from "../src/rate-limit/rate-limit.guard.js";
 
 export interface TestApp {
   /** voor supertest: `request(t.http)` */
@@ -29,14 +30,19 @@ export interface TestApp {
 /**
  * @param echteQueues echte BullMQ-queues en -workers op de redis uit
  *   docker-compose.test.yml (voor een paar end-to-end-tests); standaard nep-queues
+ * @param rateLimit de echte rate limiting (test/rate-limit.test.ts); standaard uit,
+ *   want alle verzoeken van de tests komen van hetzelfde adres
  */
-export async function createTestApp({ echteQueues = false } = {}): Promise<TestApp> {
+export async function createTestApp({ echteQueues = false, rateLimit = false } = {}): Promise<TestApp> {
   const queues = new FakeQueues();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MOLLIE_CLIENT)
     .useValue(new MockMollieClient().mollie);
   if (!echteQueues) {
     builder = builder.overrideModule(QueuesModule).useModule(fakeQueuesModule(queues));
+  }
+  if (!rateLimit) {
+    builder = builder.overrideProvider(RateLimitGuard).useValue({ canActivate: () => true });
   }
   const moduleRef = await builder.compile();
 

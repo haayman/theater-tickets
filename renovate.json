@@ -1,6 +1,60 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "description": [
+    "Updates van dependencies, GitHub Actions en Node, als PR's; nooit automatisch gemerged.",
+    "Gewone updates op maandagochtend, gebundeld; updates voor een bekende kwetsbaarheid meteen.",
+    "Nieuwe versies pas na 3 dagen: een gekaapte release is dan meestal al ontdekt en ingetrokken."
+  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "timezone": "Europe/Amsterdam",
+  "schedule": ["before 9am on monday"],
+  "minimumReleaseAge": "3 days",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 9am on monday"]
+  },
+  "customManagers": [
+    {
+      "description": "Node-versie in de Dockerfile en in devEngines (package.json), gelijk met .nvmrc",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/", "/^package\\.json$/"],
+      "matchStrings": [
+        "ARG NODE_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)",
+        "\"runtime\":\\s*\\{[^}]*\"name\":\\s*\"node\",\\s*\"version\":\\s*\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "kleine updates van npm-pakketten in één PR",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dependencies (minor en patch)"
+    },
+    {
+      "description": "GitHub Actions in één PR",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Node overal tegelijk (.nvmrc, Dockerfile, devEngines); alleen LTS-versies (even majors)",
+      "matchDepNames": ["node"],
+      "matchDatasources": ["node-version"],
+      "groupName": "Node.js",
+      "allowedVersions": "/^\\d*[02468]\\./"
+    },
+    {
+      "description": "@types/node volgt de Node-versie van de app, niet de nieuwste Node",
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
   ]
 }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
@@ -36,15 +37,16 @@ export default defineEventHandler(async (event) => {
   if (!info?.isFile()) throw createError({ statusCode: 404 });
 
   // de browser vraagt elke keer of het bestand nog klopt (304 als het niet is
-  // gewijzigd): een ander of gewijzigd thema is direct zichtbaar
-  const lastModified = new Date(Math.floor(info.mtimeMs / 1000) * 1000);
+  // gewijzigd): een ander of gewijzigd thema is direct zichtbaar. Een ETag over
+  // het pad, niet alleen de wijzigingstijd: na een checkout hebben de bestanden
+  // van alle thema's dezelfde tijd, en een ander thema is een ander pad.
+  const etag = `"${createHash("sha1").update(`${file}:${info.size}:${info.mtimeMs}`).digest("base64url")}"`;
   setResponseHeaders(event, {
     "cache-control": "no-cache",
-    "last-modified": lastModified.toUTCString(),
+    etag,
     "x-content-type-options": "nosniff",
   });
-  const ifModifiedSince = getRequestHeader(event, "if-modified-since");
-  if (ifModifiedSince && new Date(ifModifiedSince) >= lastModified) {
+  if (getRequestHeader(event, "if-none-match") === etag) {
     setResponseStatus(event, 304);
     return null;
   }

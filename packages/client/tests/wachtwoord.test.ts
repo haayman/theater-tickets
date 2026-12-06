@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Inloggen (pages/login.vue) en een nieuw wachtwoord instellen via de link uit
- * de mail (pages/forgotten/[id]/[hash].vue).
+ * de mail (pages/forgotten/[id]/[token].vue).
  *
  * Echt: de pagina's, useAuth (op localStorage) en de modellen. Nep: Vuetify
  * (stubs; een tekstveld is een <input>), de globale $fetch van useAuth, useAPI
@@ -12,14 +12,14 @@ import type { Mock } from "vitest";
 import { nuxtGlobals } from "./helpers/vue";
 import { mountOptions } from "./helpers/mount";
 import Login from "~/pages/login.vue";
-import Forgotten from "~/pages/forgotten/[id]/[hash].vue";
+import Forgotten from "~/pages/forgotten/[id]/[token].vue";
 
 let nuxt: ReturnType<typeof nuxtGlobals>;
 let wrapper: VueWrapper | undefined;
 
 beforeEach(() => {
   localStorage.clear();
-  nuxt = nuxtGlobals({ route: { params: { id: "u1", hash: "abc123" }, query: {} } });
+  nuxt = nuxtGlobals({ route: { params: { id: "u1", token: "abc123" }, query: {} } });
 });
 
 afterEach(() => wrapper?.unmount());
@@ -42,9 +42,7 @@ describe("inloggen", () => {
   }
 
   it("gaat na inloggen naar de startpagina", async () => {
-    (globalThis.$fetch as unknown as Mock)
-      .mockResolvedValueOnce({ token: "jwt" })
-      .mockResolvedValueOnce({ user: { id: "u1", role: "admin" } });
+    (globalThis.$fetch as unknown as Mock).mockResolvedValueOnce({ token: "jwt", user: { id: "u1", role: "admin" } });
     await inloggen("beheer", "geheim");
     expect(nuxt.router.push).toHaveBeenCalledWith("/");
   });
@@ -94,17 +92,17 @@ describe("nieuw wachtwoord instellen", () => {
     return wrapper;
   }
 
-  it("haalt de gebruiker op met de hash uit de link", async () => {
+  it("haalt de gebruiker op met het token uit de link", async () => {
     nuxt.api.get.mockResolvedValue(gebruiker);
     const w = await openLink();
-    expect(nuxt.api.get).toHaveBeenCalledWith("/user/u1/?hash=abc123");
+    expect(nuxt.api.get).toHaveBeenCalledWith("/user/u1?token=abc123");
     expect(w.findAll("input").map((i) => (i.element as HTMLInputElement).value)).toContain("Beheerder");
   });
 
   it("toont de melding van de API bij een ongeldige link", async () => {
-    nuxt.api.get.mockRejectedValue(fetchError(403, "invalid hash"));
+    nuxt.api.get.mockRejectedValue(fetchError(403, "Deze link is verlopen of ongeldig"));
     const w = await openLink();
-    expect(w.text()).toContain("invalid hash");
+    expect(w.text()).toContain("Deze link is verlopen of ongeldig");
   });
 
   it("slaat een sterk wachtwoord op", async () => {
@@ -115,14 +113,16 @@ describe("nieuw wachtwoord instellen", () => {
     const w = await openLink();
 
     const wachtwoord = w.findAll("input").at(-1)!;
-    await wachtwoord.setValue("lang-en-sterk-wachtwoord");
+    // bij elke run een ander, zodat er geen wachtwoord in de code staat
+    const nieuw = crypto.randomUUID();
+    await wachtwoord.setValue(nieuw);
     await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
 
     expect(nuxt.api.put).toHaveBeenCalledWith(
-      "/user/u1?hash=abc123",
-      expect.objectContaining({ password: "lang-en-sterk-wachtwoord" }),
+      "/user/u1?token=abc123",
+      expect.objectContaining({ password: nieuw }),
     );
   });
 

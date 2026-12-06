@@ -1,6 +1,6 @@
 import { Type } from "class-transformer";
 import { IsArray, IsIn, ValidateNested } from "class-validator";
-import { IsoDate, Int, Numeric, Bool, EmptyToNull, OptionalText, Optional, ROLES, RequiredText } from "./validators.js";
+import { IsoDate, Int, Numeric, Bool, EmptyToNull, OptionalText, Optional, ROLES, RequiredText, TEXT_COLUMN_MAX_LENGTH } from "./validators.js";
 
 export class PrijsDto {
   /** bestaande prijs; zonder id wordt hij aangemaakt */
@@ -44,7 +44,8 @@ export class VoorstellingDto {
   @RequiredText()
   title!: string;
 
-  @RequiredText()
+  // rich text (HTML) in een text-kolom
+  @RequiredText(TEXT_COLUMN_MAX_LENGTH)
   description!: string;
 
   @Optional()

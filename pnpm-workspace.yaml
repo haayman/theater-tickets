@@ -12,6 +12,22 @@ allowBuilds:
   unrs-resolver: false
   vue-demi: false
 
+# Veilige versies van dependencies van dependencies, zolang die zelf nog een
+# kwetsbare versie vragen (pnpm audit). Weghalen zodra het pakket erboven zelf
+# een veilige versie gebruikt.
+overrides:
+  # email-templates 13 vraagt nodemailer 7; het maakt er alleen een transport
+  # mee (versturen doet mail.processor.ts met onze eigen nodemailer)
+  email-templates>nodemailer: "catalog:"
+  # alleen tijdens de build van de site (nitro: @vercel/nft en archiver)
+  "@mapbox/node-pre-gyp>tar": ^8.0.2
+  readdir-glob>minimatch: ^11.0.8
+  # alleen tijdens ontwikkelen en testen: localtunnel (Mollie-webhook naar
+  # localhost; doet alleen axios.get) en js-beautify (via @vue/test-utils)
+  localtunnel>axios: ^1.22.0
+  js-beautify>glob: ^14.0.6
+  editorconfig>minimatch: ^11.0.8
+
 catalog:
   # rich-text-editor in het beheer; vast op een versie van minstens twee weken oud
   "@tiptap/pm": 3.34.0
@@ -20,6 +36,8 @@ catalog:
   "@bull-board/api": ^9.14.0
   "@bull-board/express": ^9.14.0
   "@bull-board/nestjs": ^9.14.0
+  # lettertype van alle sites, zelf geserveerd (niet van Google)
+  "@fontsource/inter": ^5.3.1
   "@mdi/font": ^7.4.47
   "@mikro-orm/core": ^7.2.13
   "@mikro-orm/decorators": ^7.2.13
@@ -30,12 +48,15 @@ catalog:
   "@nestjs/core": ^12.6.3
   "@nestjs/platform-express": ^12.6.3
   "@nestjs/testing": ^12.6.3
+  # rate limiting (per IP, of per gebruiker als die is ingelogd)
+  "@nestjs/throttler": ^6.8.0
   "@nuxt/eslint": ^1.17.0
   "@nuxt/eslint-config": ^1.17.0
   "@swc/core": ^1.16.22
+  "@types/cookie-parser": ^1.4.10
   "@types/email-templates": ^10.0.4
   "@types/express": ^5.0.6
-  "@types/node": ^22.20.7
+  "@types/node": ^24.10.0
   "@types/nodemailer": ^8.0.2
   "@types/sanitize-html": ^2.16.2
   "@types/supertest": ^7.2.1
@@ -50,6 +71,8 @@ catalog:
   class-validator: ^0.15.1
   community-faker: ^5.5.5
   config: ^5.0.1
+  # leest de Cookie-header in req.cookies (sessie, queue-overzicht)
+  cookie-parser: ^1.4.7
   date-fns: ^4.4.0
   dotenv: ^18.0.10
   ejs: ^7.0.2
@@ -61,11 +84,17 @@ catalog:
   jsonwebtoken: ^9.0.3
   localtunnel: ^2.0.2
   mollie-api-typescript: ^1.12.49
+  # security headers voor de API
+  helmet: ^8.3.0
   morgan: ^1.12.1
   nodemailer-mock: ^2.3.2
+  # eigen verbinding voor de migraties (multipleStatements); zelfde versie als @mikro-orm/mysql
+  mysql2: 3.24.6
   nodemailer: ^10.6.2
   nodemon: ^3.1.14
   nuxt: ^4.7.1
+  # security headers (CSP met nonce, HSTS, …) voor de site
+  nuxt-security: ^2.7.0
   ofetch: ^1.5.1
   qr-image: ^3.2.0
   reflect-metadata: ^0.2.2
@@ -85,3 +114,6 @@ catalog:
   zxcvbn: ^4.4.2
 
 # Afwijkende majors voor packages/api (nog te upgraden)
+
+minimumReleaseAgeExclude:
+  - "@fontsource/inter@5.3.1"

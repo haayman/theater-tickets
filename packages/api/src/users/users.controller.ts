@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req } from "@nestjs/common";
+import type { Request } from "express";
 import { EntityManager } from "@mikro-orm/mysql";
 import { QueryOrder, wrap } from "@mikro-orm/core";
 import { User } from "../entities/User.js";
@@ -7,12 +8,15 @@ import { fail } from "../common/exceptions.filter.js";
 import { MailService } from "../mail/mail.service.js";
 import { generatePassword, isStrongPassword } from "../helpers/password.js";
 import { CreateUserDto, ForgottenDto, UpdateUserDto } from "../dto/user.dto.js";
+import { SessionService } from "../auth/session.service.js";
+import { MailLimit } from "../rate-limit/rate-limit.js";
 
 @Controller("api/user")
 export class UsersController {
   constructor(
     private readonly em: EntityManager,
     private readonly mail: MailService,
+    private readonly sessions: SessionService,
   ) {}
 
   @Get()
@@ -47,13 +51,14 @@ export class UsersController {
   @Put(":id")
   async update(
     @Param("id") id: string,
-    @Query("hash") hash: string | undefined,
+    @Query("token") token: string | undefined,
     @CurrentUser() me: User | undefined,
     @Body() body: UpdateUserDto,
+    @Req() req: Request,
   ) {
     const user = await this.findOrFail(id);
     if (!me) {
-      this.checkHash(user, hash);
+      this.checkResetToken(user, token);
     }
     if (!me?.isAdministrator()) {
       // alleen een admin mag rollen toekennen (ook niet via de wachtwoord-vergeten-link)
@@ -68,13 +73,17 @@ export class UsersController {
     }
     wrap(user).assign(body);
     await this.em.flush();
+    if (body.password) {
+      // wie het wachtwoord kende, is nu overal uitgelogd; de gebruiker zelf hier niet
+      await this.sessions.endAllFor(user, me?.id === user.id ? req.sessionId : undefined);
+    }
     return user;
   }
 
   @Get(":id")
   async findOne(
     @Param("id") id: string,
-    @Query("hash") hash: string | undefined,
+    @Query("token") token: string | undefined,
     @CurrentUser() me: User | undefined,
   ) {
     const user = await this.em.findOne(User, { id });
@@ -82,8 +91,8 @@ export class UsersController {
       fail(404, "niet gevonden");
     }
     if (!me) {
-      // niet ingelogd: alleen met de hash uit de wachtwoord-vergeten-mail
-      this.checkHash(user, hash);
+      // niet ingelogd: alleen met het token uit de welkomst- of wachtwoord-vergeten-mail
+      this.checkResetToken(user, token);
       me = user;
     }
     if (!(me.isAdministrator() || me.id === id)) {
@@ -103,13 +112,18 @@ export class UsersController {
     return { status: "OK" };
   }
 
-  /** wachtwoord vergeten: mail met een link (met hash) om het wachtwoord te wijzigen */
+  /**
+   * Wachtwoord vergeten: mail met een link om het wachtwoord te wijzigen. Ook bij
+   * een onbekende gebruikersnaam hetzelfde antwoord: anders is uit te zoeken welke
+   * gebruikersnamen bestaan.
+   */
   @Post("forgotten")
   @HttpCode(200)
+  @MailLimit()
   async forgotten(@Body() { username }: ForgottenDto) {
     const user = await this.em.findOne(User, { username });
     if (!user) {
-      fail(404, "niet gevonden");
+      return "mail verstuurd";
     }
     await this.mail.send("password_forgotten", { email: user.email, naam: user.name }, "Wachtwoord vergeten", {
       user,
@@ -125,11 +139,9 @@ export class UsersController {
     return user;
   }
 
-  private checkHash(user: User, hash: string | undefined) {
-    if (!hash) {
-      fail(403, "no hash");
-    } else if (hash != user.getHash()) {
-      fail(403, "invalid hash");
+  private checkResetToken(user: User, token: string | undefined) {
+    if (!user.checkResetToken(token)) {
+      fail(403, "Deze link is verlopen of ongeldig. Vraag een nieuwe aan via 'Wachtwoord vergeten'.");
     }
   }
 }

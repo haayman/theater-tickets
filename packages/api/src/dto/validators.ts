@@ -11,6 +11,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsString,
+  MaxLength,
   Min,
   ValidateIf,
 } from "class-validator";
@@ -18,18 +19,27 @@ import { applyDecorators } from "@nestjs/common";
 
 export const ROLES = ["admin", "speler", "kassa"] as const;
 
-/** required, non-empty text */
-export const RequiredText = () =>
-  applyDecorators(IsString({ message: "moet tekst zijn" }), IsNotEmpty({ message: "is verplicht" }));
+/** most text columns are varchar(255) */
+export const DEFAULT_MAX_LENGTH = 255;
+/** a `text` column in utf16 holds 65535 bytes: about 32767 characters */
+export const TEXT_COLUMN_MAX_LENGTH = 30_000;
 
-/** optional text (may also be null or empty) */
-export const OptionalText = () =>
+const maxLength = (max: number) => MaxLength(max, { message: `mag maximaal ${max} tekens zijn` });
+
+/** required, non-empty text (at most `max` characters) */
+export const RequiredText = (max = DEFAULT_MAX_LENGTH) =>
+  applyDecorators(IsString({ message: "moet tekst zijn" }), IsNotEmpty({ message: "is verplicht" }), maxLength(max));
+
+/** optional text (may also be null or empty; at most `max` characters) */
+export const OptionalText = (max = DEFAULT_MAX_LENGTH) =>
   applyDecorators(
     ValidateIf((_, value) => value !== null && value !== undefined),
     IsString({ message: "moet tekst zijn" }),
+    maxLength(max),
   );
 
-export const Email = () => applyDecorators(IsEmail({}, { message: "is geen geldig e-mailadres" }));
+export const Email = () =>
+  applyDecorators(IsEmail({}, { message: "is geen geldig e-mailadres" }), maxLength(DEFAULT_MAX_LENGTH));
 
 /** integer (also when sent as text from a form field) */
 export const Int = (minimum?: number) =>

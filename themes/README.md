@@ -29,7 +29,6 @@ Alleen `theme.json` en de bestanden in `public/` zijn via de site bereikbaar.
   "logo": "logo.png",
   "dark": false,
   "font": "Inter, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
-  "fontUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap",
   "colors": {
     "background": "#eef1f5",
     "surface": "#ffffff",
@@ -53,7 +52,7 @@ Alleen `theme.json` en de bestanden in `public/` zijn via de site bereikbaar.
 | `logo` | bestand in `public/`; ook bovenaan de mails |
 | `dark` | `true` voor een donkere site |
 | `font` | lettertype voor de mails |
-| `fontUrl` | optioneel: stylesheet van een eigen lettertype voor de site |
+| `fontUrl` | optioneel: stylesheet van een eigen lettertype, op de eigen site (bv. `/theme/fonts.css`); zie "Eigen lettertype" |
 | `colors` | Vuetify-kleuren; in CSS beschikbaar als `rgb(var(--v-theme-<naam>))` |
 | `variables` | optioneel: Vuetify-variabelen |
 
@@ -93,3 +92,12 @@ eventueel `emails/` aan. Na een wijziging:
 
 - site: direct zichtbaar na herladen;
 - mails: herstart de API (`docker compose restart api`).
+
+## Eigen lettertype
+
+De site gebruikt Inter; die zit in de build. Een ander lettertype levert het thema
+zelf: de bestanden (`.woff2`) in `public/fonts/` en een `@font-face` bovenaan
+`site.css`, met de licentie erbij. Lettertypes van een ander domein (zoals Google
+Fonts) laden niet: de Content-Security-Policy van de site staat alleen de eigen site
+toe, en zo gaat het IP-adres van bezoekers niet naar Google. De bestanden zijn bv. te
+halen uit het npm-pakket `@fontsource/<naam>`. Voorbeeld: `jatheater/public/site.css`.

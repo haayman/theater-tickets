@@ -35,11 +35,17 @@ const nuxtFetch = () => globalThis.$fetch as unknown as Mock;
 /** route-middleware aanroepen; deze middleware kijkt niet naar de routes */
 const doorloop = (middleware: (to: never, from: never) => unknown) => middleware({} as never, {} as never);
 
-/** inloggen met een geslaagd antwoord van /auth en /auth/me */
+/** inloggen met een geslaagd antwoord van POST /auth */
 async function inloggenAls(user: Record<string, unknown>) {
-  nuxtFetch().mockResolvedValueOnce({ token: "jwt-token" }).mockResolvedValueOnce({ user });
-  await useAuth().login({ username: "beheer", password: "geheim" });
+  nuxtFetch().mockResolvedValueOnce({ token: "jwt-token", user });
+  await useAuth().login({ username: "beheer", password: crypto.randomUUID() });
 }
+
+const unauthorized = () => Object.assign(new Error("Unauthorized"), { status: 401 });
+
+/** de verzoeken die useAuth zelf deed (inloggen, verversen, uitloggen), als "METHODE pad" */
+const authVerzoeken = () =>
+  nuxtFetch().mock.calls.map(([pad, opties]) => `${(opties as { method?: string } | undefined)?.method ?? "GET"} ${pad}`);
 
 describe("useAuth", () => {
   it("bewaart na inloggen het token en de gebruiker", async () => {
@@ -49,27 +55,52 @@ describe("useAuth", () => {
     expect(auth.getAuthorizationHeader()).toEqual({ authorization: "Bearer jwt-token" });
   });
 
-  it("haalt het profiel op met het nieuwe token", async () => {
+  // een script op de pagina (XSS) kan het dan niet uit localStorage halen
+  it("bewaart het token alleen in het geheugen, niet in localStorage", async () => {
     await inloggenAls(admin);
-    expect(nuxtFetch()).toHaveBeenLastCalledWith("/api/auth/me", {
-      headers: { authorization: "Bearer jwt-token" },
-    });
+    await nextTick();
+    expect(JSON.stringify({ ...localStorage })).not.toContain("jwt-token");
   });
 
   it("geeft bij een mislukte login de melding van de API door", async () => {
     nuxtFetch().mockRejectedValueOnce({
       data: { message: "Onbekende gebruiker of wachtwoord" },
     });
-    await expect(useAuth().login({ username: "x", password: "y" })).rejects.toThrow(
+    await expect(useAuth().login({ username: "beheer", password: crypto.randomUUID() })).rejects.toThrow(
       "Onbekende gebruiker of wachtwoord",
     );
   });
 
   it("is na uitloggen niemand meer en stuurt geen token mee", async () => {
     await inloggenAls(admin);
+    nuxtFetch().mockResolvedValueOnce({});
     useAuth().logout();
     await nextTick(); // useStorage schrijft naar localStorage na de huidige tick
     expect(useAuth().user.value).toBeNull();
+    expect(useAuth().getAuthorizationHeader()).toBeUndefined();
+  });
+
+  it("beëindigt bij uitloggen ook de sessie bij de API", async () => {
+    await inloggenAls(admin);
+    nuxtFetch().mockResolvedValueOnce({});
+    useAuth().logout();
+    expect(authVerzoeken()).toContain("POST /api/auth/logout");
+  });
+
+  it("logt ook uit als de API bij uitloggen niet bereikbaar is", async () => {
+    await inloggenAls(admin);
+    nuxtFetch().mockRejectedValueOnce(new Error("Failed to fetch"));
+    useAuth().logout();
+    await nextTick();
+    expect(useAuth().user.value).toBeNull();
+  });
+
+  // een ander tabblad heeft uitgelogd: localStorage "user" is leeg, het token hier nog niet
+  it("stuurt geen token mee als de gebruiker (in een ander tabblad) is uitgelogd", async () => {
+    await inloggenAls(admin);
+    localStorage.removeItem("user");
+    window.dispatchEvent(new StorageEvent("storage", { key: "user", newValue: null }));
+    await nextTick();
     expect(useAuth().getAuthorizationHeader()).toBeUndefined();
   });
 
@@ -113,12 +144,57 @@ describe("useAPI", () => {
     ]);
   });
 
-  it("logt uit als de API 401 (niet ingelogd) antwoordt", async () => {
-    await inloggenAls(admin);
-    fetchMock.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
-    await expect(useAPI().get("/user")).rejects.toThrow("Unauthorized");
-    await nextTick();
-    expect(useAuth().user.value).toBeNull();
+  describe("bij een 401 (access-token verlopen)", () => {
+    it("ververst het token en doet het verzoek opnieuw, met het nieuwe token", async () => {
+      await inloggenAls(admin);
+      fetchMock.mockRejectedValueOnce(unauthorized()).mockResolvedValueOnce(["gebruikers"]);
+      nuxtFetch().mockResolvedValueOnce({ token: "nieuw-token", user: admin });
+
+      expect(await useAPI().get("/user")).toEqual(["gebruikers"]);
+      expect(fetchMock).toHaveBeenLastCalledWith("/api/user", {
+        method: "GET",
+        headers: { authorization: "Bearer nieuw-token" },
+      });
+    });
+
+    it("logt uit als de sessie ook verlopen is", async () => {
+      await inloggenAls(admin);
+      fetchMock.mockRejectedValueOnce(unauthorized());
+      nuxtFetch().mockRejectedValueOnce(unauthorized());
+
+      await expect(useAPI().get("/user")).rejects.toThrow("Unauthorized");
+      await nextTick();
+      expect(useAuth().user.value).toBeNull();
+    });
+
+    it("blijft ingelogd als verversen om een andere reden mislukt (API even weg)", async () => {
+      await inloggenAls(admin);
+      fetchMock.mockRejectedValueOnce(unauthorized());
+      nuxtFetch().mockRejectedValueOnce(Object.assign(new Error("Bad Gateway"), { status: 502 }));
+
+      await expect(useAPI().get("/user")).rejects.toThrow("Unauthorized");
+      expect(useAuth().user.value).not.toBeNull();
+    });
+
+    it("ververst één keer als meerdere verzoeken tegelijk een 401 krijgen", async () => {
+      await inloggenAls(admin);
+      fetchMock
+        .mockRejectedValueOnce(unauthorized())
+        .mockRejectedValueOnce(unauthorized())
+        .mockResolvedValue("ok");
+      nuxtFetch().mockResolvedValueOnce({ token: "nieuw-token", user: admin });
+
+      await Promise.all([useAPI().get("/user"), useAPI().get("/log")]);
+
+      expect(authVerzoeken().filter((verzoek) => verzoek === "POST /api/auth/refresh")).toHaveLength(1);
+    });
+
+    it("ververst niet als er niemand is ingelogd", async () => {
+      fetchMock.mockRejectedValueOnce(unauthorized());
+
+      await expect(useAPI().get("/user")).rejects.toThrow("Unauthorized");
+      expect(authVerzoeken()).toEqual([]);
+    });
   });
 
   // bv. een verkeerde proxy-instelling: /api komt bij de site uit in plaats van bij de API
@@ -132,6 +208,44 @@ describe("useAPI", () => {
     fetchMock.mockRejectedValueOnce(Object.assign(new Error("Bad Request"), { status: 400 }));
     await expect(useAPI().get("/user")).rejects.toThrow("Bad Request");
     expect(useAuth().user.value).not.toBeNull();
+  });
+});
+
+describe("na het (her)laden van de site", () => {
+  async function startPlugin() {
+    const { default: plugin } = await import("~/plugins/auth.client");
+    await (plugin as () => Promise<void>)();
+  }
+
+  it("haalt een ingelogde gebruiker met de sessie-cookie een nieuw token", async () => {
+    localStorage.setItem("user", JSON.stringify(admin));
+    nuxtFetch().mockResolvedValueOnce({ token: "nieuw-token", user: { ...admin, name: "Nieuwe naam" } });
+
+    await startPlugin();
+
+    expect(useAuth().getAuthorizationHeader()).toEqual({ authorization: "Bearer nieuw-token" });
+    expect(useAuth().user.value?.name).toBe("Nieuwe naam");
+  });
+
+  it("is uitgelogd als de sessie verlopen is", async () => {
+    localStorage.setItem("user", JSON.stringify(admin));
+    nuxtFetch().mockRejectedValueOnce(unauthorized());
+
+    await startPlugin();
+    await nextTick();
+
+    expect(useAuth().user.value).toBeNull();
+  });
+
+  it("vraagt niets aan de API als er niemand ingelogd was", async () => {
+    await startPlugin();
+    expect(authVerzoeken()).toEqual([]);
+  });
+
+  it("ruimt het token van vóór de sessies op uit localStorage", async () => {
+    localStorage.setItem("accessToken", "oud-token");
+    await startPlugin();
+    expect(localStorage.getItem("accessToken")).toBeNull();
   });
 });
 
@@ -179,6 +293,7 @@ describe("uitloggen op een beveiligde pagina", () => {
   it("stuurt na uitloggen naar de startpagina", async () => {
     await inloggenAls(admin);
     await startPlugin(gebruikersPagina);
+    nuxtFetch().mockResolvedValueOnce({});
     useAuth().logout();
     await nextTick();
     expect(nuxt.navigatedTo).toEqual(["/"]);
@@ -187,6 +302,7 @@ describe("uitloggen op een beveiligde pagina", () => {
   it("laat je na uitloggen op een openbare pagina staan", async () => {
     await inloggenAls(admin);
     await startPlugin([{ meta: {} }]);
+    nuxtFetch().mockResolvedValueOnce({});
     useAuth().logout();
     await nextTick();
     expect(nuxt.navigatedTo).toEqual([]);

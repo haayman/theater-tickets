@@ -20,4 +20,4 @@ emails/), dat de app bij het opstarten leest via `THEME_DIR`.
   PR-beschrijvingen. Alleen committen of pushen als daarom gevraagd is.
 - **Geheimen** (JWT-sleutel, wachtwoorden, Mollie-sleutels) staan in de
   `.env` van de app, nooit in git.
-- Node-versie uit `.nvmrc`; Docker soms alleen via `sg docker -c '<commando>'`.
+- Node-versie uit `.nvmrc`.
