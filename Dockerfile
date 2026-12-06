@@ -8,7 +8,7 @@
 #   /app/client    de site (Nuxt-build)
 # Standaard start de API; de site met: node /app/client/server/index.mjs
 
-ARG NODE_VERSION=22.22.3
+ARG NODE_VERSION=24.23.0
 
 FROM node:${NODE_VERSION}-bookworm-slim AS build
 # pnpm uit "packageManager" in package.json; de Node van de image is dezelfde als
@@ -48,7 +48,15 @@ ENV NODE_ENV=production \
     SUPPRESS_NO_CONFIG_WARNING=1
 # alles van root en alleen-lezen voor de gebruiker "node" die de app draait
 COPY --from=build /out/app /app
-RUN mkdir /config /theme
+# beveiligingsupdates van Debian die nog niet in de Node-image zitten; npm,
+# corepack en yarn eruit: de app draait zonder, en wat er niet is, kan niet
+# kwetsbaar zijn (Trivy)
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+ && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+ && mkdir /config /theme
 USER node
 EXPOSE 3000
 WORKDIR /app
