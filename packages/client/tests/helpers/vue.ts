@@ -26,6 +26,7 @@ import * as plainTextUtils from "../../app/utils/plainTextToHtml";
 import * as paymentStatusUtils from "../../app/utils/paymentStatus";
 import * as validation from "../../app/utils/validation";
 import * as parseErrorUtils from "../../app/utils/parseError";
+import * as apiErrorUtils from "../../app/utils/apiError";
 import { fakeServerEvents } from "./eventSource";
 
 export const runtimeConfig = {
@@ -73,6 +74,8 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
     "unref",
     "defineComponent",
     "useId",
+    "useTemplateRef",
+    "onErrorCaptured",
   ] as const) {
     vi.stubGlobal(name, Vue[name]);
   }
@@ -118,7 +121,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   vi.stubGlobal("useSiteTheme", useSiteTheme);
   vi.stubGlobal("useServerChanges", useServerChanges);
   const serverEvents = fakeServerEvents();
-  for (const [name, fn] of Object.entries({ ...filters, ...dateListUtils, ...plainTextUtils, ...paymentStatusUtils, ...validation, ...parseErrorUtils })) {
+  for (const [name, fn] of Object.entries({ ...filters, ...dateListUtils, ...plainTextUtils, ...paymentStatusUtils, ...validation, ...parseErrorUtils, ...apiErrorUtils })) {
     vi.stubGlobal(name, fn);
   }
 

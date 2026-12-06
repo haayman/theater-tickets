@@ -1,12 +1,11 @@
 <template>
   <article class="voorstelling-info">
+    <VoorstellingPoster
+      v-if="voorstelling.poster"
+      :src="voorstelling.poster"
+      :alt="`poster ${voorstelling.title}`"
+    />
     <header class="voorstelling-info__header">
-      <img
-        v-if="voorstelling.poster"
-        :src="voorstelling.poster"
-        :alt="`poster ${voorstelling.title}`"
-        class="voorstelling-info__poster"
-      >
       <div class="voorstelling-info__titles">
         <h1 class="voorstelling-info__title">{{ voorstelling.title }}</h1>
         <p v-if="dates" class="voorstelling-info__meta">
@@ -73,17 +72,7 @@ const dates = computed(() =>
 
 <style lang="scss" scoped>
 .voorstelling-info__header {
-  display: flex;
-  gap: 24px;
-  align-items: flex-end;
   margin-bottom: 24px;
-}
-
-.voorstelling-info__poster {
-  width: 180px;
-  flex-shrink: 0;
-  border-radius: var(--tt-radius-small);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
 }
 
 .voorstelling-info__title {
@@ -137,14 +126,4 @@ const dates = computed(() =>
   }
 }
 
-@media (max-width: 600px) {
-  .voorstelling-info__header {
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .voorstelling-info__poster {
-    width: 110px;
-  }
-}
 </style>

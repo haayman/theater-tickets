@@ -1,4 +1,5 @@
 import { $fetch, type FetchOptions } from "ofetch";
+import { ApiUnreachableError, isHtmlPage } from "~/utils/apiError";
 
 type RestMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -10,11 +11,14 @@ export function useAPI() {
   async function fetch<T>(path: string, method: RestMethod, options?: FetchOptions<"json">) {
     try {
       const headers = getAuthorizationHeader();
-      return await $fetch<T>(`${url}${path}`, {
+      const result = await $fetch<T>(`${url}${path}`, {
         method,
         headers,
         ...options,
       });
+      // een HTML-pagina komt niet van de API (zie utils/apiError)
+      if (isHtmlPage(result)) throw new ApiUnreachableError();
+      return result;
     } catch (error) {
       if (error instanceof Error && "status" in error && error.status === 401) {
         logout();

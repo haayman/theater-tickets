@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Mock } from "vitest";
+import { defineComponent, onMounted as vueOnMounted } from "vue";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { addDays, subDays } from "date-fns";
 import { nuxtGlobals } from "./helpers/vue";
@@ -24,6 +25,9 @@ import { formatDate } from "~/utils/filters";
 import UitvoeringenList from "~/components/beheer/UitvoeringenList.vue";
 import NotifcationRenderer from "~/components/NotifcationRenderer.vue";
 import DefaultLayout from "~/layouts/default.vue";
+import App from "~/app.vue";
+import VoorstellingPoster from "~/components/voorstelling/VoorstellingPoster.vue";
+import { ApiUnreachableError } from "~/utils/apiError";
 import Start from "~/pages/index.vue";
 import VoorstellingPagina from "~/pages/voorstelling/[id].vue";
 import ReserveringWijzigen from "~/pages/reserveren/[id]/index.vue";
@@ -340,6 +344,105 @@ describe("meldingen", () => {
     wrapper = mount(DefaultLayout, { slots: { default: "<p>pagina</p>" }, global: mountOptions() });
     expect(wrapper.text()).toContain("leden login");
     expect(wrapper.text()).toContain("pagina");
+  });
+});
+
+describe("centrale foutafhandeling (app.vue)", () => {
+  /** nep-Nuxt-app: bewaart de hooks, zodat de test page:finish kan laten afgaan */
+  function fakeNuxtApp() {
+    const hooks = new Map<string, (() => void)[]>();
+    const app = {
+      hook(name: string, callback: () => void) {
+        hooks.set(name, [...(hooks.get(name) ?? []), callback]);
+      },
+      callHook(name: string) {
+        hooks.get(name)?.forEach((callback) => callback());
+      },
+    };
+    vi.stubGlobal("useNuxtApp", () => app);
+    return app;
+  }
+
+  /** de verstuurde meldingen */
+  function meldingen() {
+    const ontvangen: unknown[] = [];
+    useNotifyBus.on((melding: unknown) => ontvangen.push(melding));
+    return ontvangen;
+  }
+
+  /** app.vue met een pagina die `fout` gooit (bij het opstarten of in onMounted) */
+  function mountApp(pagina: ReturnType<typeof defineComponent>) {
+    return mount(App, {
+      global: {
+        ...mountOptions(),
+        stubs: { NuxtLayout: { template: "<div><slot /></div>" }, NuxtPage: pagina },
+      },
+    });
+  }
+
+  // zoals de bestelpagina: de gegevens ophalen in onMounted, na het laden van de pagina
+  const paginaDieFaaltNaLaden = defineComponent({
+    setup() {
+      vueOnMounted(async () => {
+        await Promise.resolve();
+        throw new ApiUnreachableError();
+      });
+      return () => null;
+    },
+  });
+
+  const paginaDieFaaltBijOpstarten = defineComponent({
+    setup() {
+      throw new ApiUnreachableError();
+    },
+  });
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("maakt van een fout van een pagina een melding", async () => {
+    const nuxtApp = fakeNuxtApp();
+    const ontvangen = meldingen();
+    wrapper = mountApp(paginaDieFaaltNaLaden);
+    nuxtApp.callHook("page:finish");
+    await flushPromises();
+    expect(ontvangen).toEqual([
+      { message: new ApiUnreachableError().message, type: "error", timeout: 15000 },
+    ]);
+  });
+
+  // de melding staat in de layout, die er pas is als de pagina klaar is
+  it("meldt een fout tijdens het laden pas als de pagina klaar is", async () => {
+    const nuxtApp = fakeNuxtApp();
+    const ontvangen = meldingen();
+    wrapper = mountApp(paginaDieFaaltBijOpstarten);
+    await flushPromises();
+    expect(ontvangen).toEqual([]);
+
+    nuxtApp.callHook("page:finish");
+    expect(ontvangen).toHaveLength(1);
+  });
+});
+
+describe("poster", () => {
+  /** de poster laden met de gegeven afmetingen van het plaatje */
+  async function posterVan(width: number, height: number) {
+    const w = await mountPagina(VoorstellingPoster, { src: "poster.jpg", alt: "poster" });
+    const image = w.find("img").element;
+    Object.defineProperty(image, "naturalWidth", { value: width });
+    Object.defineProperty(image, "naturalHeight", { value: height });
+    await w.find("img").trigger("load");
+    return w.find("img").classes();
+  }
+
+  // breder dan hoog (meer dan 10%) is liggend; vierkant en hoger dan breed is staand
+  it.each([
+    { afmetingen: "1600×900", width: 1600, height: 900, indeling: "voorstelling-poster--landscape" },
+    { afmetingen: "600×900", width: 600, height: 900, indeling: "voorstelling-poster--portrait" },
+    { afmetingen: "800×800", width: 800, height: 800, indeling: "voorstelling-poster--portrait" },
+  ])("een plaatje van $afmetingen krijgt $indeling", async ({ width, height, indeling }) => {
+    expect(await posterVan(width, height)).toContain(indeling);
   });
 });
 

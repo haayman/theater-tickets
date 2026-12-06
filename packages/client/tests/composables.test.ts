@@ -13,6 +13,7 @@ import type { Mock } from "vitest";
 import { $fetch as ofetch } from "ofetch";
 import { nuxtGlobals } from "./helpers/vue";
 import { useAPI } from "~/composables/useApi";
+import { ApiUnreachableError } from "~/utils/apiError";
 import { useAuth } from "~/composables/useAuth";
 import { useServerChanges, type ServerChange, type ServerChangesOptions } from "~/composables/useServerChanges";
 
@@ -118,6 +119,12 @@ describe("useAPI", () => {
     await expect(useAPI().get("/user")).rejects.toThrow("Unauthorized");
     await nextTick();
     expect(useAuth().user.value).toBeNull();
+  });
+
+  // bv. een verkeerde proxy-instelling: /api komt bij de site uit in plaats van bij de API
+  it("meldt dat de API niet bereikbaar is als er een HTML-pagina terugkomt", async () => {
+    fetchMock.mockResolvedValueOnce("<!DOCTYPE html><html><body>site</body></html>");
+    await expect(useAPI().get("/voorstelling")).rejects.toBeInstanceOf(ApiUnreachableError);
   });
 
   it("blijft ingelogd bij andere fouten", async () => {

@@ -1,4 +1,4 @@
-# Redis tijdens ontwikkelen. Starten: pnpm redis:up
+# Redis tijdens ontwikkelen. pnpm dev start hem zelf (of los: pnpm redis:up)
 # (servers gebruiken deploy/docker-compose.yml, met een eigen Redis per organisatie)
 #
 # Eén Redis voor alle thema's: de queue-sleutels hebben een prefix per organisatie

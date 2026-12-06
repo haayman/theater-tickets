@@ -8,16 +8,13 @@ const voorstelling = ref<Voorstelling>();
 const reservering = ref(new Reservering());
 const { get } = useAPI();
 const route = useRoute();
+// een fout meldt app.vue
 onMounted(async () => {
-  try {
-    const data = await get<IVoorstelling>(`/voorstelling/${route.params.id}`, {
-      params: {
-        include: ["uitvoeringen", "prijzen"],
-      },
-    });
-    voorstelling.value = new Voorstelling(data);
-  } catch (e) {
-    console.error(e);
-  }
+  const data = await get<IVoorstelling>(`/voorstelling/${route.params.id}`, {
+    params: {
+      include: ["uitvoeringen", "prijzen"],
+    },
+  });
+  voorstelling.value = new Voorstelling(data);
 });
 </script>

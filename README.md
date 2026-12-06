@@ -409,8 +409,7 @@ Vereisten: pnpm, Docker en een MySQL-server. pnpm installeert de Node-versie uit
 ```sh
 pnpm install
 cp themes/semprecrescendo/.env.example themes/semprecrescendo/.env   # invullen
-pnpm redis:up                  # Redis in Docker (docker-compose.yml in de root)
-pnpm dev:semprecrescendo       # API en site met het thema semprecrescendo
+pnpm dev:semprecrescendo       # Redis in Docker, dan API en site met het thema semprecrescendo
 ```
 
 Instellingen die niet in `.env` passen, staan in `themes/<naam>/config/`
