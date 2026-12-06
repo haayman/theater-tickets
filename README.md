@@ -158,6 +158,9 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    # de API maakt bij migraties triggers en procedures aan als gewone gebruiker; met
+    # binary logging mag dat alleen met deze instelling (er is geen replicatie)
+    command: ["--log-bin-trust-function-creators=1"]
     environment:
       TZ: Europe/Amsterdam
       MYSQL_DATABASE: tickets
@@ -297,14 +300,13 @@ module.exports = {
 
 ### 6. Database
 
-MySQL laadt de bestanden in `initdb/` bij de eerste start. Maak het bestand op een
-machine met een checkout van deze repository:
+Een nieuwe organisatie heeft hier niets nodig: de API bouwt het schema bij de eerste
+start op met de migraties (zie [Databasemigraties](#databasemigraties)).
+
+Een bestaande database overzetten: MySQL laadt de bestanden in `initdb/` bij de
+eerste start. Maak de export op een machine met een checkout van deze repository:
 
 ```sh
-# nieuwe organisatie: lege database
-deploy/schema-init.sh > 01-schema.sql
-
-# of een bestaande database overzetten
 deploy/export-database.sh <database> 01-semprecrescendo.sql.gz -u <gebruiker> -p
 ```
 
@@ -399,7 +401,37 @@ docker compose start api
 Een dump werkt ook in `initdb/` om de organisatie op een andere server te
 installeren.
 
-Er zijn geen databasemigraties: schemawijzigingen voer je met de hand uit.
+### Databasemigraties
+
+De API voert bij het starten de openstaande migraties uit, vóórdat hij verzoeken
+aanneemt; na `docker compose pull && docker compose up -d` is de database dus bij.
+Een mislukte migratie houdt de API tegen (zie `docker compose logs api`).
+
+De migraties staan in `packages/api/database/migrations` en draaien op volgorde van
+de naam (`0002_…`, `0003_…`). Wat al gedraaid is, staat in de tabel `migrations`.
+
+- `.sql`: een of meer statements, ook triggers en procedures (zonder `DELIMITER`).
+- `.js`: voor wat niet in SQL past, zoals gegevens omzetten. Het bestand exporteert
+  een default-functie die de verbinding krijgt (`mysql2/promise`):
+
+  ```js
+  export default async function (connection) {
+    const [rows] = await connection.query("SELECT id, description FROM voorstellingen");
+    // …
+  }
+  ```
+
+Een migratie die eenmaal op een server heeft gedraaid, pas je niet meer aan: maak een
+nieuwe. MySQL voert schemawijzigingen niet in een transactie uit; een migratie die
+halverwege faalt, maak je met de hand af of draai je terug.
+
+`0001_initial_schema.sql` is het schema van vóór de migraties. Bij een database die al
+bestond (wel tabellen, nog geen tabel `migrations`) wordt die alleen genoteerd.
+
+MySQL moet draaien met `--log-bin-trust-function-creators=1` (staat in
+`deploy/docker-compose.yml`): anders mag de gebruiker van de API met binary logging
+geen triggers of procedures aanmaken. Een bestaande installatie: neem die regel over
+in de eigen `docker-compose.yml`.
 
 ## Ontwikkelen
 
@@ -413,8 +445,9 @@ pnpm dev:semprecrescendo       # Redis in Docker, dan API en site met het thema 
 ```
 
 Instellingen die niet in `.env` passen, staan in `themes/<naam>/config/`
-(`development.js`). `.env` en `config/` staan niet in git. Een lege database maak je
-met `deploy/schema-init.sh`.
+(`development.js`). `.env` en `config/` staan niet in git. Een lege database krijgt
+zijn schema bij de eerste start van de API (de migraties); de gebruiker uit `.env`
+moet dan triggers en procedures mogen aanmaken.
 
 Een nieuw thema toevoegen aan de repository: maak `themes/<naam>` en voeg in
 `package.json` een script `dev:<naam>` toe.

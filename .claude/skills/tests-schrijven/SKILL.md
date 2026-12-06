@@ -67,7 +67,8 @@ en waarom is de verwachte uitkomst juist.
 
 Vitest + `unplugin-swc` (decorator-metadata voor NestJS/MikroORM). `scripts/test.sh`
 start `docker-compose.test.yml` (MySQL 8 + redis op tmpfs, poorten 33307/36380),
-laadt `database/schema.sql`, de procedure en de triggers.
+en `test/global-setup.ts` bouwt het schema op met de migraties uit
+`database/migrations`. De runner zelf test `test/migrations.test.ts` (eigen database).
 
 - **`createTestApp()`** (`test/testApp.ts`) is de enige plek die weet hoe de app
   opstart; tests gebruiken alleen `{ http, em, queues, get, close }`.

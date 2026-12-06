@@ -6,11 +6,14 @@ import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.js";
 import { configureHttpLogging, configureLogging } from "./logging.js";
 import { startTunnel } from "./tunnel.js";
+import { runMigrations } from "./database/run-migrations.js";
 
 /** start de API op config `server.port` */
 export async function bootstrap() {
   configureLogging();
   logOmgeving();
+  // vóór de app: de queues gaan meteen aan het werk en verwachten het nieuwe schema
+  await runMigrations(databaseConnection());
 
   const app = await NestFactory.create(AppModule, { logger: ["error", "warn", "log"] });
   configureHttpLogging(app);
@@ -26,6 +29,17 @@ export async function bootstrap() {
     process.once("SIGINT", sluitTunnel);
   }
   return app;
+}
+
+function databaseConnection() {
+  const { host, port, database, user, password } = config.get<{
+    host: string;
+    port?: number;
+    database: string;
+    user: string;
+    password: string;
+  }>("database.connection");
+  return { host, port, database, user, password };
 }
 
 /** in één oogopslag zien in welke omgeving de API draait */

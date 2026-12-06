@@ -26,7 +26,8 @@ Ook hier wordt het belang van de vereniging gediend: als iemand met 4 kaarten in
 Het doel is om de zaal zo vol mogelijk te krijgen.
 
 ## requirements
-- MySQL (schema in `database/schema.sql`, plus de triggers en de procedure in `database/`)
+- MySQL; het schema bouwt de API zelf op bij het starten, uit de migraties in
+  `database/migrations` (zie "Databasemigraties" in de README in de root)
 - Redis voor de queues: `pnpm dev` in de root start een container (zie `docker-compose.yml`); los met `pnpm redis:up`
 - Node.js 22 (zie `.nvmrc` in de root)
 

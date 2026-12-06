@@ -9,6 +9,7 @@
   "files": [
     "dist",
     "emails",
+    "database/migrations",
     "config/default.js",
     "config/custom-environment-variables.js",
     "config/package.json"
@@ -50,6 +51,7 @@
     "localtunnel": "catalog:",
     "mollie-api-typescript": "catalog:",
     "morgan": "catalog:",
+    "mysql2": "catalog:",
     "nodemailer": "catalog:",
     "qr-image": "catalog:",
     "reflect-metadata": "catalog:",

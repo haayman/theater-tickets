@@ -6,6 +6,8 @@ export default defineConfig({
     globals: true,
     root: "./",
     include: ["test/**/*.test.ts"],
+    // schema via de migraties (één keer), daarna per bestand de mocks
+    globalSetup: ["./test/global-setup.ts"],
     setupFiles: ["./test/setup.ts"],
     // de tests delen één database: niet parallel draaien
     fileParallelism: false,

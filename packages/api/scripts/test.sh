@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Start een wegwerp MySQL + redis (tmpfs), laad schema/procedure/triggers en draai vitest.
+# Start een wegwerp MySQL + redis (tmpfs) en draai vitest; het schema komt uit de
+# migraties (test/global-setup.ts).
 # Extra argumenten gaan door naar vitest, bv: pnpm test test/auth.test.ts
 # TEST_DB_KEEP=1 laat de containers na afloop draaien (handig voor debuggen).
 set -euo pipefail
@@ -16,11 +17,5 @@ sql() { "${COMPOSE[@]}" exec -T -e MYSQL_PWD=test mysql mysql -uroot tickets_tes
 
 # opnieuw beginnen (relevant bij TEST_DB_KEEP=1)
 echo "DROP DATABASE tickets_test; CREATE DATABASE tickets_test;" | sql
-
-sql < database/schema.sql
-sed -E 's/DEFINER=`[^`]*`@`[^`]*` //' database/update_counts.sql | sql
-for f in database/*_before_*.sql database/*_after_*.sql; do
-  { echo 'DELIMITER $$'; cat "$f"; echo '$$'; echo 'DELIMITER ;'; } | sql
-done
 
 NODE_ENV=test pnpm exec vitest run "$@"
