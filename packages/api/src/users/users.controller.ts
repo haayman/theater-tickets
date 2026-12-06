@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req } from "@nestjs/common";
+import type { Request } from "express";
 import { EntityManager } from "@mikro-orm/mysql";
 import { QueryOrder, wrap } from "@mikro-orm/core";
 import { User } from "../entities/User.js";
@@ -7,12 +8,14 @@ import { fail } from "../common/exceptions.filter.js";
 import { MailService } from "../mail/mail.service.js";
 import { generatePassword, isStrongPassword } from "../helpers/password.js";
 import { CreateUserDto, ForgottenDto, UpdateUserDto } from "../dto/user.dto.js";
+import { SessionService } from "../auth/session.service.js";
 
 @Controller("api/user")
 export class UsersController {
   constructor(
     private readonly em: EntityManager,
     private readonly mail: MailService,
+    private readonly sessions: SessionService,
   ) {}
 
   @Get()
@@ -50,6 +53,7 @@ export class UsersController {
     @Query("token") token: string | undefined,
     @CurrentUser() me: User | undefined,
     @Body() body: UpdateUserDto,
+    @Req() req: Request,
   ) {
     const user = await this.findOrFail(id);
     if (!me) {
@@ -68,6 +72,10 @@ export class UsersController {
     }
     wrap(user).assign(body);
     await this.em.flush();
+    if (body.password) {
+      // wie het wachtwoord kende, is nu overal uitgelogd; de gebruiker zelf hier niet
+      await this.sessions.endAllFor(user, me?.id === user.id ? req.sessionId : undefined);
+    }
     return user;
   }
 

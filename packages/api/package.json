@@ -42,6 +42,7 @@
     "class-transformer": "catalog:",
     "class-validator": "catalog:",
     "config": "catalog:",
+    "cookie-parser": "catalog:",
     "date-fns": "catalog:",
     "dotenv": "catalog:",
     "ejs": "catalog:",
@@ -62,6 +63,7 @@
   "devDependencies": {
     "@nestjs/testing": "catalog:",
     "@swc/core": "catalog:",
+    "@types/cookie-parser": "catalog:",
     "@types/email-templates": "catalog:",
     "@types/express": "catalog:",
     "@types/node": "catalog:",

@@ -33,6 +33,7 @@ catalog:
   "@nuxt/eslint": ^1.17.0
   "@nuxt/eslint-config": ^1.17.0
   "@swc/core": ^1.16.22
+  "@types/cookie-parser": ^1.4.10
   "@types/email-templates": ^10.0.4
   "@types/express": ^5.0.6
   "@types/node": ^22.20.7
@@ -50,6 +51,8 @@ catalog:
   class-validator: ^0.15.1
   community-faker: ^5.5.5
   config: ^5.0.1
+  # leest de Cookie-header in req.cookies (sessie, queue-overzicht)
+  cookie-parser: ^1.4.7
   date-fns: ^4.4.0
   dotenv: ^18.0.10
   ejs: ^7.0.2

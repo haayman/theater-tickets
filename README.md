@@ -231,14 +231,14 @@ Of maak een eigen thema in `theme/`; zie [themes/README.md](themes/README.md).
 ### 4. .env
 
 ```sh
-# adres van de site
+# adres van de site; met https gaat de sessie-cookie alleen over https
 SERVER_URL=https://kaarten.voorbeeld.nl
 CLIENT_PORT=4002                        # per organisatie op deze server een andere poort
 
 # geheimen: maak elk met  openssl rand -base64 32
 DB_PASSWORD=
 DB_ROOT_PASSWORD=
-JWT_PRIVATE_KEY=
+JWT_PRIVATE_KEY=                        # ondertekent inlogtokens en wachtwoordlinks
 MOLLIE_KEY=live_…
 
 # afzender van de mails

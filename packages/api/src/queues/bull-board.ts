@@ -17,15 +17,8 @@ export function bullBoardToken(user: { id: string; role: string }) {
   });
 }
 
-function cookie(req: Request, name: string): string | undefined {
-  for (const part of (req.headers.cookie ?? "").split(";")) {
-    const [key, ...value] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(value.join("="));
-  }
-}
-
 function geldigeSessie(req: Request): boolean {
-  const token = cookie(req, BULL_BOARD_COOKIE);
+  const token: string | undefined = req.cookies?.[BULL_BOARD_COOKIE];
   if (!token) return false;
   try {
     const data = jwt.verify(token, config.get<string>("jwtPrivateKey")) as { role?: string; scope?: string };

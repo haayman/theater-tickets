@@ -436,9 +436,15 @@ describe("de link om een wachtwoord in te stellen", () => {
   describe("verloopt", () => {
     afterEach(() => vi.useRealTimers());
 
-    /** doet alsof het `ms` later is dan nu (alleen de klok, timers lopen gewoon) */
+    /** de echte tijd bij het begin van de test: later() rekent daarvandaan */
+    let begin: number;
+    beforeEach(() => {
+      begin = Date.now();
+    });
+
+    /** doet alsof het `ms` later is dan het begin van de test (alleen de klok, timers lopen gewoon) */
     function later(ms: number) {
-      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + ms });
+      vi.useFakeTimers({ toFake: ["Date"], now: begin + ms });
     }
 
     it("de link uit 'wachtwoord vergeten' na een uur", async () => {

@@ -3,7 +3,6 @@ import config from "config";
 import { getRoot } from "../helpers/urls.js";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
-import { differenceInMinutes } from "date-fns";
 import { type EventArgs } from "@mikro-orm/core";
 import {
   BeforeCreate,
@@ -15,10 +14,19 @@ import {
   Property,
 } from "@mikro-orm/decorators/legacy";
 
+/** zo lang geldt een access-token; daarna ververst de site het met de sessie-cookie */
+const ACCESS_TOKEN_LIFETIME = "15m";
+export const ACCESS_TOKEN_SCOPE = "api";
+/** sid: de sessie (zie SessionService) waarmee het token is gemaakt */
+export type AccessTokenPayload = { id: string; role: IRole; scope?: string; sid?: string };
+
 const RESET_LINK_VALIDITY_MS = 60 * 60 * 1000; // een uur
 const WELCOME_LINK_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000; // een week
 
 export type IRole = "admin" | "speler" | "kassa";
+
+/** kosten van bcrypt (2^rondes); de tests gebruiken er minder */
+const bcryptRounds = () => config.get<number>("bcryptRounds");
 
 export type IUser = {
   id?: string;
@@ -63,20 +71,17 @@ export class User {
   }
 
   async hashPassword() {
-    const salt = await bcrypt.genSalt(5);
-    this.password = await bcrypt.hash(this.password, salt);
+    this.password = await bcrypt.hash(this.password, bcryptRounds());
   }
 
-  getAuthToken(): string {
-    return jwt.sign(
-      { id: this.id, role: this.role, timestamp: new Date() },
-      config.get<string>("jwtPrivateKey"),
-    );
+  /** gehasht met minder rondes dan nu de bedoeling is */
+  needsRehash(): boolean {
+    return bcrypt.getRounds(this.password) < bcryptRounds();
   }
 
-  /** is de timestamp ouder dan 60 minuten */
-  tokenExpired(timestamp: number | string): boolean {
-    return differenceInMinutes(new Date(), new Date(timestamp)) >= 60;
+  getAuthToken(sessionId?: string): string {
+    const payload: AccessTokenPayload = { id: this.id, role: this.role, scope: ACCESS_TOKEN_SCOPE, sid: sessionId };
+    return jwt.sign(payload, config.get<string>("jwtPrivateKey"), { expiresIn: ACCESS_TOKEN_LIFETIME });
   }
 
   /** link uit "wachtwoord vergeten": een uur geldig */

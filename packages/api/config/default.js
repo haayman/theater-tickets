@@ -56,6 +56,10 @@ module.exports = {
   // payment.mollie_key: alleen via .env (MOLLIE_KEY)
   // jwtPrivateKey: alleen via .env (JWT_PRIVATE_KEY)
 
+  // kosten van de wachtwoord-hash (bcrypt, 2^rondes); oudere hashes met minder
+  // rondes worden bij de volgende login opnieuw berekend
+  bcryptRounds: 12,
+
   server: {
     url: "http://localhost:3000",
     bank: "http://localhost:3000", // basis-URL voor Mollie-webhooks

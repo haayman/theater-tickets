@@ -13,5 +13,7 @@ module.exports = {
   redis: { host: "127.0.0.1", port: 36380 },
   payment: { mollie_key: "test_dummykeyfortestsonlyxxxxxxxxxxxx" },
   jwtPrivateKey: "test-private-key",
+  // snelle hashes in de tests (het minimum is 4: zo is "te weinig rondes" nog te testen)
+  bcryptRounds: 5,
   server: { url: "http://localhost:3000" },
 };

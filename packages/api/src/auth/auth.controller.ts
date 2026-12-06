@@ -1,57 +1,65 @@
 import { Body, Controller, Get, HttpCode, HttpException, Post, Req, Res } from "@nestjs/common";
 import { EntityManager } from "@mikro-orm/mysql";
 import type { Request, Response } from "express";
-import jwt from "jsonwebtoken";
-import config from "config";
 import zxcvbn from "zxcvbn";
 import { User } from "../entities/User.js";
 import { CheckPasswordDto, LoginDto } from "../dto/auth.dto.js";
 import { Auth, CurrentUser } from "./roles.guard.js";
+import { SessionService } from "./session.service.js";
 import { BULL_BOARD_COOKIE, BULL_BOARD_ROUTE, bullBoardToken } from "../queues/bull-board.js";
+import { secureCookies } from "../common/cookies.js";
 
 @Controller("api/auth")
 export class AuthController {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly sessions: SessionService,
+  ) {}
 
-  /** inloggen: geeft een JWT terug */
+  /**
+   * Inloggen: een kortlevend access-token (voor de Authorization-header) en een
+   * sessie-cookie om dat token te verversen (POST /api/auth/refresh).
+   */
   @Post()
   @HttpCode(200)
-  async login(@Body() body: LoginDto) {
+  async login(@Body() body: LoginDto, @Res({ passthrough: true }) res: Response) {
     const user = await this.em.findOne(User, { username: body.username });
     if (!user || !(await user.checkPassword(body.password))) {
       throw new HttpException({ message: "Onbekende gebruiker of wachtwoord" }, 401);
     }
-    return { token: user.getAuthToken() };
+    if (user.needsRehash()) {
+      // hash met te weinig rondes (van vroeger): opnieuw, nu het wachtwoord bekend is
+      user.password = body.password;
+      await this.em.flush();
+    }
+    const sessionId = await this.sessions.start(user, res);
+    return { token: user.getAuthToken(sessionId), user };
   }
 
-  /** wie ben ik; ververst het token */
-  @Get("me")
-  async me(@Req() req: Request) {
-    let user: User | null = null;
-    let error: string | null = null;
-    let token = (req.header("Authorization") || "").replace("Bearer ", "") || null;
-
-    if (token) {
-      try {
-        const data = jwt.verify(token, config.get<string>("jwtPrivateKey")) as {
-          id: string;
-          timestamp: string;
-        };
-        user = await this.em.findOneOrFail(User, { id: data.id });
-        if (user.tokenExpired(data.timestamp)) {
-          user = token = null;
-          error = "token expired";
-        } else {
-          token = user.getAuthToken();
-        }
-      } catch (e) {
-        user = null;
-        error = (e as Error).message;
-        token = null;
-      }
+  /** nieuw access-token met de sessie-cookie; 401 als de sessie verlopen is */
+  @Post("refresh")
+  @HttpCode(200)
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.sessions.resume(req);
+    if (!session) {
+      this.sessions.clearCookie(res);
+      throw new HttpException({ message: "Sessie verlopen, log opnieuw in" }, 401);
     }
+    return { token: session.user.getAuthToken(session.sessionId), user: session.user };
+  }
 
-    return { error, loggedIn: !!user, user, token };
+  @Post("logout")
+  @HttpCode(200)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.sessions.end(req, res);
+    return { loggedIn: false };
+  }
+
+  /** wie ben ik (met het access-token) */
+  @Get("me")
+  async me(@CurrentUser() me: User | undefined) {
+    const user = me ? await this.em.findOne(User, { id: me.id }) : null;
+    return { loggedIn: !!user, user };
   }
 
   @Post("checkPassword")
@@ -68,11 +76,11 @@ export class AuthController {
   @Post("queues")
   @HttpCode(200)
   @Auth("admin")
-  queuesSessie(@CurrentUser() user: User, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  queuesSessie(@CurrentUser() user: User, @Res({ passthrough: true }) res: Response) {
     res.cookie(BULL_BOARD_COOKIE, bullBoardToken(user), {
       httpOnly: true,
       sameSite: "strict",
-      secure: req.secure || req.get("x-forwarded-proto") === "https",
+      secure: secureCookies(),
       path: BULL_BOARD_ROUTE,
       maxAge: 8 * 60 * 60 * 1000,
     });

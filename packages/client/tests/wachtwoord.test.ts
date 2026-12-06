@@ -42,9 +42,7 @@ describe("inloggen", () => {
   }
 
   it("gaat na inloggen naar de startpagina", async () => {
-    (globalThis.$fetch as unknown as Mock)
-      .mockResolvedValueOnce({ token: "jwt" })
-      .mockResolvedValueOnce({ user: { id: "u1", role: "admin" } });
+    (globalThis.$fetch as unknown as Mock).mockResolvedValueOnce({ token: "jwt", user: { id: "u1", role: "admin" } });
     await inloggen("beheer", "geheim");
     expect(nuxt.router.push).toHaveBeenCalledWith("/");
   });
