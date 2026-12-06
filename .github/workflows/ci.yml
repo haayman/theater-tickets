@@ -1,7 +1,8 @@
 name: CI
 
 # Bij elke PR: controles, tests en een proefbuild van de image.
-# Na een merge naar master: de image naar ghcr.io. Elke server haalt hem zelf op
+# Na een merge naar master: de image naar ghcr.io (alleen als Trivy er geen
+# bekende kwetsbaarheden in vindt). Elke server haalt hem zelf op
 # met docker compose pull (zie README.md).
 on:
   push:
@@ -28,17 +29,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
 
       - name: Installeren
         run: pnpm install --frozen-lockfile
+
+      # bekende kwetsbaarheden in de dependencies (ook build en tests); moderate en
+      # low staan wel in het log, maar houden de PR niet tegen
+      - name: Kwetsbaarheden (pnpm audit)
+        run: pnpm audit --audit-level high
 
       - name: Lint (client)
         run: pnpm --filter @theater-tickets/client lint
@@ -66,26 +72,49 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         if: env.RELEASE == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # één image met alle organisaties; bij een PR alleen bouwen
-      - name: Bouwen${{ env.RELEASE == 'true' && ' en pushen' || '' }}
-        uses: docker/build-push-action@v6
+      # één image met alle organisaties, eerst alleen lokaal
+      - name: Bouwen
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           build-args: REVISION=${{ github.sha }}
-          push: ${{ env.RELEASE == 'true' }}
+          pull: true
+          load: true
+          tags: theater-tickets:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # alles wat in de image zit: Debian, Node en de node_modules van API en site.
+      # Alleen ernstige kwetsbaarheden waarvoor een oplossing bestaat; de rest
+      # staat in de tabel in het log
+      - name: Kwetsbaarheden in de image (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: theater-tickets:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # dezelfde build (uit de cache), nu naar ghcr.io
+      - name: Pushen
+        if: env.RELEASE == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          build-args: REVISION=${{ github.sha }}
+          push: true
           tags: |
             ghcr.io/haayman/theater-tickets:${{ github.sha }}
             ghcr.io/haayman/theater-tickets:latest
           cache-from: type=gha
-          cache-to: type=gha,mode=max

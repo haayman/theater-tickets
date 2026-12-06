@@ -514,3 +514,26 @@ cd packages/client && pnpm lint && pnpm typecheck
 ```
 
 De image lokaal bouwen: `docker build -t theater-tickets .`
+
+## Kwetsbaarheden en updates
+
+- **pnpm audit**: bij elke PR (en elke maandag op master) op de lockfile. Een
+  kwetsbaarheid met niveau high of critical houdt de PR tegen; lokaal: `pnpm audit`.
+- **Trivy**: scant de gebouwde image (Debian, Node en alle node_modules) vóór het
+  pushen naar ghcr.io, en elke maandag de image die de servers draaien. Alleen
+  high/critical waarvoor een oplossing bestaat, houdt de build tegen.
+- **Renovate** (`renovate.json`): PR's voor nieuwe versies van dependencies,
+  GitHub Actions en Node (.nvmrc, Dockerfile en `devEngines` samen), op
+  maandagochtend; voor een bekende kwetsbaarheid meteen. Een nieuwe versie pas
+  na 3 dagen. Nooit automatisch gemerged. Vereist de
+  [Renovate-app](https://github.com/apps/renovate) op de repository.
+- **overrides** in `pnpm-workspace.yaml`: een veilige versie van een
+  dependency van een dependency, zolang dat pakket zelf nog een kwetsbare vraagt.
+  Weghalen zodra het niet meer nodig is (`pnpm audit` na weghalen).
+
+GitHub Actions staan vast op een commit (SHA) in plaats van een tag: een tag kan
+worden verplaatst (zo is trivy-action in maart 2026 gekaapt). Renovate werkt de
+SHA's bij.
+
+Rood in de wekelijkse controle: Renovate-PR mergen of de versie met de hand
+bijwerken, en na de merge op elke server `docker compose pull && docker compose up -d --wait`.
