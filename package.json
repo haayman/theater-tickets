@@ -5,7 +5,7 @@
   "description": "Kaartverkoop voor theatergroepen; één app, een thema per organisatie",
   "scripts": {
     "build": "pnpm --filter @theater-tickets/api build && pnpm --filter @theater-tickets/client build",
-    "dev": "pnpm --filter @theater-tickets/api build && pnpm --parallel --filter @theater-tickets/api --filter @theater-tickets/client dev",
+    "dev": "pnpm redis:up && pnpm --filter @theater-tickets/api build && pnpm --parallel --filter @theater-tickets/api --filter @theater-tickets/client dev",
     "dev:jatheater": "THEME_DIR=$PWD/themes/jatheater pnpm dev",
     "dev:plusleo": "THEME_DIR=$PWD/themes/plusleo pnpm dev",
     "dev:semprecrescendo": "THEME_DIR=$PWD/themes/semprecrescendo pnpm dev",

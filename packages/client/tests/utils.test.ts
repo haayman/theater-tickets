@@ -3,6 +3,7 @@ import { formatBytes, formatDate, formatMoney } from "~/utils/filters";
 import { formatDateList } from "~/utils/formatDateList";
 import { email, match, required } from "~/utils/validation";
 import { parseError } from "~/utils/parseError";
+import { ApiUnreachableError, isApiUnreachable } from "~/utils/apiError";
 import { plainTextToHtml } from "~/utils/plainTextToHtml";
 
 describe("formatMoney", () => {
@@ -81,6 +82,42 @@ describe("parseError", () => {
   it("valt terug op de foutmelding zelf als de API niets meegeeft", () => {
     expect(parseError(new Error("Failed to fetch"))).toBe("Failed to fetch");
   });
+
+  it("zegt dat de kaartverkoop niet bereikbaar is in plaats van een HTML-pagina te tonen", () => {
+    const proxyPagina = Object.assign(new Error("404 Not Found"), { status: 404, data: "<!DOCTYPE html><html>…" });
+    expect(parseError(proxyPagina)).toBe(new ApiUnreachableError().message);
+  });
+});
+
+describe("API niet bereikbaar", () => {
+  /** een fout zoals ofetch hem gooit, met de status en het antwoord */
+  const fetchError = ({ status, data }: { status?: number; data?: unknown }) =>
+    Object.assign(new Error("fetch mislukt"), { name: "FetchError", status, data });
+
+  // niet bereikbaar: geen antwoord, een proxyfout of een HTML-pagina die niet van de API komt
+  it.each([
+    { situatie: "geen antwoord (verbinding geweigerd)", status: undefined, data: undefined },
+    { situatie: "502 Bad Gateway van de proxy", status: 502, data: undefined },
+    { situatie: "503 Service Unavailable van de proxy", status: 503, data: undefined },
+    { situatie: "504 Gateway Timeout van de proxy", status: 504, data: undefined },
+    { situatie: "404 met een HTML-pagina van de proxy", status: 404, data: "<html><body>Not Found</body></html>" },
+  ])("$situatie", ({ status, data }) => {
+    expect(isApiUnreachable(fetchError({ status, data }))).toBe(true);
+  });
+
+  // wel bereikbaar: de API antwoordt zelf, ook als dat een fout is
+  it.each([
+    { situatie: "404 van de API", status: 404, data: { message: "niet gevonden" } },
+    { situatie: "400 met platte tekst van de API", status: 400, data: "invalid hash" },
+    { situatie: "500 van de API", status: 500, data: { message: "Internal server error" } },
+  ])("$situatie is een antwoord van de API", ({ status, data }) => {
+    expect(isApiUnreachable(fetchError({ status, data }))).toBe(false);
+  });
+
+  it("een gewone fout in de code is geen onbereikbare API", () => {
+    expect(isApiUnreachable(new TypeError("x is undefined"))).toBe(false);
+  });
+
 });
 
 describe("formatDateList", () => {
