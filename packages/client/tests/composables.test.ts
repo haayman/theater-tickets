@@ -8,7 +8,7 @@
  * de globale $fetch van Nuxt (nuxtGlobals). EventSource is een nep-versie die
  * doet wat de server doet (helpers/eventSource). Er gaan geen echte verzoeken uit.
  */
-import { effectScope, nextTick } from "vue";
+import { effectScope, nextTick, ref } from "vue";
 import type { Mock } from "vitest";
 import { $fetch as ofetch } from "ofetch";
 import { nuxtGlobals } from "./helpers/vue";
@@ -157,6 +157,39 @@ describe("middleware", () => {
     await inloggenAls(admin);
     const { default: adminOnly } = await import("~/middleware/admin");
     expect(doorloop(adminOnly)).toBeUndefined();
+  });
+});
+
+describe("uitloggen op een beveiligde pagina", () => {
+  // de plugin kijkt zolang de app draait; hier stopt hij na elke test
+  let scope: ReturnType<typeof effectScope>;
+  afterEach(() => scope.stop());
+
+  /** de plugin draaien met de router op een pagina met deze route-records (ouder → kind) */
+  async function startPlugin(matched: { meta: Record<string, unknown> }[]) {
+    Object.assign(nuxt.router, { currentRoute: ref({ matched }) });
+    const { default: plugin } = await import("~/plugins/logoutRedirect.client");
+    scope = effectScope();
+    scope.run(() => (plugin as () => void)());
+  }
+
+  // zoals /beheer/gebruiker: beheer.vue (auth) met daarin gebruiker.vue (admin)
+  const gebruikersPagina = [{ meta: { middleware: "auth" } }, { meta: { middleware: "admin" } }];
+
+  it("stuurt na uitloggen naar de startpagina", async () => {
+    await inloggenAls(admin);
+    await startPlugin(gebruikersPagina);
+    useAuth().logout();
+    await nextTick();
+    expect(nuxt.navigatedTo).toEqual(["/"]);
+  });
+
+  it("laat je na uitloggen op een openbare pagina staan", async () => {
+    await inloggenAls(admin);
+    await startPlugin([{ meta: {} }]);
+    useAuth().logout();
+    await nextTick();
+    expect(nuxt.navigatedTo).toEqual([]);
   });
 });
 
