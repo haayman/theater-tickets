@@ -66,7 +66,7 @@ describe("useAuth", () => {
     nuxtFetch().mockRejectedValueOnce({
       data: { message: "Onbekende gebruiker of wachtwoord" },
     });
-    await expect(useAuth().login({ username: "x", password: "y" })).rejects.toThrow(
+    await expect(useAuth().login({ username: "beheer", password: crypto.randomUUID() })).rejects.toThrow(
       "Onbekende gebruiker of wachtwoord",
     );
   });

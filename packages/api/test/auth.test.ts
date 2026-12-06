@@ -102,10 +102,10 @@ describe("inloggen en sessies", () => {
     });
 
     it.each([
-      { situatie: "een verkeerd wachtwoord", username: "inlogtest", password: generatePassword() },
-      { situatie: "een onbekende gebruiker", username: "bestaat-niet", password: PASSWORD },
-    ])("met $situatie krijg je 401, zonder token en zonder sessie", async ({ username, password }) => {
-      const res = await login(browser(), username, password);
+      { situatie: "een verkeerd wachtwoord", username: "inlogtest", juistWachtwoord: false },
+      { situatie: "een onbekende gebruiker", username: "bestaat-niet", juistWachtwoord: true },
+    ])("met $situatie krijg je 401, zonder token en zonder sessie", async ({ username, juistWachtwoord }) => {
+      const res = await login(browser(), username, juistWachtwoord ? PASSWORD : generatePassword());
       expect(res.status).toBe(401);
       expect(res.body.token).toBeUndefined();
       expect(res.headers["set-cookie"]).toBeUndefined();

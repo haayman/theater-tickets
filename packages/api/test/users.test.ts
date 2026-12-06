@@ -254,10 +254,11 @@ describe("/api/user", () => {
 
     it("een wachtwoord dat de beheerder bij het aanmaken meestuurt, wordt niet gebruikt", async () => {
       const doorBeheerder = generatePassword();
+      const bert = { username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa" };
       const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
-        .send({ username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa", password: doorBeheerder });
+        .send({ ...bert, password: doorBeheerder });
       expect(res.status).toBe(200);
       expect(await wachtwoordKlopt(res.body.id, doorBeheerder)).toBe(false);
     });

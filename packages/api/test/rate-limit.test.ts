@@ -2,6 +2,7 @@ import request from "supertest";
 import { createTestApp, TestApp } from "./testApp.js";
 import getAuthToken from "./getAuthToken.js";
 import { DEFAULT_LIMIT } from "../src/rate-limit/rate-limit.js";
+import { generatePassword } from "../src/helpers/password.js";
 
 /**
  * Rate limiting (src/rate-limit). Echt: de app met de echte throttler (tellers in
@@ -34,6 +35,9 @@ function bezoeker(ip = `203.0.113.${volgendIp++}`) {
   };
 }
 
+/** een inlogpoging met een verkeerd wachtwoord (een willekeurig, zodat er geen in de code staat) */
+const verkeerdWachtwoord = (username: string) => ({ username, password: generatePassword() });
+
 /** doe hetzelfde verzoek `aantal` keer na elkaar; geeft de statussen */
 async function herhaal(aantal: number, verzoek: () => request.Test): Promise<number[]> {
   const statussen: number[] = [];
@@ -48,10 +52,10 @@ describe("inloggen", () => {
 
   it("na tien pogingen krijg je 429, met hoe lang je moet wachten", async () => {
     const anna = bezoeker();
-    const statussen = await herhaal(LIMIET, () => anna.post("/api/auth", { username: "anna", password: "fout" }));
+    const statussen = await herhaal(LIMIET, () => anna.post("/api/auth", verkeerdWachtwoord("anna")));
     expect(statussen.every((status) => status === 401)).toBe(true);
 
-    const res = await anna.post("/api/auth", { username: "anna", password: "fout" });
+    const res = await anna.post("/api/auth", verkeerdWachtwoord("anna"));
 
     expect(res.status).toBe(429);
     expect(res.headers["retry-after"]).toBeDefined();
@@ -59,16 +63,16 @@ describe("inloggen", () => {
 
   it("een andere bezoeker kan dan gewoon proberen", async () => {
     const anna = bezoeker();
-    await herhaal(LIMIET + 1, () => anna.post("/api/auth", { username: "anna", password: "fout" }));
+    await herhaal(LIMIET + 1, () => anna.post("/api/auth", verkeerdWachtwoord("anna")));
 
-    const res = await bezoeker().post("/api/auth", { username: "bert", password: "fout" });
+    const res = await bezoeker().post("/api/auth", verkeerdWachtwoord("bert"));
 
     expect(res.status).toBe(401);
   });
 
   it("de rest van de site blijft werken voor wie de limiet bereikt", async () => {
     const anna = bezoeker();
-    await herhaal(LIMIET + 1, () => anna.post("/api/auth", { username: "anna", password: "fout" }));
+    await herhaal(LIMIET + 1, () => anna.post("/api/auth", verkeerdWachtwoord("anna")));
 
     expect((await anna.get("/api/voorstelling")).status).toBe(200);
   });
@@ -82,7 +86,7 @@ describe("inloggen", () => {
       request(app.http)
         .post("/api/auth")
         .set("X-Forwarded-For", `10.0.0.${verzonnen++}, ${echtAdres}`)
-        .send({ username: "anna", password: "fout" }),
+        .send(verkeerdWachtwoord("anna")),
     );
 
     expect(statussen.at(-1)).toBe(429);
