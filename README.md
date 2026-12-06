@@ -435,19 +435,35 @@ in de eigen `docker-compose.yml`.
 
 ## Ontwikkelen
 
-Vereisten: pnpm, Docker en een MySQL-server. pnpm installeert de Node-versie uit
-`.nvmrc` zelf.
+Vereisten: pnpm en Docker. pnpm installeert de Node-versie uit `.nvmrc` zelf.
 
 ```sh
 pnpm install
 cp themes/semprecrescendo/.env.example themes/semprecrescendo/.env   # invullen
-pnpm dev:semprecrescendo       # Redis in Docker, dan API en site met het thema semprecrescendo
+pnpm dev:semprecrescendo       # MySQL en Redis in Docker, dan API en site met het thema semprecrescendo
 ```
 
 Instellingen die niet in `.env` passen, staan in `themes/<naam>/config/`
-(`development.js`). `.env` en `config/` staan niet in git. Een lege database krijgt
-zijn schema bij de eerste start van de API (de migraties); de gebruiker uit `.env`
-moet dan triggers en procedures mogen aanmaken.
+(`development.js`). `.env` en `config/` staan niet in git.
+
+MySQL en Redis draaien in Docker (`docker-compose.yml` in de root, los te starten
+met `pnpm docker:up`). MySQL is bereikbaar op `127.0.0.1:3307`: de database
+`tickets_dev`, gebruiker `tickets`, wachtwoord `tickets` (zie `dev/mysql-init.sql`).
+Alle thema's gebruiken die ene database, zodat je de sites met dezelfde
+voorstellingen en reserveringen kunt vergelijken. Een lege database krijgt zijn
+schema bij de eerste start van de API (de migraties).
+
+Gegevens van een andere database overzetten, bijvoorbeeld een export van de server.
+Doe dit vóór de eerste start van de API, of maak de database eerst leeg (`DROP
+DATABASE` en `CREATE DATABASE`):
+
+```sh
+deploy/export-database.sh <database> /tmp/export.sql.gz -h <server> -u <gebruiker> -p
+gunzip -c /tmp/export.sql.gz | docker compose exec -T mysql mysql -utickets -ptickets tickets_dev
+```
+
+Opnieuw beginnen met lege databases: `docker compose down -v` (verwijdert ook de
+wachtrijen in Redis).
 
 Een nieuw thema toevoegen aan de repository: maak `themes/<naam>` en voeg in
 `package.json` een script `dev:<naam>` toe.

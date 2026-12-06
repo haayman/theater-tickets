@@ -5,11 +5,11 @@
   "description": "Kaartverkoop voor theatergroepen; één app, een thema per organisatie",
   "scripts": {
     "build": "pnpm --filter @theater-tickets/api build && pnpm --filter @theater-tickets/client build",
-    "dev": "pnpm redis:up && pnpm --filter @theater-tickets/api build && pnpm --parallel --filter @theater-tickets/api --filter @theater-tickets/client dev",
+    "dev": "pnpm docker:up && pnpm --filter @theater-tickets/api build && pnpm --parallel --filter @theater-tickets/api --filter @theater-tickets/client dev",
     "dev:jatheater": "THEME_DIR=$PWD/themes/jatheater pnpm dev",
     "dev:plusleo": "THEME_DIR=$PWD/themes/plusleo pnpm dev",
     "dev:semprecrescendo": "THEME_DIR=$PWD/themes/semprecrescendo pnpm dev",
-    "redis:up": "docker compose up -d --wait redis"
+    "docker:up": "docker compose up -d --wait mysql redis"
   },
   "packageManager": "pnpm@12.26.0",
   "engines": {

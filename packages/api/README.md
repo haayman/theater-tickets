@@ -28,7 +28,7 @@ Het doel is om de zaal zo vol mogelijk te krijgen.
 ## requirements
 - MySQL; het schema bouwt de API zelf op bij het starten, uit de migraties in
   `database/migrations` (zie "Databasemigraties" in de README in de root)
-- Redis voor de queues: `pnpm dev` in de root start een container (zie `docker-compose.yml`); los met `pnpm redis:up`
+- MySQL en Redis: `pnpm dev` in de root start ze in Docker (zie `docker-compose.yml`); los met `pnpm docker:up`
 - Node.js 22 (zie `.nvmrc` in de root)
 
 Tijdens ontwikkelen staan de instellingen per organisatie in `themes/<naam>/.env`
