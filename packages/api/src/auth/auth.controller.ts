@@ -8,6 +8,7 @@ import { Auth, CurrentUser } from "./roles.guard.js";
 import { SessionService } from "./session.service.js";
 import { BULL_BOARD_COOKIE, BULL_BOARD_ROUTE, bullBoardToken } from "../queues/bull-board.js";
 import { secureCookies } from "../common/cookies.js";
+import { LoginLimit, PasswordCheckLimit } from "../rate-limit/rate-limit.js";
 
 @Controller("api/auth")
 export class AuthController {
@@ -22,6 +23,7 @@ export class AuthController {
    */
   @Post()
   @HttpCode(200)
+  @LoginLimit()
   async login(@Body() body: LoginDto, @Res({ passthrough: true }) res: Response) {
     const user = await this.em.findOne(User, { username: body.username });
     if (!user || !(await user.checkPassword(body.password))) {
@@ -64,6 +66,7 @@ export class AuthController {
 
   @Post("checkPassword")
   @HttpCode(200)
+  @PasswordCheckLimit()
   checkPassword(@Body() body: CheckPasswordDto) {
     return zxcvbn(body.password, body.userInputs);
   }

@@ -18,6 +18,7 @@ import { paymentNeeded } from "../payment/payment-needed.js";
 import type { JobQueue } from "../queues/queue-names.js";
 import { TicketHandler } from "./ticket-handler.js";
 import { CreateReserveringDto, UpdateReserveringDto } from "../dto/reservering.dto.js";
+import { MailLimit, PaymentLimit, ReserveringLimit } from "../rate-limit/rate-limit.js";
 
 @Controller("api/reservering")
 export class ReserveringController {
@@ -57,6 +58,7 @@ export class ReserveringController {
 
   @Post()
   @HttpCode(200)
+  @ReserveringLimit()
   async create(@Body() body: CreateReserveringDto, @CurrentUser() user?: User) {
     const em = this.em.fork();
     await em.begin();
@@ -157,6 +159,7 @@ export class ReserveringController {
 
   /** kaarten of betalingsherinnering opnieuw mailen */
   @Get(":id/resend")
+  @MailLimit()
   async resend(@Param("id") id: string) {
     await this.betalingen.synchroniseer(id);
     const reservering = await this.em.findOne(Reservering, { id }, { populate: Reservering.populate() });
@@ -174,6 +177,7 @@ export class ReserveringController {
 
   @Post(":id/newPayment")
   @HttpCode(200)
+  @PaymentLimit()
   async newPayment(@Param("id") id: string) {
     // misschien is er al betaald, maar is de webhook nog niet verwerkt
     await this.betalingen.synchroniseer(id);

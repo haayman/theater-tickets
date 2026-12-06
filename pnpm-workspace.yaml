@@ -30,6 +30,8 @@ catalog:
   "@nestjs/core": ^12.6.3
   "@nestjs/platform-express": ^12.6.3
   "@nestjs/testing": ^12.6.3
+  # rate limiting (per IP, of per gebruiker als die is ingelogd)
+  "@nestjs/throttler": ^6.8.0
   "@nuxt/eslint": ^1.17.0
   "@nuxt/eslint-config": ^1.17.0
   "@swc/core": ^1.16.22

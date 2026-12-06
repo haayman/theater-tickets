@@ -10,6 +10,7 @@ import { MailModule } from "./mail/mail.module.js";
 import { ReserveringModule } from "./reservering/reservering.module.js";
 import { LogModule } from "./log/log.module.js";
 import { ChangesModule } from "./changes/changes.module.js";
+import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ChangesModule } from "./changes/changes.module.js";
     ReserveringModule,
     LogModule,
     ChangesModule,
+    RateLimitModule,
   ],
 })
 export class AppModule {}

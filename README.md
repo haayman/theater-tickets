@@ -354,6 +354,42 @@ link alleen aan die persoon.
 Stuur het domein door naar `http://127.0.0.1:<CLIENT_PORT>`. De site geeft `/api`
 door aan de API.
 
+De proxy moet het adres van de bezoeker in `X-Forwarded-For` zetten: de API telt
+daarmee hoe vaak iemand iets probeert (rate limiting, bv. inloggen). Zonder die
+header delen alle bezoekers één teller, en wat een bezoeker zelf in de header zet,
+zou de API dan geloven.
+
+Caddy doet het vanzelf:
+
+```
+kaarten.voorbeeld.nl {
+    reverse_proxy 127.0.0.1:<CLIENT_PORT>
+}
+```
+
+Apache (`mod_proxy_http`) ook: die voegt `X-Forwarded-For` standaard toe
+(`ProxyAddHeaders On`):
+
+```apache
+<VirtualHost *:443>
+    ServerName kaarten.voorbeeld.nl
+    # … SSL-instellingen …
+    ProxyPreserveHost On
+    ProxyPass        / http://127.0.0.1:<CLIENT_PORT>/
+    ProxyPassReverse / http://127.0.0.1:<CLIENT_PORT>/
+</VirtualHost>
+```
+
+Bij nginx moet het erbij:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:<CLIENT_PORT>;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
 ## Beheer
 
 Voer de commando's uit in de map van de organisatie.

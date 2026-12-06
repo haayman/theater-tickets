@@ -37,6 +37,7 @@
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",
+    "@nestjs/throttler": "catalog:",
     "bcryptjs": "catalog:",
     "bullmq": "catalog:",
     "class-transformer": "catalog:",

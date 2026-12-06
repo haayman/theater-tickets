@@ -9,6 +9,7 @@ import { MailService } from "../mail/mail.service.js";
 import { generatePassword, isStrongPassword } from "../helpers/password.js";
 import { CreateUserDto, ForgottenDto, UpdateUserDto } from "../dto/user.dto.js";
 import { SessionService } from "../auth/session.service.js";
+import { MailLimit } from "../rate-limit/rate-limit.js";
 
 @Controller("api/user")
 export class UsersController {
@@ -118,6 +119,7 @@ export class UsersController {
    */
   @Post("forgotten")
   @HttpCode(200)
+  @MailLimit()
   async forgotten(@Body() { username }: ForgottenDto) {
     const user = await this.em.findOne(User, { username });
     if (!user) {

@@ -1,5 +1,6 @@
 import { Controller, Header, Query, Sse, type MessageEvent } from "@nestjs/common";
 import type { Observable } from "rxjs";
+import { SkipThrottle } from "@nestjs/throttler";
 import { ChangesService } from "./changes.service.js";
 
 @Controller("api/events")
@@ -21,6 +22,8 @@ export class ChangesController {
    * de frontend op via de gewone, beveiligde API.
    */
   @Sse()
+  // één verbinding die openblijft (en na een onderbreking vanzelf opnieuw verbindt)
+  @SkipThrottle()
   // nginx en andere reverse proxies bufferen antwoorden standaard; dan komen de
   // berichten pas aan als de buffer vol is. Deze header zet dat uit.
   @Header("X-Accel-Buffering", "no")

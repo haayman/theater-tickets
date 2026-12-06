@@ -49,6 +49,23 @@ describe("reservering", () => {
     );
   });
 
+  // de kolommen zijn varchar(255): langer zou MySQL afkappen of weigeren
+  it("weigert tekst die langer is dan in de database past", async () => {
+    const res = await request(app.http)
+      .post("/api/reservering")
+      .send({ ...geldig(), naam: "a".repeat(256), opmerking_gebruiker: "b".repeat(256) });
+
+    expect(res.status).toBe(400);
+    expect(res.text.split("\n")).toEqual(
+      expect.arrayContaining(["naam: mag maximaal 255 tekens zijn", "opmerking_gebruiker: mag maximaal 255 tekens zijn"]),
+    );
+  });
+
+  it("een naam van precies 255 tekens past", async () => {
+    const res = await request(app.http).post("/api/reservering").send({ ...geldig(), naam: "a".repeat(255) });
+    expect(res.status).toBe(200);
+  });
+
   it("negeert velden die de client niet mag zetten", async () => {
     const res = await request(app.http)
       .post("/api/reservering")
@@ -124,5 +141,15 @@ describe("mail", () => {
 
     expect(res.status).toBe(400);
     expect(res.text).toBe("uitvoeringIds: kies minstens één uitvoering");
+  });
+});
+
+describe("grootte van een verzoek", () => {
+  // de standaardgrens van Express (body-parser): 100 kB
+  it("een body van meer dan 100 kB wordt geweigerd", async () => {
+    const res = await request(app.http)
+      .post("/api/auth")
+      .send({ username: "anna", password: "a".repeat(101 * 1024) });
+    expect(res.status).toBe(413);
   });
 });

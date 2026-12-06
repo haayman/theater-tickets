@@ -9,6 +9,7 @@ import type { JobQueue } from "../queues/queue-names.js";
 import type { PaymentReceivedJob } from "../queues/processors/payment-received.processor.js";
 import { BetalingVerwerker } from "./betaling-verwerker.js";
 import { MollieWebhookDto } from "../dto/payment.dto.js";
+import { SkipThrottle } from "@nestjs/throttler";
 
 @Controller("api/payment")
 export class PaymentController {
@@ -24,6 +25,9 @@ export class PaymentController {
    */
   @Post("bank/:id")
   @HttpCode(200)
+  // Mollie stuurt webhooks voor alle klanten vanaf dezelfde adressen; de webhook
+  // zet alleen een job op de queue, die de status zelf bij Mollie ophaalt
+  @SkipThrottle()
   async bank(@Param("id") id: string, @Body() body: MollieWebhookDto) {
     winston.info(`Mollie-webhook voor ${id}`, body);
     const job: PaymentReceivedJob = { reservering_id: id, payment_id: body.id };
