@@ -5,6 +5,7 @@ import getAuthToken from "./getAuthToken.js";
 import { createVoorstelling, REFUNDABLE, VOLWASSENE, VRIJKAART } from "./reservering/createVoorstelling.js";
 import { beforeAllReserveringen, beforeEachReserveringen } from "./reservering/initialize.js";
 import { User, Voorstelling } from "../src/entities/index.js";
+import { generatePassword } from "../src/helpers/password.js";
 
 let app: TestApp;
 let voorstelling: Voorstelling;
@@ -116,19 +117,20 @@ describe("gebruiker", () => {
       username: "speler1",
       name: "Speler",
       email: "speler@mail.example",
-      password: "oud",
+      password: generatePassword(),
       role: "speler",
     });
     await em.flush();
 
+    const nieuw = generatePassword();
     const res = await request(app.http)
       .put(`/api/user/${user.id}?token=${user.getResetToken()}`)
-      .send({ password: "paarse-olifant-fietst-naar-Zwolle", role: "admin" });
+      .send({ password: nieuw, role: "admin" });
 
     expect(res.status).toBe(200);
     const na = await app.em.fork().findOneOrFail(User, { id: user.id });
     expect(na.role).toBe("speler");
-    expect(await na.checkPassword("paarse-olifant-fietst-naar-Zwolle")).toBe(true);
+    expect(await na.checkPassword(nieuw)).toBe(true);
   });
 });
 

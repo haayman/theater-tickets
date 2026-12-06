@@ -3,6 +3,7 @@ import { EntityManager } from "@mikro-orm/mysql";
 import request from "supertest";
 import { createTestApp, TestApp } from "./testApp.js";
 import { User } from "../src/entities/User.js";
+import { generatePassword } from "../src/helpers/password.js";
 import getAuthToken from "./getAuthToken.js";
 import faker from "community-faker";
 import nodemailerMock from "nodemailer-mock";
@@ -39,14 +40,14 @@ describe("/api/user", () => {
             username: "user1",
             name: faker.name.findName(),
             email: "user@plusleo.nl",
-            password: "test1",
+            password: generatePassword(),
             role: "speler",
           },
           {
             username: "user2",
             name: "User 2",
             email: "user2@plusleo.nl",
-            password: "test2",
+            password: generatePassword(),
             role: "speler",
           },
         ];
@@ -75,7 +76,7 @@ describe("/api/user", () => {
           username: "user1",
           name: faker.name.findName(),
           email: "user@plusleo.nl",
-          password: "test1",
+          password: generatePassword(),
           role: "speler",
         });
         await em.persist(user).flush();
@@ -216,21 +217,24 @@ describe("/api/user", () => {
   describe("wachtwoord: alleen de gebruiker zelf stelt het in", () => {
     beforeEach(() => nodemailerMock.mock.reset());
 
-    /** gebruiker in de database, met een bekend wachtwoord */
+    /** het wachtwoord dat de gebruiker al heeft; bij elke run een ander, zodat er geen in de code staat */
+    const OUD = generatePassword();
+
+    /** gebruiker in de database, met wachtwoord OUD */
     async function bestaandeGebruiker(role: "admin" | "speler" = "speler") {
       const user = em.create(User, {
         username: "anna",
         name: "Anna",
         email: "anna@mail.example",
-        password: "oud-wachtwoord",
+        password: OUD,
         role,
       });
       await em.persist(user).flush();
       return user;
     }
 
-    /** sterk genoeg voor de minimale eis (zxcvbn-score 3) */
-    const STERK = "paarse-olifant-fietst-naar-Zwolle";
+    /** sterk genoeg voor de minimale eis (zxcvbn-score 3); bij elke run een ander, zodat er geen in de code staat */
+    const STERK = generatePassword();
 
     const wachtwoordKlopt = async (id: string, wachtwoord: string) =>
       (await app.em.fork().findOneOrFail(User, { id })).checkPassword(wachtwoord);
@@ -249,12 +253,13 @@ describe("/api/user", () => {
     });
 
     it("een wachtwoord dat de beheerder bij het aanmaken meestuurt, wordt niet gebruikt", async () => {
+      const doorBeheerder = generatePassword();
       const res = await request(app.http)
         .post("/api/user/")
         .set("Authorization", authToken)
-        .send({ username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa", password: "door-beheerder" });
+        .send({ username: "bert", name: "Bert", email: "bert@mail.example", role: "kassa", password: doorBeheerder });
       expect(res.status).toBe(200);
-      expect(await wachtwoordKlopt(res.body.id, "door-beheerder")).toBe(false);
+      expect(await wachtwoordKlopt(res.body.id, doorBeheerder)).toBe(false);
     });
 
     it("een beheerder kan het wachtwoord van een ander niet wijzigen", async () => {
@@ -262,9 +267,9 @@ describe("/api/user", () => {
       const res = await request(app.http)
         .put(`/api/user/${anna.id}`)
         .set("Authorization", authToken)
-        .send({ password: "door-beheerder" });
+        .send({ password: generatePassword() });
       expect(res.status).toBe(403);
-      expect(await wachtwoordKlopt(anna.id, "oud-wachtwoord")).toBe(true);
+      expect(await wachtwoordKlopt(anna.id, OUD)).toBe(true);
     });
 
     it("een beheerder kan de rest wel wijzigen", async () => {
@@ -293,7 +298,7 @@ describe("/api/user", () => {
         .put(`/api/user/${anna.id}?token=${anna.getResetToken()}`)
         .send({ password: "anna1234" });
       expect(res.status).toBe(400);
-      expect(await wachtwoordKlopt(anna.id, "oud-wachtwoord")).toBe(true);
+      expect(await wachtwoordKlopt(anna.id, OUD)).toBe(true);
     });
 
     it("met de link uit de mail kan de gebruiker zijn wachtwoord instellen", async () => {
@@ -314,7 +319,7 @@ describe("gegevens opvragen met de link uit de wachtwoord-vergeten-mail", () => 
       username,
       name: username,
       email: `${username}@mail.example`,
-      password: "test-user-passphrase",
+      password: generatePassword(),
       role,
     });
     await em.persist(user).flush();
@@ -357,7 +362,7 @@ describe("gebruiker verwijderen", () => {
       username: "anna",
       name: "Anna",
       email: "anna@mail.example",
-      password: "test-user-passphrase",
+      password: generatePassword(),
       role: "speler",
     });
     await em.persist(anna).flush();
@@ -388,15 +393,15 @@ const UUR = 60 * MINUUT;
 const DAG = 24 * UUR;
 
 describe("de link om een wachtwoord in te stellen", () => {
-  /** sterk genoeg voor de minimale eis (zxcvbn-score 3) */
-  const STERK = "paarse-olifant-fietst-naar-Zwolle";
+  /** sterk genoeg voor de minimale eis (zxcvbn-score 3); bij elke run een ander, zodat er geen in de code staat */
+  const STERK = generatePassword();
 
   async function bestaandeGebruiker() {
     const user = em.create(User, {
       username: "anna",
       name: "Anna",
       email: "anna@mail.example",
-      password: "oud-wachtwoord",
+      password: generatePassword(),
       role: "admin",
     });
     await em.persist(user).flush();

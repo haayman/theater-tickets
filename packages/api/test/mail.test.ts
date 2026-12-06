@@ -2,6 +2,7 @@ import request from "supertest";
 import nodemailerMock from "nodemailer-mock";
 import { createTestApp, type TestApp } from "./testApp.js";
 import { User } from "../src/entities/User.js";
+import { generatePassword } from "../src/helpers/password.js";
 import { Voorstelling } from "../src/entities/Voorstelling.js";
 import { Reservering } from "../src/entities/Reservering.js";
 
@@ -33,7 +34,7 @@ beforeEach(async () => {
     username: "admin",
     name: "Beheerder",
     email: "admin@mail.example",
-    password: "geheim",
+    password: generatePassword(),
     role: "admin",
   });
   await em.flush();

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import request from "supertest";
 import bcrypt from "bcryptjs";
 import { createTestApp, TestApp } from "./testApp.js";
@@ -5,6 +6,7 @@ import getAuthToken from "./getAuthToken.js";
 import jwt from "jsonwebtoken";
 import config from "config";
 import { User } from "../src/entities/User.js";
+import { generatePassword } from "../src/helpers/password.js";
 
 let spelerToken, adminToken;
 
@@ -45,7 +47,8 @@ const MINUUT = 60 * 1000;
 const DAG = 24 * 60 * MINUUT;
 
 describe("inloggen en sessies", () => {
-  const PASSWORD = "test-login-passphrase";
+  // bij elke run een ander wachtwoord, zodat er geen in de code staat
+  const PASSWORD = generatePassword();
   let user: User;
 
   beforeEach(async () => {
@@ -99,7 +102,7 @@ describe("inloggen en sessies", () => {
     });
 
     it.each([
-      { situatie: "een verkeerd wachtwoord", username: "inlogtest", password: "wrong" },
+      { situatie: "een verkeerd wachtwoord", username: "inlogtest", password: generatePassword() },
       { situatie: "een onbekende gebruiker", username: "bestaat-niet", password: PASSWORD },
     ])("met $situatie krijg je 401, zonder token en zonder sessie", async ({ username, password }) => {
       const res = await login(browser(), username, password);
@@ -147,7 +150,7 @@ describe("inloggen en sessies", () => {
     });
 
     it("een token met een andere sleutel wordt niet geaccepteerd", async () => {
-      const vervalst = jwt.sign({ id: user.id, role: "admin", scope: "api" }, "een-andere-sleutel");
+      const vervalst = jwt.sign({ id: user.id, role: "admin", scope: "api" }, crypto.randomBytes(32).toString("hex"));
       const res = await request(app.http).get("/api/user").set("Authorization", `Bearer ${vervalst}`);
       expect(res.status).toBe(401);
     });
@@ -268,7 +271,7 @@ describe("inloggen en sessies", () => {
   });
 
   describe("na een nieuw wachtwoord", () => {
-    const NIEUW = "paarse-olifant-fietst-naar-Zwolle";
+    const NIEUW = generatePassword();
 
     it("zijn de andere sessies beëindigd, maar blijft de gebruiker zelf ingelogd", async () => {
       const laptop = browser();

@@ -113,14 +113,16 @@ describe("nieuw wachtwoord instellen", () => {
     const w = await openLink();
 
     const wachtwoord = w.findAll("input").at(-1)!;
-    await wachtwoord.setValue("lang-en-sterk-wachtwoord");
+    // bij elke run een ander, zodat er geen wachtwoord in de code staat
+    const nieuw = crypto.randomUUID();
+    await wachtwoord.setValue(nieuw);
     await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
 
     expect(nuxt.api.put).toHaveBeenCalledWith(
       "/user/u1?token=abc123",
-      expect.objectContaining({ password: "lang-en-sterk-wachtwoord" }),
+      expect.objectContaining({ password: nieuw }),
     );
   });
 

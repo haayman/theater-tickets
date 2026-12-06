@@ -38,7 +38,7 @@ const doorloop = (middleware: (to: never, from: never) => unknown) => middleware
 /** inloggen met een geslaagd antwoord van POST /auth */
 async function inloggenAls(user: Record<string, unknown>) {
   nuxtFetch().mockResolvedValueOnce({ token: "jwt-token", user });
-  await useAuth().login({ username: "beheer", password: "geheim" });
+  await useAuth().login({ username: "beheer", password: crypto.randomUUID() });
 }
 
 const unauthorized = () => Object.assign(new Error("Unauthorized"), { status: 401 });
