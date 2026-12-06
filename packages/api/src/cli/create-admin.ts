@@ -41,7 +41,7 @@ export async function createAdmin(
   // een onbekend wachtwoord tot de beheerder er zelf een instelt via de link
   const user = em.create(User, { ...data, password: generatePassword() } as User);
   await em.persist(user).flush();
-  return { user, link: user.getEditLink() };
+  return { user, link: user.getWelcomeLink() };
 }
 
 async function main(args: string[]) {

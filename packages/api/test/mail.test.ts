@@ -49,12 +49,15 @@ describe("POST /api/user/forgotten", () => {
     const [mail] = nodemailerMock.mock.getSentMail();
     expect(mail.subject).toMatch(/Wachtwoord vergeten/);
     expect(mail.to).toBe('"Beheerder" <admin@mail.example>');
-    expect(mail.html).toContain(admin.getEditLink());
+    const token = String(mail.html).match(new RegExp(`/forgotten/${admin.id}/([^"]+)"`))?.[1];
+    expect(admin.checkResetToken(token)).toBe(true);
   });
 
-  it("geeft 404 bij een onbekende gebruiker", async () => {
+  // anders is uit te zoeken welke gebruikersnamen bestaan
+  it("antwoordt bij een onbekende gebruiker hetzelfde, maar mailt niemand", async () => {
     const res = await request(app.http).post("/api/user/forgotten").send({ username: "onbekend" });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(200);
+    expect(res.text).toBe("mail verstuurd");
     expect(nodemailerMock.mock.getSentMail()).toHaveLength(0);
   });
 });

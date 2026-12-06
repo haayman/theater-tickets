@@ -15,6 +15,9 @@ import {
   Property,
 } from "@mikro-orm/decorators/legacy";
 
+const RESET_LINK_VALIDITY_MS = 60 * 60 * 1000; // een uur
+const WELCOME_LINK_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000; // een week
+
 export type IRole = "admin" | "speler" | "kassa";
 
 export type IUser = {
@@ -76,16 +79,46 @@ export class User {
     return differenceInMinutes(new Date(), new Date(timestamp)) >= 60;
   }
 
+  /** link uit "wachtwoord vergeten": een uur geldig */
   getEditLink() {
-    return `${getRoot()}/forgotten/${this.id}/${this.getHash()}`;
+    return this.passwordLink(RESET_LINK_VALIDITY_MS);
   }
 
-  getHash() {
+  /** link in de welkomstmail en van create-admin: een week geldig */
+  getWelcomeLink() {
+    return this.passwordLink(WELCOME_LINK_VALIDITY_MS);
+  }
+
+  private passwordLink(validityMs: number) {
+    return `${getRoot()}/forgotten/${this.id}/${this.getResetToken(validityMs)}`;
+  }
+
+  /**
+   * Token voor de link om zelf een wachtwoord in te stellen: verlooptijd en een
+   * handtekening (HMAC met de geheime sleutel) over id, verlooptijd en de huidige
+   * wachtwoord-hash. Niet uit te rekenen zonder de sleutel, en ongeldig zodra het
+   * wachtwoord verandert: de link werkt dus maar één keer.
+   */
+  getResetToken(validityMs = RESET_LINK_VALIDITY_MS): string {
+    const expires = Date.now() + validityMs;
+    return `${expires}.${this.resetSignature(expires)}`;
+  }
+
+  checkResetToken(token: string | undefined): boolean {
+    const [expires, signature] = (token ?? "").split(".");
+    if (!/^\d+$/.test(expires) || !signature || +expires < Date.now()) {
+      return false;
+    }
+    const expected = Buffer.from(this.resetSignature(+expires));
+    const given = Buffer.from(signature);
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  }
+
+  private resetSignature(expires: number): string {
     return crypto
-      .createHash("sha1")
-      .update("" + this.id)
-      .update(this.email)
-      .digest("hex");
+      .createHmac("sha256", config.get<string>("jwtPrivateKey"))
+      .update(`wachtwoord:${this.id}:${expires}:${this.password}`)
+      .digest("base64url");
   }
 
   isAdministrator() {

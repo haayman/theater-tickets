@@ -105,7 +105,7 @@ describe("gebruiker", () => {
     await em.flush();
 
     const res = await request(app.http)
-      .put(`/api/user/${user.id}?hash=${user.getHash()}`)
+      .put(`/api/user/${user.id}?token=${user.getResetToken()}`)
       .send({ password: "paarse-olifant-fietst-naar-Zwolle", role: "admin" });
 
     expect(res.status).toBe(200);

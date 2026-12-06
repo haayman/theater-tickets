@@ -47,13 +47,13 @@ export class UsersController {
   @Put(":id")
   async update(
     @Param("id") id: string,
-    @Query("hash") hash: string | undefined,
+    @Query("token") token: string | undefined,
     @CurrentUser() me: User | undefined,
     @Body() body: UpdateUserDto,
   ) {
     const user = await this.findOrFail(id);
     if (!me) {
-      this.checkHash(user, hash);
+      this.checkResetToken(user, token);
     }
     if (!me?.isAdministrator()) {
       // alleen een admin mag rollen toekennen (ook niet via de wachtwoord-vergeten-link)
@@ -74,7 +74,7 @@ export class UsersController {
   @Get(":id")
   async findOne(
     @Param("id") id: string,
-    @Query("hash") hash: string | undefined,
+    @Query("token") token: string | undefined,
     @CurrentUser() me: User | undefined,
   ) {
     const user = await this.em.findOne(User, { id });
@@ -82,8 +82,8 @@ export class UsersController {
       fail(404, "niet gevonden");
     }
     if (!me) {
-      // niet ingelogd: alleen met de hash uit de wachtwoord-vergeten-mail
-      this.checkHash(user, hash);
+      // niet ingelogd: alleen met het token uit de welkomst- of wachtwoord-vergeten-mail
+      this.checkResetToken(user, token);
       me = user;
     }
     if (!(me.isAdministrator() || me.id === id)) {
@@ -103,13 +103,17 @@ export class UsersController {
     return { status: "OK" };
   }
 
-  /** wachtwoord vergeten: mail met een link (met hash) om het wachtwoord te wijzigen */
+  /**
+   * Wachtwoord vergeten: mail met een link om het wachtwoord te wijzigen. Ook bij
+   * een onbekende gebruikersnaam hetzelfde antwoord: anders is uit te zoeken welke
+   * gebruikersnamen bestaan.
+   */
   @Post("forgotten")
   @HttpCode(200)
   async forgotten(@Body() { username }: ForgottenDto) {
     const user = await this.em.findOne(User, { username });
     if (!user) {
-      fail(404, "niet gevonden");
+      return "mail verstuurd";
     }
     await this.mail.send("password_forgotten", { email: user.email, naam: user.name }, "Wachtwoord vergeten", {
       user,
@@ -125,11 +129,9 @@ export class UsersController {
     return user;
   }
 
-  private checkHash(user: User, hash: string | undefined) {
-    if (!hash) {
-      fail(403, "no hash");
-    } else if (hash != user.getHash()) {
-      fail(403, "invalid hash");
+  private checkResetToken(user: User, token: string | undefined) {
+    if (!user.checkResetToken(token)) {
+      fail(403, "Deze link is verlopen of ongeldig. Vraag een nieuwe aan via 'Wachtwoord vergeten'.");
     }
   }
 }
