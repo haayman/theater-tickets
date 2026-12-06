@@ -5,9 +5,11 @@
       <VoorstellingList :voorstellingen="voorstellingen" />
     </template>
     <section v-else class="gesloten tt-panel">
-      <v-icon icon="mdi-drama-masks" size="48" class="gesloten__icon" />
       <h2>Gesloten</h2>
-      <p>Op dit moment zijn er geen voorstellingen waarvoor je kaarten kunt kopen. Kijk binnenkort nog eens.</p>
+      <p>
+        Op dit moment zijn er geen voorstellingen waarvoor je kaarten kunt kopen. Kijk binnenkort
+        nog eens.
+      </p>
     </section>
   </div>
 </template>
