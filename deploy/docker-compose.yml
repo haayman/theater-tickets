@@ -1,4 +1,4 @@
-# Eén organisatie: API, site, MySQL, Redis en een dagelijkse backup.
+# Eén organisatie: API, site, MySQL en Redis. Backups: cron op de host (README.md).
 # Uitleg en de inhoud van .env: zie "Installatie" in README.md.
 #
 # In dezelfde map:
@@ -6,7 +6,6 @@
 #   theme/       het thema (theme.json, public/, emails/); ander pad: THEME_DIR in .env
 #   config/      optioneel: production.js en/of local.js voor de API
 #   initdb/      database voor de eerste start
-#   backup.sh    het backupscript (deploy/backup.sh uit de repository)
 
 x-app: &app
   image: ghcr.io/haayman/theater-tickets:${TICKETS_TAG:-latest}
@@ -119,24 +118,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    networks: [backend]
-
-  backup:
-    image: mysql:8.4
-    restart: unless-stopped
-    entrypoint: ["bash", "/backup.sh"]
-    # de dumps zijn van deze gebruiker, zodat je ze zonder sudo kunt kopiëren
-    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
-    environment:
-      TZ: Europe/Amsterdam
-      MYSQL_PWD: ${DB_ROOT_PASSWORD}
-      BACKUP_TIME: ${BACKUP_TIME:-03:00}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
-    volumes:
-      - ./backup.sh:/backup.sh:ro
-      - ${BACKUP_DIR:-./backups}:/backups
-    depends_on:
-      mysql: { condition: service_healthy }
     networks: [backend]
 
 networks:

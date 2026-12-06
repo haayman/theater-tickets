@@ -18,7 +18,7 @@ logo, kleuren, mails).
 | `packages/api` | API: NestJS, MikroORM (MySQL), BullMQ (Redis) voor mail en betalingen |
 | `packages/client` | site en beheer: Nuxt met Vuetify |
 | `themes/<naam>` | thema per organisatie, zie [themes/README.md](themes/README.md) |
-| `deploy` | `docker-compose.yml` voor een server, backup- en databasescripts |
+| `deploy` | `docker-compose.yml` voor een server en databasescripts |
 
 De Docker-image `ghcr.io/haayman/theater-tickets` bevat de API en de site, zonder
 thema of instellingen. Bij elke merge naar `master` test GitHub Actions de code en
@@ -26,10 +26,11 @@ publiceert een nieuwe image (`:latest` en `:<commit>`).
 
 ## Installatie
 
-Per organisatie draaien vijf containers: API, site, MySQL, Redis en een
-backup-container. Het thema en de instellingen staan op de server en worden in de
-containers gekoppeld. MySQL en Redis zijn alleen intern bereikbaar; de site luistert
-op `127.0.0.1` voor een reverse proxy op dezelfde machine.
+Per organisatie draaien vier containers: API, site, MySQL en Redis. Een cronjob op
+de server maakt dagelijks een backup. Het thema en de instellingen staan op de
+server en worden in de containers gekoppeld. MySQL en Redis zijn alleen intern
+bereikbaar; de site luistert op `127.0.0.1` voor een reverse proxy op dezelfde
+machine.
 
 In de voorbeelden heet de organisatie `semprecrescendo`.
 
@@ -55,22 +56,20 @@ docker-compose.yml   de containers
 theme/               het thema (of een andere map, zie THEME_DIR)
 config/              optioneel: production.js en local.js
 initdb/              database voor de eerste start
-backup.sh            backupscript
-backups/             dagelijkse dumps
+backups/             dagelijkse dumps (zie Backups)
 ```
 
-### 2. docker-compose.yml en backup.sh
+### 2. docker-compose.yml
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/haayman/theater-tickets/master/deploy/docker-compose.yml
-curl -fsSLO https://raw.githubusercontent.com/haayman/theater-tickets/master/deploy/backup.sh
 ```
 
 <details>
 <summary>Inhoud van docker-compose.yml</summary>
 
 ```yaml
-# Eén organisatie: API, site, MySQL, Redis en een dagelijkse backup.
+# Eén organisatie: API, site, MySQL en Redis. Backups: cron op de host (README.md).
 # Uitleg en de inhoud van .env: zie "Installatie" in README.md.
 #
 # In dezelfde map:
@@ -78,7 +77,6 @@ curl -fsSLO https://raw.githubusercontent.com/haayman/theater-tickets/master/dep
 #   theme/       het thema (theme.json, public/, emails/); ander pad: THEME_DIR in .env
 #   config/      optioneel: production.js en/of local.js voor de API
 #   initdb/      database voor de eerste start
-#   backup.sh    het backupscript (deploy/backup.sh uit de repository)
 
 x-app: &app
   image: ghcr.io/haayman/theater-tickets:${TICKETS_TAG:-latest}
@@ -193,24 +191,6 @@ services:
       retries: 10
     networks: [backend]
 
-  backup:
-    image: mysql:8.4
-    restart: unless-stopped
-    entrypoint: ["bash", "/backup.sh"]
-    # de dumps zijn van deze gebruiker, zodat je ze zonder sudo kunt kopiëren
-    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
-    environment:
-      TZ: Europe/Amsterdam
-      MYSQL_PWD: ${DB_ROOT_PASSWORD}
-      BACKUP_TIME: ${BACKUP_TIME:-03:00}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
-    volumes:
-      - ./backup.sh:/backup.sh:ro
-      - ${BACKUP_DIR:-./backups}:/backups
-    depends_on:
-      mysql: { condition: service_healthy }
-    networks: [backend]
-
 networks:
   # database en Redis kunnen niet bij internet en zijn niet van buiten bereikbaar
   backend:
@@ -274,13 +254,6 @@ MAIL_PASSWORD=
 # dagen voor de uitvoering waarbinnen kaarten niet meer worden terugbetaald
 TERUGGAVE_TERMIJN=14
 
-# backups
-BACKUP_DIR=./backups
-BACKUP_UID=1000                         # eigenaar van de dumps (id -u)
-BACKUP_GID=1000                         # (id -g)
-# BACKUP_TIME=03:00
-# BACKUP_KEEP_DAYS=14
-
 # optioneel
 # TICKETS_TAG=latest                    # of een commit, om een versie vast te zetten
 # THEME_DIR=./theme                     # map van het thema
@@ -335,9 +308,22 @@ deploy/schema-init.sh > 01-schema.sql
 deploy/export-database.sh <database> 01-semprecrescendo.sql.gz -u <gebruiker> -p
 ```
 
+Een dump die op een andere manier is gemaakt, bijvoorbeeld met phpMyAdmin, bevat
+meestal `DEFINER=<gebruiker>@<host>` bij de procedure. Die gebruiker bestaat niet in
+de nieuwe MySQL. De import lukt dan wel, maar elke wijziging aan tickets faalt met
+`The user specified as a definer ... does not exist`. Haal `DEFINER` er eerst uit:
+
+```sh
+sed -i -E 's/DEFINER=`[^`]*`@`[^`]*` ?//g' 01-semprecrescendo.sql
+```
+
 Kopieer het naar `initdb/` op de server en maak het leesbaar:
 `chmod 644 initdb/*`. Een onleesbaar bestand geeft geen foutmelding maar een lege
 database.
+
+MySQL leest `initdb/` alleen bij de eerste start, als de database nog leeg is. Een
+aangepaste dump later opnieuw laden: `docker compose down -v` (verwijdert de
+database en de wachtrijen in Redis) en daarna opnieuw starten.
 
 ### 7. Starten
 
@@ -376,15 +362,30 @@ Voer de commando's uit in de map van de organisatie.
 | Bepaalde versie | `TICKETS_TAG=<commit>` in `.env`, dan `docker compose up -d --wait` |
 | Thema bijwerken | `git -C repo pull`, dan `docker compose restart api` (voor de mails) |
 | Status | `docker compose ps` |
-| Logs | `docker compose logs -f api` (of `client`, `mysql`, `backup`) |
+| Logs | `docker compose logs -f api` (of `client`, `mysql`) |
 | Herstarten | `docker compose restart api client` |
-| Direct een backup | `docker compose exec backup bash /backup.sh now` |
 
 ### Backups
 
-Elke dag om `BACKUP_TIME` (standaard 03:00) komt er een dump
-`tickets-<datum-tijd>.sql.gz` in `BACKUP_DIR`. Dumps ouder dan `BACKUP_KEEP_DAYS`
-(standaard 14) worden verwijderd. Kopieer ze regelmatig naar een andere machine.
+Een cronjob op de server maakt elke nacht een dump `backups/tickets-<datum>.sql.gz`
+en verwijdert dumps ouder dan 14 dagen. Zet met `crontab -e` deze twee regels in de
+crontab van een gebruiker die Docker mag gebruiken, met het pad naar de map van de
+organisatie:
+
+```
+SHELL=/bin/bash
+0 3 * * * cd /srv/tickets/semprecrescendo && umask 077 && set -o pipefail && docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF tickets' | sed -E 's/DEFINER=`[^`]*`@`[^`]*` ?//g' | gzip > backups/.dump.sql.gz && mv backups/.dump.sql.gz backups/tickets-$(date +\%F).sql.gz && find backups -name 'tickets-*.sql.gz' -mtime +14 -delete
+```
+
+- De `sed` haalt `DEFINER` uit de dump, zodat triggers en de procedure ook op een
+  andere server werken.
+- Mislukt de dump, dan komt er geen nieuw bestand en blijven de oude staan. Cron
+  mailt de foutmelding als `MAILTO` in de crontab staat.
+- Een backup met de hand: voer het deel na `0 3 * * *` uit in een shell, met `%` in
+  plaats van `\%`.
+- Meerdere organisaties op één server: een regel per map, op verschillende tijden.
+
+Kopieer de dumps regelmatig naar een andere machine.
 
 Terugzetten (overschrijft de huidige database):
 
