@@ -27,9 +27,6 @@ cd packages/client && pnpm lint && pnpm typecheck
 pnpm build
 ```
 
-Docker draait in deze omgeving soms alleen via `sg docker -c '<commando>'`
-(de shell is gestart vóór de groepswijziging).
-
 ## Werkwijze
 
 - Test **waarneembaar gedrag**: geslaagde acties, foutafhandeling en randgevallen;
