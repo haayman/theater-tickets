@@ -42,6 +42,14 @@ describe("bull-board", () => {
     expect(cookie).toMatch(/SameSite=Strict/i);
   });
 
+  // bull-board is middleware van een module, geen controller: ook daar de headers van helmet
+  it("de pagina mag alleen in de eigen site getoond worden en alleen eigen scripts laden", async () => {
+    const cookie = (await sessieCookie()).split(";")[0];
+    const res = await request(app.http).get("/api/queues").set("Cookie", cookie);
+    expect(res.headers["content-security-policy"]).toContain("frame-ancestors 'self'");
+    expect(res.headers["content-security-policy"]).toContain("script-src 'self'");
+  });
+
   it("met de cookie is het overzicht te openen", async () => {
     const cookie = (await sessieCookie()).split(";")[0];
     expect((await request(app.http).get("/api/queues").set("Cookie", cookie)).status).toBe(200);

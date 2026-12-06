@@ -20,6 +20,8 @@ catalog:
   "@bull-board/api": ^9.14.0
   "@bull-board/express": ^9.14.0
   "@bull-board/nestjs": ^9.14.0
+  # lettertype van alle sites, zelf geserveerd (niet van Google)
+  "@fontsource/inter": ^5.3.1
   "@mdi/font": ^7.4.47
   "@mikro-orm/core": ^7.2.13
   "@mikro-orm/decorators": ^7.2.13
@@ -66,6 +68,8 @@ catalog:
   jsonwebtoken: ^9.0.3
   localtunnel: ^2.0.2
   mollie-api-typescript: ^1.12.49
+  # security headers voor de API
+  helmet: ^8.3.0
   morgan: ^1.12.1
   nodemailer-mock: ^2.3.2
   # eigen verbinding voor de migraties (multipleStatements); zelfde versie als @mikro-orm/mysql
@@ -73,6 +77,8 @@ catalog:
   nodemailer: ^10.6.2
   nodemon: ^3.1.14
   nuxt: ^4.7.1
+  # security headers (CSP met nonce, HSTS, …) voor de site
+  nuxt-security: ^2.7.0
   ofetch: ^1.5.1
   qr-image: ^3.2.0
   reflect-metadata: ^0.2.2
@@ -92,3 +98,6 @@ catalog:
   zxcvbn: ^4.4.2
 
 # Afwijkende majors voor packages/api (nog te upgraden)
+
+minimumReleaseAgeExclude:
+  - "@fontsource/inter@5.3.1"

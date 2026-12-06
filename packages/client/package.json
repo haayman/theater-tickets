@@ -21,6 +21,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@fontsource/inter": "catalog:",
     "@mdi/font": "catalog:",
     "@tiptap/pm": "catalog:",
     "@tiptap/starter-kit": "catalog:",
@@ -29,6 +30,7 @@
     "date-fns": "catalog:",
     "dotenv": "catalog:",
     "nuxt": "catalog:",
+    "nuxt-security": "catalog:",
     "ofetch": "catalog:",
     "sanitize-html": "catalog:",
     "validator": "catalog:",

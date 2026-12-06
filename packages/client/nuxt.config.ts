@@ -29,16 +29,6 @@ const config = defineNuxtConfig({
           content: process.env.npm_package_description || "",
         },
       ],
-      link: [
-        // lettertype voor alle sites; een site kan in haar thema een eigen
-        // lettertype meegeven (fonts, zie plugins/vuetify.ts)
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
-        { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
-        },
-      ],
     },
 
     // pageTransition: { name: "page", mode: "out-in" },
@@ -66,9 +56,65 @@ const config = defineNuxtConfig({
   /*
    ** Nuxt.js modules
    */
-  modules: ["@nuxt/eslint", "vuetify-nuxt-module"],
+  modules: ["@nuxt/eslint", "vuetify-nuxt-module", "nuxt-security"],
 
-  css: ["@mdi/font/css/materialdesignicons.css", resolve(layerDir, "app/assets/scss/main.scss")],
+  /*
+   ** Security headers (nuxt-security). De CSP laat alleen scripts toe met de nonce
+   ** van het verzoek (en wat die scripts zelf laden: strict-dynamic). Styles inline
+   ** (Vuetify zet het thema in een <style>), lettertypes alleen van de eigen site,
+   ** afbeeldingen ook van elders (posters, de mail in het voorbeeld). Alleen de
+   ** eigen site mag de pagina's in een frame tonen. Wat de module verder kan,
+   ** doet de API al (rate limiting, invoer, CORS).
+   */
+  security: {
+    headers: {
+      contentSecurityPolicy: {
+        "default-src": ["'self'"],
+        "script-src": ["'self'", "'nonce-{{nonce}}'", "'strict-dynamic'"],
+        "script-src-attr": ["'none'"],
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "font-src": ["'self'", "data:"],
+        "img-src": ["'self'", "data:", "https:"],
+        "connect-src": ["'self'"],
+        "frame-src": ["'self'"],
+        "frame-ancestors": ["'self'"],
+        "form-action": ["'self'"],
+        "object-src": ["'none'"],
+        "base-uri": ["'none'"],
+        // de servers draaien achter https; HSTS regelt de rest
+        "upgrade-insecure-requests": false,
+      },
+      // anders geen posters van een ander domein
+      crossOriginEmbedderPolicy: false,
+      // logo en poster staan in de mails: een webmail in de browser laadt ze van een ander domein
+      crossOriginResourcePolicy: "cross-origin",
+    },
+    rateLimiter: false,
+    // zou rich text op weg naar /api afkeuren; de API valideert zelf
+    xssValidator: false,
+    corsHandler: false,
+    requestSizeLimiter: false,
+    // console-meldingen blijven in de build (de module haalt ze anders weg)
+    removeLoggers: false,
+  },
+
+  // /api: de headers van de API zelf (helmet) gaan ongewijzigd door
+  routeRules: {
+    "/api/**": { security: { headers: false } },
+  },
+
+  // tijdens ontwikkelen geen CSP: Vite laadt scripts en HMR (websocket op een andere poort) zonder nonce
+  $development: {
+    security: { headers: { contentSecurityPolicy: false } },
+  },
+
+  css: [
+    "@mdi/font/css/materialdesignicons.css",
+    // lettertype voor alle sites, zelf geserveerd (niet van Google); een thema kan
+    // een eigen lettertype meegeven in zijn site.css (zie themes/README.md)
+    ...[400, 500, 600, 700, 800].map((weight) => `@fontsource/inter/${weight}.css`),
+    resolve(layerDir, "app/assets/scss/main.scss"),
+  ],
 
   // Vuetify via de module; md3-blueprint en het thema van de organisatie zet
   // plugins/vuetify.ts (vuetify:before-create)

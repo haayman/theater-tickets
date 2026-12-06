@@ -52,6 +52,7 @@
     "jsonwebtoken": "catalog:",
     "localtunnel": "catalog:",
     "mollie-api-typescript": "catalog:",
+    "helmet": "catalog:",
     "morgan": "catalog:",
     "mysql2": "catalog:",
     "nodemailer": "catalog:",
