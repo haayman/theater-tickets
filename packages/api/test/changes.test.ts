@@ -177,6 +177,19 @@ describe("GET /api/events", () => {
     expect(headers["x-accel-buffering"]).toBe("no"); // geen buffering in een reverse proxy
     expect(text).toContain(`data: ${JSON.stringify({ type: "uitvoering", id: uitvoeringId() })}`);
   });
+
+  // de WordPress-plugin op de site van de organisatie (een ander domein) luistert ook mee;
+  // zonder cookies, en er gaan alleen ids van uitvoeringen en voorstellingen over de lijn
+  it("mag vanaf elke site worden gevolgd (CORS), zonder cookies", async () => {
+    const { headers } = await listen("/api/events", (text) => text.includes("event: connected"), async () => undefined);
+    expect(headers["access-control-allow-origin"]).toBe("*");
+    expect(headers["access-control-allow-credentials"]).toBeUndefined();
+  });
+
+  it("de rest van de API blijft zonder CORS", async () => {
+    const res = await request(app.http).get("/api/voorstelling").set("Origin", "https://theater.example");
+    expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+  });
 });
 
 describe("de stroom zelf", () => {

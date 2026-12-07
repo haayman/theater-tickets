@@ -156,11 +156,17 @@ const wachtlijst = computed(() => {
   );
 });
 
-const uitvoering_id = computed(
-  () =>
-    reservering.value?.uitvoering_id ||
-    (route.query?.uitvoering_id ? +route.query.uitvoering_id : null),
-);
+/**
+ * De datum uit de link (?uitvoering_id=…, bv. vanuit de WordPress-plugin): alleen
+ * een uitvoering van deze voorstelling die nog te koop is.
+ */
+const uitvoeringIdFromLink = computed(() => {
+  const id = Number(route.query?.uitvoering_id);
+  const fromLink = props.voorstelling.uitvoeringen.find((uitvoering) => uitvoering.id === id);
+  return fromLink?.verkoopbaar ? id : null;
+});
+
+const uitvoering_id = computed(() => reservering.value?.uitvoering_id || uitvoeringIdFromLink.value);
 
 const uitvoering = computed(() => {
   return props.voorstelling.uitvoeringen.find((u) => u.id === uitvoering_id.value);
