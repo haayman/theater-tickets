@@ -208,6 +208,48 @@ describe("Reserveren: nieuwe reservering", () => {
   });
 });
 
+// de WordPress-plugin linkt per speeldatum naar /voorstelling/<id>?uitvoering_id=<uitvoering>
+describe("Reserveren: een datum uit de link", () => {
+  /** een voorstelling met drie uitvoeringen: over een maand, over twee maanden en een voorbije */
+  function drieUitvoeringen() {
+    return new Voorstelling({
+      id: 1,
+      title: "De Notenkraker",
+      prijzen: [volwassene],
+      uitvoeringen: [
+        { id: 11, aanvang: addDays(new Date(), 30), aantal_plaatsen: 40, vrije_plaatsen: 10 },
+        { id: 12, aanvang: addDays(new Date(), 60), aantal_plaatsen: 40, vrije_plaatsen: 10 },
+        { id: 13, aanvang: addDays(new Date(), -1), aantal_plaatsen: 40, vrije_plaatsen: 10 },
+      ],
+    });
+  }
+
+  /** het formulier geopend via een link met ?uitvoering_id=… */
+  function viaLink(uitvoeringId: string, reservering = new Reservering()) {
+    nuxt = nuxtGlobals({ route: { params: {}, query: { uitvoering_id: uitvoeringId }, name: "voorstelling-id" } });
+    return mountReserveren(reservering, drieUitvoeringen());
+  }
+
+  it("een nieuwe reservering krijgt de datum uit de link", () => {
+    const { reservering } = viaLink("12");
+    expect(reservering.uitvoering_id).toBe(12);
+  });
+
+  it.each([
+    { situatie: "een uitvoering van een andere voorstelling", uitvoeringId: "99" },
+    { situatie: "een voorbije uitvoering", uitvoeringId: "13" },
+  ])("met $situatie in de link is er nog geen datum gekozen", ({ uitvoeringId }) => {
+    const { reservering } = viaLink(uitvoeringId);
+    expect(reservering.uitvoering_id).toBeNull();
+  });
+
+  it("een bestaande reservering houdt haar eigen datum", () => {
+    const bestaande = new Reservering({ id: "r1", uitvoering: { id: 11 } } as never);
+    const { reservering } = viaLink("12", bestaande);
+    expect(reservering.uitvoering_id).toBe(11);
+  });
+});
+
 describe("Reserveren: annuleren", () => {
   /** een bestaande reservering met 2 kaarten */
   function bestaande(extra: Partial<Reservering> = {}) {
