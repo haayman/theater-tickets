@@ -27,6 +27,11 @@ export class ChangesController {
   // nginx en andere reverse proxies bufferen antwoorden standaard; dan komen de
   // berichten pas aan als de buffer vol is. Deze header zet dat uit.
   @Header("X-Accel-Buffering", "no")
+  // de WordPress-plugin (op de site van de organisatie, een ander domein) volgt
+  // de beschikbaarheid ook. Veilig voor elke site: zonder cookies (geen
+  // Allow-Credentials), en er gaan alleen ids over de lijn. De rest van de API
+  // heeft geen CORS.
+  @Header("Access-Control-Allow-Origin", "*")
   events(@Query("reservering") reservering?: string): Observable<MessageEvent> {
     return this.changes.events(reservering || undefined);
   }
