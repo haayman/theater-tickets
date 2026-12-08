@@ -203,6 +203,14 @@ describe("useAPI", () => {
     await expect(useAPI().get("/voorstelling")).rejects.toBeInstanceOf(ApiUnreachableError);
   });
 
+  // het voorbeeld van een mail (POST /mail met test) is wél een HTML-pagina van de API
+  it("geeft een HTML-pagina door als het verzoek er een verwacht", async () => {
+    const mail = "<!DOCTYPE html><html><body>mail</body></html>";
+    fetchMock.mockResolvedValueOnce(mail);
+    await expect(useAPI().post("/mail", { test: true }, { html: true })).resolves.toBe(mail);
+    expect(fetchMock.mock.calls[0]![1]).not.toHaveProperty("html");
+  });
+
   it("blijft ingelogd bij andere fouten", async () => {
     await inloggenAls(admin);
     fetchMock.mockRejectedValueOnce(Object.assign(new Error("Bad Request"), { status: 400 }));
