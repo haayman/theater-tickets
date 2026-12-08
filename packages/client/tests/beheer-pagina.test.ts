@@ -179,6 +179,8 @@ describe("mail aan bezoekers", () => {
     expect(nuxt.api.post).toHaveBeenCalledWith(
       "/mail",
       expect.objectContaining({ uitvoeringIds: [11], test: true, previewOnly: false }),
+      // het antwoord is de mail zelf, een HTML-pagina
+      { html: true },
     );
     // het voorbeeld staat in een iframe, met de eigen opmaak van de mail
     expect(w.find("iframe").attributes("srcdoc")).toContain("Hallo Beheerder");
@@ -217,7 +219,9 @@ describe("mail aan bezoekers", () => {
 
     await w.find("form").trigger("submit");
     await flushPromises();
-    expect(nuxt.api.post).toHaveBeenCalledWith("/mail", expect.objectContaining({ test: true, previewOnly: true }));
+    expect(nuxt.api.post).toHaveBeenCalledWith("/mail", expect.objectContaining({ test: true, previewOnly: true }), {
+      html: true,
+    });
     expect(w.find("iframe").attributes("srcdoc")).toContain("Hallo Beheerder");
   });
 

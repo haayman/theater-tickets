@@ -3,20 +3,24 @@ import { ApiUnreachableError, isHtmlPage } from "~/utils/apiError";
 
 type RestMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/** html: het antwoord is bewust een HTML-pagina (het voorbeeld van een mail) */
+type ApiOptions = FetchOptions<"json"> & { html?: boolean };
+
 export function useAPI() {
   const { getAuthorizationHeader, isAuthenticated, isUnauthorized, refresh } = useAuth();
   const config = useRuntimeConfig();
   const url = config.public.api.base;
 
-  async function send<T>(path: string, method: RestMethod, options?: FetchOptions<"json">) {
+  async function send<T>(path: string, method: RestMethod, options: ApiOptions = {}) {
+    const { html = false, ...fetchOptions } = options;
     const headers = getAuthorizationHeader();
     const result = await $fetch<T>(`${url}${path}`, {
       method,
       headers,
-      ...options,
+      ...fetchOptions,
     });
-    // een HTML-pagina komt niet van de API (zie utils/apiError)
-    if (isHtmlPage(result)) throw new ApiUnreachableError();
+    // een onverwachte HTML-pagina komt niet van de API (zie utils/apiError)
+    if (!html && isHtmlPage(result)) throw new ApiUnreachableError();
     return result;
   }
 
@@ -25,7 +29,7 @@ export function useAPI() {
    * access-token waarschijnlijk verlopen: één keer verversen en opnieuw proberen.
    * Lukt verversen niet omdat de sessie voorbij is, dan is de gebruiker uitgelogd.
    */
-  async function fetch<T>(path: string, method: RestMethod, options?: FetchOptions<"json">) {
+  async function fetch<T>(path: string, method: RestMethod, options?: ApiOptions) {
     try {
       return await send<T>(path, method, options);
     } catch (error) {
@@ -34,11 +38,11 @@ export function useAPI() {
     }
   }
 
-  function post<T>(path: string, data: Record<string, unknown>, options?: FetchOptions<"json">) {
+  function post<T>(path: string, data: Record<string, unknown>, options?: ApiOptions) {
     return fetch<T>(path, "POST", { body: data, ...options });
   }
 
-  function put<T>(path: string, data: Record<string, unknown>, options?: FetchOptions<"json">) {
+  function put<T>(path: string, data: Record<string, unknown>, options?: ApiOptions) {
     return fetch<T>(path, "PUT", { body: data, ...options });
   }
 
@@ -46,7 +50,7 @@ export function useAPI() {
     return fetch<T>(path, "DELETE");
   }
 
-  function get<T>(path: string, options?: FetchOptions<"json">) {
+  function get<T>(path: string, options?: ApiOptions) {
     return fetch<T>(path, "GET", {
       ...options,
       // onRequest({ request, options }) {

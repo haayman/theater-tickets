@@ -190,13 +190,18 @@ async function submit() {
   }
 
   try {
-    const data = await post<string>("/mail", {
-      uitvoeringIds: uitvoeringIds.value,
-      subject: subject.value,
-      content: content.value,
-      test: test.value,
-      previewOnly: previewOnly.value,
-    });
+    const data = await post<string>(
+      "/mail",
+      {
+        uitvoeringIds: uitvoeringIds.value,
+        subject: subject.value,
+        content: content.value,
+        test: test.value,
+        previewOnly: previewOnly.value,
+      },
+      // bij een test is het antwoord de mail zelf, een HTML-pagina
+      { html: test.value },
+    );
     result.value = test.value ? { preview: data } : { message: data };
   } catch (e) {
     error.value = parseError(e);
