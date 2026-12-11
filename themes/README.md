@@ -85,6 +85,12 @@ naam in `emails/` van het thema gaat voor, bijvoorbeeld `partials/footer.ejs` vo
 een eigen voettekst of `css/site.css` voor extra opmaak. Zet in `emails/css/site.css`
 geen CSS-variabelen: veel mailprogramma's ondersteunen ze niet.
 
+Het onderwerp van een mail over een bestelling komt uit de code ("Je kaarten voor …").
+Een thema kan het vervangen met `emails/subjects/<mail>.ejs`, bijvoorbeeld
+`subjects/ticket.ejs` en `subjects/confirmationPayment.ejs`, met dezelfde gegevens als de
+mail. Het is platte tekst: gebruik `<%- … %>` (`<%= … %>` maakt van `&` een `&amp;`).
+Voorbeeld: `semprecrescendo-oliebollen/emails/subjects/`.
+
 ## Een thema maken
 
 Kopieer een bestaand thema en pas `theme.json`, de bestanden in `public/` en

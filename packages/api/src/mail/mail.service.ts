@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import winston from "winston";
 import { Mailer, type MailMessage } from "./mailer.js";
-import { reserveringMailParams } from "./reservering-mail.js";
+import { reserveringMailParams, reserveringSubject } from "./reservering-mail.js";
 import { formatMoney } from "../helpers/money.js";
 import type { Reservering } from "../entities/Reservering.js";
 import type { JobQueue } from "../queues/queue-names.js";
@@ -48,8 +48,9 @@ export class MailService {
    * - `params.to`: naar een ander adres
    * - `params.log === false`: geen logregel (bv. als de reservering net verwijderd is)
    */
-  async sendReservering(reservering: Reservering, templateName: string, subject: string, params: any = {}) {
+  async sendReservering(reservering: Reservering, templateName: string, defaultSubject: string, params: any = {}) {
     try {
+      const subject = await reserveringSubject(reservering, templateName, defaultSubject);
       const to = params.to ? { email: params.to } : { email: reservering.email, naam: reservering.naam };
       const log = params.log === false ? undefined : { reserveringId: reservering.id, tekst: `Mail '${subject}' verzonden` };
       await this.send("index", to, subject, reserveringMailParams(reservering, templateName, params), log);

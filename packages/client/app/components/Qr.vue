@@ -1,8 +1,8 @@
 <template>
   <section class="qr tt-panel">
-    <h2 class="tt-section-title">Toegangsbewijs</h2>
+    <h2 class="tt-section-title">{{ texts.qrTitle }}</h2>
     <img :src="url" :alt="`QR-code van de reservering van ${reservering.naam}`" class="qr__image" >
-    <p class="qr__hint">Laat deze code zien bij de ingang, op je telefoon of geprint.</p>
+    <p class="qr__hint">{{ texts.qrHint }}</p>
   </section>
 </template>
 
@@ -13,6 +13,7 @@ const { reservering } = defineProps<{
   reservering: Reservering;
 }>();
 
+const { texts } = useAppConfig();
 const url = computed(() => `/api/reservering/${reservering.id}/qr`);
 </script>
 

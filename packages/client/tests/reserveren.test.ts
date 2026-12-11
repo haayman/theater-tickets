@@ -14,6 +14,7 @@ import { nuxtGlobals } from "./helpers/vue";
 import { mountOptions } from "./helpers/mount";
 import Reserveren from "~/components/Reserveren.vue";
 import { Reservering, Voorstelling } from "~/models";
+import { defaultTexts } from "~/utils/texts";
 
 const volwassene = { id: "1", description: "volwassenen", prijs: 10 };
 const kind = { id: "2", description: "kinderen", prijs: 5 };
@@ -293,5 +294,16 @@ describe("Reserveren: annuleren", () => {
     await flushPromises();
 
     expect(nuxt.router.push).toHaveBeenCalledWith({ name: "reserveren-id-details", params: { id: "r1" } });
+  });
+});
+
+// een Nuxt-laag (bv. de oliebollenactie) zet eigen teksten in app.config.ts
+describe("Reserveren: teksten per organisatie", () => {
+  it("de kop van een nieuwe bestelling komt uit de app-config", () => {
+    vi.stubGlobal("useAppConfig", () => ({ texts: { ...defaultTexts, orderTitle: "Oliebollen bestellen" } }));
+
+    const { wrapper } = mountReserveren();
+
+    expect(wrapper.find("h2").text()).toBe("Oliebollen bestellen");
   });
 });

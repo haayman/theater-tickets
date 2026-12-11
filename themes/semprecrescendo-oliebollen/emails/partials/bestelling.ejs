@@ -1,0 +1,100 @@
+<%#
+  De bestelling oliebollen: wat er besteld is, betaald of niet, en ophalen
+  (met de QR-code voor de kraam) of bezorgen (met het adres). De bezorging is
+  de prijs met "bezorg" in de naam; het adres staat in opmerking_gebruiker.
+  Datum en ophaalplek uit het beheer (de uitvoering, de locatie); de tijden
+  staan vast, net als in packages/client-oliebollen/app/utils/times.ts.
+%>
+<%
+  const isBezorging = (ticket) => /bezorg/i.test(ticket.prijs.description);
+  const regels = reservering.ticketAggregates.filter((ticket) => ticket.aantal);
+  const pakketten = regels.filter((ticket) => !isBezorging(ticket));
+  const bezorgen = regels.some(isBezorging);
+  const totaal = regels.reduce((som, ticket) => som + ticket.aantal * ticket.prijs.prijs, 0);
+  const openstaand = reservering.openstaandBedrag > 0;
+  const dag = format(reservering.uitvoering.aanvang, "EEEE d MMMM", { locale: nl });
+%>
+<tr>
+  <td>
+    <table class="row card">
+      <tr class="card-body">
+        <td>
+          <p>Hierbij bevestigen we je bestelling voor versgebakken oliebollen bij Muziekvereniging Sempre Crescendo:</p>
+          <table class="table">
+            <tr>
+              <th>Bestelling</th>
+              <td><% pakketten.forEach((ticket) => { %><%= ticket.aantal > 1 ? `${ticket.aantal} × ` : "" %><%= ticket.prijs.description %><br /><% }) %><% if (bezorgen) { %>Bezorging aan huis<% } %></td>
+            </tr>
+            <tr>
+              <th>Bedrag</th>
+              <td><%= formatMoney(totaal) %></td>
+            </tr>
+          </table>
+          <% if (openstaand) { %>
+          <p><strong>Je bestelling is nog niet betaald.</strong> Nog te betalen: <%= formatMoney(reservering.openstaandBedrag) %></p>
+          <p><a class="btn btn-primary" href="<%= reservering.getBetalingUrl() %>">Betalen</a></p>
+          <% } else { %>
+          <p>Je bestelling is reeds betaald.</p>
+          <% } %>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td>
+    <table class="row card">
+      <tr class="card-body">
+        <td>
+          <% if (bezorgen) { %>
+          <p>We leveren de oliebollen op <strong><%= dag %> tussen 10.00 en 16.00 uur</strong> bij jou thuis.</p>
+          <p>Ben je niet thuis? Dan plaatsen we je bestelling bij de voordeur.</p>
+          <% if (reservering.opmerking_gebruiker) { %>
+          <p><strong>Bezorgadres:</strong><br /><%= reservering.opmerking_gebruiker %></p>
+          <% } %>
+          <% } else { %>
+          <p>Je kunt je bestelling op <strong><%= dag %> tussen 9.00 en 15.00 uur</strong> ophalen.</p>
+          <% if (voorstelling.locatie) { %>
+          <p><strong>Ophaallocatie:</strong></p>
+          <div><%- voorstelling.locatie %></div>
+          <% } %>
+          <% } %>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<% if (!bezorgen && !openstaand) { %>
+<tr>
+  <td>
+    <table class="row card ticket">
+      <tr class="stack">
+        <td class="ticket-qr">
+          <a href="<%= reservering.getTicketUrl() %>"><img src="<%= reservering.getQrUrl() %>" alt="QR-code voor het ophalen" width="160" height="160" /></a>
+        </td>
+        <td class="ticket-info">
+          <strong>Bewaar deze mail goed!</strong><br />
+          Laat deze code zien als je je bestelling komt ophalen, op je telefoon of geprint.
+          Geen code te zien? Open <a href="<%= reservering.getTicketUrl() %>">je bestelling online</a>.
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<% } %>
+<tr>
+  <td>
+    <table class="row card">
+      <tr class="card-body">
+        <td>
+          <p>
+            Met het bestellen van oliebollen steun je Muziekvereniging Sempre Crescendo. Ons doel is om mensen in
+            Diepenveen e.o. te verbinden via muziek. Naast onze optredens zetten we ons ook in voor muziekonderwijs in
+            het dorp. De opbrengst van de oliebollenactie draagt hieraan bij.
+          </p>
+          <p><strong>Geniet van de oliebollen en hartelijk dank voor je steun!</strong></p>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

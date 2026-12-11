@@ -4,6 +4,7 @@
  * Echt: de Vue-API's (ref, computed, …) en useNotifyBus.
  * Nep, met vaste waarden die een suite kan overschrijven:
  * - useRuntimeConfig: dezelfde public-config als nuxt.config (api.base "/api")
+ * - useAppConfig: de standaardteksten (app/utils/texts.ts)
  * - useRouter/useRoute: een router die alleen bijhoudt waarheen genavigeerd wordt
  * - useCookie en useState: een ref per naam
  * - navigateTo: registreert de bestemming (navigatedTo) en de opties (navigateOptions)
@@ -27,6 +28,7 @@ import * as paymentStatusUtils from "../../app/utils/paymentStatus";
 import * as validation from "../../app/utils/validation";
 import * as parseErrorUtils from "../../app/utils/parseError";
 import * as apiErrorUtils from "../../app/utils/apiError";
+import { defaultTexts } from "../../app/utils/texts";
 import { fakeServerEvents } from "./eventSource";
 
 export const runtimeConfig = {
@@ -116,6 +118,7 @@ export function nuxtGlobals({ route = { params: {}, query: {}, name: "index" } a
   vi.stubGlobal("$fetch", vi.fn());
 
   const api: FakeApi = { get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() };
+  vi.stubGlobal("useAppConfig", () => ({ texts: defaultTexts }));
   vi.stubGlobal("useAPI", () => api);
   vi.stubGlobal("useAuth", useAuth);
   vi.stubGlobal("useSiteTheme", useSiteTheme);

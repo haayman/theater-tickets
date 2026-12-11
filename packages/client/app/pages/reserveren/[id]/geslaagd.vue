@@ -11,10 +11,14 @@
 
       <ResultMessage v-else title="Bestelling geslaagd">
         <p>
-          Bedankt voor je bestelling. Je kaarten komen per mail naar
+          {{ texts.sentByMail }}
           <strong>{{ reservering.email }}</strong>.
         </p>
       </ResultMessage>
     </template>
   </Details>
 </template>
+
+<script setup lang="ts">
+const { texts } = useAppConfig();
+</script>

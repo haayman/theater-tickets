@@ -1,9 +1,9 @@
 <template>
   <Details>
     <template #default="{ reservering }">
-      <ResultMessage title="Je kaarten zijn betaald">
+      <ResultMessage :title="texts.paidTitle">
         <p>
-          Er is een mail met de kaarten verstuurd naar <strong>{{ reservering.email }}</strong>.
+          {{ texts.paidMail }} <strong>{{ reservering.email }}</strong>.
         </p>
 
         <template #actions>
@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
 const { get } = useAPI();
+const { texts } = useAppConfig();
 const router = useRouter();
 
 async function resend(id: string | null) {

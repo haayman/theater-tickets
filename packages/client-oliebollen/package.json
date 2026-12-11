@@ -1,0 +1,36 @@
+{
+  "name": "@theater-tickets/client-oliebollen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "De site voor de oliebollenactie van Sempre Crescendo: packages/client met een eigen bestelformulier (Nuxt-laag)",
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --host",
+    "build": "nuxt build",
+    "start": "nuxt start",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@theater-tickets/client": "workspace:*",
+    "@vueuse/core": "catalog:",
+    "nuxt": "catalog:",
+    "nuxt-security": "catalog:",
+    "vue": "catalog:",
+    "vuetify": "catalog:",
+    "vuetify-nuxt-module": "catalog:"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "catalog:",
+    "@nuxt/eslint-config": "catalog:",
+    "@vue/test-utils": "catalog:",
+    "date-fns": "catalog:",
+    "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

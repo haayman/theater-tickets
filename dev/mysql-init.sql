@@ -9,3 +9,7 @@
 CREATE DATABASE tickets_dev;
 CREATE USER 'tickets'@'%' IDENTIFIED BY 'tickets';
 GRANT ALL PRIVILEGES ON tickets_dev.* TO 'tickets'@'%';
+
+-- de oliebollenactie (dev:oliebollen) is een aparte installatie: eigen gegevens
+CREATE DATABASE oliebollen_dev;
+GRANT ALL PRIVILEGES ON oliebollen_dev.* TO 'tickets'@'%';

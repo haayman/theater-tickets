@@ -9,6 +9,7 @@
     "dev:jatheater": "THEME_DIR=$PWD/themes/jatheater pnpm dev",
     "dev:plusleo": "THEME_DIR=$PWD/themes/plusleo pnpm dev",
     "dev:semprecrescendo": "THEME_DIR=$PWD/themes/semprecrescendo pnpm dev",
+    "dev:oliebollen": "export THEME_DIR=$PWD/themes/semprecrescendo-oliebollen && pnpm docker:up && pnpm --filter @theater-tickets/api build && pnpm --parallel --filter @theater-tickets/api --filter @theater-tickets/client-oliebollen dev",
     "docker:up": "docker compose up -d --wait mysql redis"
   },
   "packageManager": "pnpm@12.26.0",

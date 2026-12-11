@@ -1,0 +1,9 @@
+<%# de bevestiging van een bestelling oliebollen (na bestellen, wijzigen en betalen): zie partials/bestelling %>
+<%- include(findTemplate('partials/logo')) %>
+<tr>
+  <td class="intro">Beste <%= reservering.naam %>,</td>
+</tr>
+<%- include(findTemplate('partials/bestelling')) %>
+<%- include(findTemplate('partials/actions')) %>
+<%- include(findTemplate('partials/footer')) %>
+<%- include(findTemplate('partials/online-version')) %>

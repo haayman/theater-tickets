@@ -24,14 +24,14 @@
             <dd class="details-list__email">{{ reservering.email }}</dd>
 
             <template v-if="reservering.uitvoering">
-              <dt>Voorstelling</dt>
+              <dt>{{ texts.voorstellingLabel }}</dt>
               <dd>
                 <div class="details-list__strong">{{ voorstelling?.title }}</div>
                 <div>{{ aanvangText }}</div>
               </dd>
             </template>
 
-            <dt>Kaarten</dt>
+            <dt>{{ texts.ticketsLabel }}</dt>
             <dd>
               <ul class="ticket-lines">
                 <li v-for="ticket in tickets" :key="ticket.id">
@@ -126,6 +126,7 @@ const { showQr = true } = defineProps<{
 const reservering = ref<Reservering | null>(null);
 
 const { isKassa, isAdministrator, user } = useAuth();
+const { texts } = useAppConfig();
 
 /** betalingen en voortgang zijn alleen voor de beheerder en de kassa */
 const isStaff = computed(() => isAdministrator.value || isKassa.value);
@@ -146,7 +147,7 @@ const totaal = computed(() => tickets.value.reduce((sum, ticket) => sum + ticket
 /** voor een bezoeker: kaarten, of nog een bestelling zolang hij op de wachtlijst staat */
 const cardTitle = computed(() => {
   if (user.value) return "Bestelling";
-  return reservering.value?.wachtlijst ? "Je bestelling" : "Je kaarten";
+  return reservering.value?.wachtlijst ? "Je bestelling" : texts.yourTickets;
 });
 
 const qrVisible = computed(() => showQr && !reservering.value?.wachtlijst);
@@ -167,13 +168,13 @@ const refundText = computed(() =>
 
 /** bv. "2 kaarten": de kaarten zoals ze in de lijst staan */
 const aantalKaarten = computed(() => tickets.value.reduce((sum, ticket) => sum + ticket.aantal, 0));
-const aantalText = computed(() => `${aantalKaarten.value} ${aantalKaarten.value === 1 ? "kaart" : "kaarten"}`);
+const aantalText = computed(() => `${aantalKaarten.value} ${aantalKaarten.value === 1 ? texts.ticketOne : texts.ticketMany}`);
 
 const ingenomenText = computed(() => {
   const ingenomen = reservering.value?.ingenomen;
   if (!ingenomen) return "";
-  const kaarten = aantalKaarten.value > 1 ? "Deze kaarten zijn" : "Deze kaart is";
-  return `${kaarten} ingenomen op ${formatDate(ingenomen, "EEEE d MMMM yyyy 'om' HH:mm")}`;
+  const collected = aantalKaarten.value > 1 ? texts.collectedMany : texts.collectedOne;
+  return `${collected} op ${formatDate(ingenomen, "EEEE d MMMM yyyy 'om' HH:mm")}`;
 });
 
 const wordtIngenomen = computed(

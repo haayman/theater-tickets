@@ -11,34 +11,21 @@
         @submit.prevent="onSubmit"
       >
         <header class="booking-card__header">
-          <h2>{{ reservering.id ? "Je bestelling" : "Kaarten bestellen" }}</h2>
+          <h2>{{ reservering.id ? "Je bestelling" : texts.orderTitle }}</h2>
           <DialogHelp :voorstelling="voorstelling" />
         </header>
 
         <v-alert v-if="reservering.ingenomen" type="warning" class="mb-4">
-          Deze kaart{{ reservering.aantal > 1 ? "en zijn" : " is" }} al ingenomen op
+          {{ reservering.aantal > 1 ? texts.collectedMany : texts.collectedOne }} op
           {{ formatDate(reservering.ingenomen, "Pp") }}
         </v-alert>
 
-        <section class="booking-card__section">
-          <h3 class="tt-section-title">{{ voorstelling.uitvoeringen.length === 1 ? "Datum" : "Kies een datum" }}</h3>
-          <ReserverenUitvoeringen
-            :reservering="reservering"
-            :voorstelling="voorstelling"
-            :display-errors="displayErrors"
-          />
-        </section>
-
-        <section class="booking-card__section">
-          <h3 class="tt-section-title">Kaarten</h3>
-          <tickets :reservering="reservering" :rules="rules.aantal" />
-        </section>
-
-        <section class="booking-card__section">
-          <h3 class="tt-section-title">Je gegevens</h3>
-          <ReserverenNaam :reservering="reservering" :display-errors="displayErrors" :rules="rules" />
-          <ReserverenOpmerkingen :reservering="reservering" />
-        </section>
+        <ReserverenFormulier
+          v-model:reservering="reservering"
+          :voorstelling="voorstelling"
+          :rules="rules"
+          :display-errors="displayErrors"
+        />
 
         <transition name="fade">
           <v-alert v-if="wachtrijNodig" type="warning" title="Er zijn onvoldoende plaatsen beschikbaar" class="mb-4">
@@ -96,7 +83,7 @@
             :disabled="!!reservering.ingenomen"
             @click.prevent="annuleren"
           >
-            Alle kaarten annuleren
+            {{ texts.cancelAll }}
           </v-btn>
         </footer>
       </v-form>
@@ -124,6 +111,7 @@ const emit = defineEmits<{
 }>();
 
 const { user } = useAuth();
+const { texts } = useAppConfig();
 const form = ref();
 
 const reservering = useVModel(props, "reservering", emit);
@@ -427,12 +415,6 @@ async function annuleren() {
     font-weight: 700;
     margin: 0;
   }
-}
-
-.booking-card__section {
-  padding-bottom: 20px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--tt-border);
 }
 
 /* hulpknop in een melding: tekst lijnt uit met de meldingstekst */

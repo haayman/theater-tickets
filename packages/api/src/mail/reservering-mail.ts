@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import config from "config";
 import { format } from "date-fns";
+import ejs from "ejs";
 import { nl } from "date-fns/locale";
 import winston from "winston";
 import { Mailer } from "./mailer.js";
@@ -29,6 +30,20 @@ export function findTemplate(path: string) {
 export function reserveringMailParams(reservering: Reservering, templateName: string, params = {}) {
   // siteUrl: voor plaatjes van de site in de mail (het logo)
   return { ...params, template: templateName, reservering, format, nl, formatMoney, paymentStatusLabel, findTemplate, siteUrl: getRoot() };
+}
+
+/**
+ * Het onderwerp van een reserveringsmail: standaard dat uit de code (fallback).
+ * Een thema kan het vervangen met emails/subjects/<template>.ejs, met dezelfde
+ * parameters als de mail. Platte tekst: gebruik <%- %> (<%= %> maakt van & een
+ * &amp;); witruimte wordt één spatie.
+ */
+export async function reserveringSubject(reservering: Reservering, templateName: string, fallback: string, find = findTemplate) {
+  const file = find(`subjects/${templateName}`);
+  if (!file) return fallback;
+  const params = { ...reserveringMailParams(reservering, templateName), findTemplate: find, voorstelling: reservering.uitvoering.voorstelling };
+  const subject = (await ejs.renderFile(file, params)).replace(/\s+/g, " ").trim();
+  return subject || fallback;
 }
 
 /** de mails over een reservering; alleen deze zijn online te bekijken (de naam komt uit de url) */
