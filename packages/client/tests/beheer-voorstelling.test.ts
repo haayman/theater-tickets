@@ -286,11 +286,19 @@ describe("tekst met opmaak (RichTextEditor)", () => {
     expect(updates.at(-1)).toBe("<ul><li><p>Kerstvoorstelling</p></li></ul>");
   });
 
+  // op de knop staat H1, maar op de pagina's staat de tekst onder een h1 en h2
+  it("de knop Kop maakt van de alinea een h3", async () => {
+    const { wrapper, updates } = mountEditor("<p>Toegankelijkheid</p>");
+    await flushPromises();
+    await wrapper.find("[aria-label='Kop']").trigger("click");
+    expect(updates.at(-1)).toBe("<h3>Toegankelijkheid</h3>");
+  });
+
   describe("zonder koppen (voor de mail)", () => {
-    it("heeft geen knop Tussenkop", async () => {
+    it("heeft geen knop Kop", async () => {
       const { wrapper } = mountEditor("<p>tekst</p>", { headings: false });
       await flushPromises();
-      expect(wrapper.find("[aria-label='Tussenkop']").exists()).toBe(false);
+      expect(wrapper.find("[aria-label='Kop']").exists()).toBe(false);
       expect(wrapper.find("[aria-label='Vet']").exists()).toBe(true);
     });
 

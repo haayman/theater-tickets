@@ -83,6 +83,14 @@ h1 {
   font-weight: 700;
 }
 
+/* een kop uit de editor (omschrijving, locatie, opmerkingen): vet, verder als de gewone tekst */
+h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: inherit;
+  font-weight: 700;
+}
+
 p {
   margin: 0 0 12px;
 }

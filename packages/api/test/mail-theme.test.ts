@@ -48,6 +48,18 @@ describe("mails in de kleuren van de organisatie", () => {
   });
 });
 
+// zonder eigen opmaak geeft het mailprogramma een kop een grotere letter en marges:
+// dan staat de tekst lager dan het label ernaast, bv. bij "Over de voorstelling"
+describe("een kop uit de editor (h3)", () => {
+  it("is vet en even groot als de tekst, zonder marge", async () => {
+    const html = await render({ theme: null, content: "<h3>Toegankelijkheid</h3><p>Bel even</p>" });
+    const heading = html.match(/<h3 style="([^"]*)">Toegankelijkheid<\/h3>/);
+    expect(heading?.[1]).toContain("margin: 0;");
+    expect(heading?.[1]).toContain("font-size: 15px;"); // zoals de gewone tekst (css/base.css)
+    expect(heading?.[1]).toContain("font-weight: 700;");
+  });
+});
+
 describe("de organisatie in de mail", () => {
   /** een reservering met alleen wat de mail over terugstorten gebruikt */
   const reservering = {

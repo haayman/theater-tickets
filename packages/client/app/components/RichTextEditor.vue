@@ -326,8 +326,10 @@ const actions = computed(() => {
     ...(headings
       ? [
           {
-            label: "Tussenkop",
-            icon: "mdi-format-header-3",
+            // H1: binnen deze tekst is het de bovenste kop. Opgeslagen als h3, want op
+            // de pagina's staat de tekst onder een titel (h1) en een kopje (h2)
+            label: "Kop",
+            icon: "mdi-format-header-1",
             active: () => current.isActive("heading", { level: 3 }),
             run: () => chain().toggleHeading({ level: 3 }).run(),
           },
