@@ -50,6 +50,21 @@ describe("bull-board", () => {
     expect(res.headers["content-security-policy"]).toContain("script-src 'self'");
   });
 
+  // bull-board laadt zijn scripts relatief aan <base href="/api/queues/">; blokkeert
+  // de CSP die tag, dan zoekt de browser ze op /api/static en blijft het bij "Loading"
+  it("de browser mag de <base> van de pagina gebruiken, en de scripts staan daar", async () => {
+    const cookie = (await sessieCookie()).split(";")[0];
+    const res = await request(app.http).get("/api/queues").set("Cookie", cookie);
+    expect(res.headers["content-security-policy"]).toContain("base-uri 'self'");
+
+    const base = res.text.match(/<base href="([^"]+)"/)![1];
+    const script = res.text.match(/<script defer src="([^"]+)"/)![1];
+    const { pathname } = new URL(script, new URL(base, "http://site.example"));
+    const scriptRes = await request(app.http).get(pathname).set("Cookie", cookie);
+    expect(scriptRes.status).toBe(200);
+    expect(scriptRes.headers["content-type"]).toContain("javascript");
+  });
+
   it("met de cookie is het overzicht te openen", async () => {
     const cookie = (await sessieCookie()).split(";")[0];
     expect((await request(app.http).get("/api/queues").set("Cookie", cookie)).status).toBe(200);

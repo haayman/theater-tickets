@@ -21,7 +21,8 @@ export const securityHeaders = () =>
         "frame-ancestors": ["'self'"],
         "form-action": ["'self'"],
         "object-src": ["'none'"],
-        "base-uri": ["'none'"],
+        // bull-board heeft een <base href="/api/queues/"> waar zijn scripts van afhangen
+        "base-uri": ["'self'"],
         // de servers draaien achter https; HSTS regelt de rest
         "upgrade-insecure-requests": null,
       },
