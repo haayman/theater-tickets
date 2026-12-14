@@ -319,8 +319,8 @@ catalogs:
       specifier: ^10.16.0
       version: 10.16.0
     helmet:
-      specifier: ^8.3.0
-      version: 8.3.0
+      specifier: ^9.0.0
+      version: 9.0.0
     ioredis:
       specifier: ^5.9.2
       version: 5.9.2
@@ -492,7 +492,7 @@ importers:
         version: 13.0.1(@babel/core@7.29.16(supports-color@10.2.2))(ejs@7.0.2)(mustache@4.2.0)(pug@3.0.4)(supports-color@10.2.2)(underscore@1.13.8)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       ioredis:
         specifier: 'catalog:'
         version: 5.9.2(supports-color@10.2.2)
@@ -4375,9 +4375,9 @@ packages:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
     hasBin: true
 
-  helmet@8.3.0:
-    resolution: {integrity: sha512-Qgpiaws3Sm30Av8Eah6sjMCZZwjlBu+E68rhpCWBshY1lb09HtLwj5GviX0OyQIn+ulUS0iX0AxN5n3tLZzz1w==}
-    engines: {node: '>=18.0.0'}
+  helmet@9.0.0:
+    resolution: {integrity: sha512-qUB7OsI+3U0xCSYLJZE10TwIwG+I87WtJYUhSc/A/uEiWMYW8y425Ey8OODnZXm+P8WCr8qdtWEMHnH2D/bgfg==}
+    engines: {node: '>=22.0.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -10810,7 +10810,7 @@ snapshots:
   he@1.2.0:
     optional: true
 
-  helmet@8.3.0: {}
+  helmet@9.0.0: {}
 
   hookable@5.5.3: {}
 

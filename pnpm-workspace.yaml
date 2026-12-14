@@ -85,7 +85,7 @@ catalog:
   localtunnel: ^2.0.2
   mollie-api-typescript: ^1.12.49
   # security headers voor de API
-  helmet: ^8.3.0
+  helmet: ^9.0.0
   morgan: ^1.12.1
   nodemailer-mock: ^2.3.2
   # eigen verbinding voor de migraties (multipleStatements); zelfde versie als @mikro-orm/mysql
