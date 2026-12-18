@@ -25,7 +25,7 @@ overrides:
   # alleen tijdens ontwikkelen en testen: localtunnel (Mollie-webhook naar
   # localhost; doet alleen axios.get) en js-beautify (via @vue/test-utils)
   localtunnel>axios: ^1.22.0
-  js-beautify>glob: ^14.0.6
+  js-beautify>glob: ^15.0.0
   editorconfig>minimatch: ^11.0.8
 
 catalog:
