@@ -30,9 +30,9 @@ overrides:
 
 catalog:
   # rich-text-editor in het beheer; vast op een versie van minstens twee weken oud
-  "@tiptap/pm": 3.34.0
-  "@tiptap/starter-kit": 3.34.0
-  "@tiptap/vue-3": 3.34.0
+  "@tiptap/pm": 3.35.2
+  "@tiptap/starter-kit": 3.35.2
+  "@tiptap/vue-3": 3.35.2
   "@bull-board/api": ^9.14.0
   "@bull-board/express": ^9.14.0
   "@bull-board/nestjs": ^9.14.0
@@ -89,7 +89,7 @@ catalog:
   morgan: ^1.12.1
   nodemailer-mock: ^2.3.2
   # eigen verbinding voor de migraties (multipleStatements); zelfde versie als @mikro-orm/mysql
-  mysql2: 3.24.6
+  mysql2: 3.27.0
   nodemailer: ^10.6.2
   nodemon: ^3.1.14
   nuxt: ^4.7.1
