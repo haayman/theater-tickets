@@ -11,7 +11,7 @@
     "dev:semprecrescendo": "THEME_DIR=$PWD/themes/semprecrescendo pnpm dev",
     "docker:up": "docker compose up -d --wait mysql redis"
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=24.0.0"
   },
