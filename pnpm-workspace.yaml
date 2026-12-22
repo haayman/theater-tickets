@@ -27,6 +27,12 @@ overrides:
   localtunnel>axios: ^1.22.0
   js-beautify>glob: ^14.0.6
   editorconfig>minimatch: ^11.0.8
+  # cheerio (via email-templates > juice) vraagt nog parse5 7: denial of service
+  # (GHSA-wp8c-jm64-5g84). parse5 8 is alleen ESM; Node laadt dat ook met require.
+  parse5: ^8.1.1
+  # @mikro-orm/mysql 7.2.13 zet mysql2 vast op 3.24.6: SQL-injectie bij
+  # NO_BACKSLASH_ESCAPES (GHSA-f763-mv98-7rv9). Vanaf 7.2.16 is dit niet meer nodig.
+  "@mikro-orm/mysql>mysql2": "catalog:"
 
 catalog:
   # rich-text-editor in het beheer; vast op een versie van minstens twee weken oud
@@ -89,7 +95,7 @@ catalog:
   morgan: ^1.12.1
   nodemailer-mock: ^2.3.2
   # eigen verbinding voor de migraties (multipleStatements); zelfde versie als @mikro-orm/mysql
-  mysql2: 3.24.6
+  mysql2: 3.25.0
   nodemailer: ^10.6.2
   nodemon: ^3.1.14
   nuxt: ^4.7.1
