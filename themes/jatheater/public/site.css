@@ -182,3 +182,19 @@ a:not(.v-btn):hover,
 .v-application .voorstelling-info__description a:hover {
   color: rgb(var(--v-theme-primary));
 }
+
+/*
+ * invoervelden: de rand van Vuetify (38%) is te zwak op zwart, minstens 3:1
+ * (WCAG 1.4.11). Deze css staat buiten Vuetify's @layer en wint dus altijd:
+ * daarom ook de standen bij aanwijzen en focus opnieuw.
+ */
+.v-field__outline {
+  --v-field-border-opacity: 0.5;
+}
+.v-field:hover .v-field__outline {
+  --v-field-border-opacity: var(--v-high-emphasis-opacity);
+}
+.v-field.v-field--focused .v-field__outline,
+.v-input.v-input--error .v-field__outline {
+  --v-field-border-opacity: 1;
+}
