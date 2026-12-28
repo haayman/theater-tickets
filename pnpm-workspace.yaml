@@ -96,7 +96,7 @@ catalog:
   nodemailer-mock: ^2.3.2
   # eigen verbinding voor de migraties (multipleStatements); zelfde versie als @mikro-orm/mysql
   mysql2: 3.25.0
-  nodemailer: ^10.6.2
+  nodemailer: ^11.0.0
   nodemon: ^3.1.14
   nuxt: ^4.7.1
   # security headers (CSP met nonce, HSTS, …) voor de site
