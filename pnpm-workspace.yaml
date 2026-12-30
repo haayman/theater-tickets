@@ -25,7 +25,7 @@ overrides:
   # alleen tijdens ontwikkelen en testen: localtunnel (Mollie-webhook naar
   # localhost; doet alleen axios.get) en js-beautify (via @vue/test-utils)
   localtunnel>axios: ^1.22.0
-  js-beautify>glob: ^14.0.6
+  js-beautify>glob: ^15.0.0
   editorconfig>minimatch: ^11.0.8
   # cheerio (via email-templates > juice) vraagt nog parse5 7: denial of service
   # (GHSA-wp8c-jm64-5g84). parse5 8 is alleen ESM; Node laadt dat ook met require.
